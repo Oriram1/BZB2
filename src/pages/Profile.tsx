@@ -535,7 +535,7 @@ const Profile = () => {
             <div className="grid grid-cols-2 gap-3 rounded-2xl bg-card p-3 shadow-card">
               <StatCard icon={ClipboardList} label="סה״כ מטלות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.total} to="/my-tasks?tab=published" />
               <StatCard icon={Clock} label="מטלות פתוחות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.open} to="/my-tasks?tab=published" />
-              <StatCard icon={Users} label="נרשמים" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.totalApplicants} to="/my-tasks?tab=applications" />
+              <StatCard icon={Star} label="דירוג" value={loadingData || !receivedReviews.length ? "-" : (receivedReviews.reduce((sum, review) => sum + review.rating, 0) / receivedReviews.length).toFixed(1)} />
               <StatCard icon={CheckCircle} label="מטלות שהושלמו" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.completed} to="/my-tasks?tab=published" />
             </div>
             {taskerStatsError && <p role="alert" className="text-sm text-destructive">נתוני המטלות לא נטענו. יש לרענן ולנסות שוב.</p>}
