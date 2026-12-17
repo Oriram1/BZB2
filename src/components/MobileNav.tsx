@@ -126,6 +126,7 @@ export function MobileNav() {
   const drawerItems = filteredItems.flatMap((item) => {
     if (item.to === ROUTES.tasks && user && showBeeMenu) return [item, { ...item, label: "מועדפים", to: SAVED_TASKS_PATH }];
     if (item.to === ROUTES.myTasks && showBeeMenu) return [item, { ...item, label: "מטלות שביצעתי", to: DONE_TASKS_PATH }];
+    if (item.to === ROUTES.settings && showBeeMenu) return [{ ...item, label: "הגדרות" }];
     /* The publisher's menu in the design calls this entry "מטלות שפרסמתי". */
     if (item.to === ROUTES.myTasks && user && !showBeeMenu) return [{ ...item, label: "מטלות שפרסמתי" }];
     return [item];
