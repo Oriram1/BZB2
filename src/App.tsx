@@ -14,6 +14,7 @@ const Landing = lazy(() => import("./pages/Landing"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Login = lazy(() => import("./pages/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const AppGoogleAuth = lazy(() => import("./pages/AppGoogleAuth"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const GuardianConsent = lazy(() => import("./pages/GuardianConsent"));
 const GuardianInvitation = lazy(() => import("./pages/GuardianConsent").then((module) => ({ default: module.GuardianInvitation })));
@@ -126,6 +127,7 @@ const App = () => (
               <Route path={ROUTES.login} element={<Login />} />
               <Route path={ROUTES.resetPassword} element={<ResetPassword />} />
               <Route path={ROUTES.authCallback} element={<AuthCallback />} />
+              <Route path={ROUTES.appGoogleAuth} element={<AppGoogleAuth />} />
               <Route path={ROUTES.register} element={<Register />} />
               <Route path={ROUTES.guardianConsent} element={<GuardianConsent />} />
               <Route path={ROUTES.guardianInvitation} element={<GuardianInvitation />} />

@@ -8,6 +8,7 @@ export const ROUTES = {
   login: "/login",
   resetPassword: "/reset-password",
   authCallback: "/auth/callback",
+  appGoogleAuth: "/app-google-auth",
   guardianConsent: "/guardian-consent",
   guardianInvitation: "/guardian-invitation",
   register: "/register/:role",
