@@ -298,7 +298,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
             }
           }}
           placeholder={userTurns === 0 ? "למשל: היי, צריך שניים שינקו לי את הדירה מחר בבוקר ברמת גן, כ-3 שעות, 300 שקל..." : "התשובה שלכם…"}
-          className={`min-h-[48px] min-w-0 flex-1 py-3 resize-none placeholder:text-[13px] ${userTurns === 0 ? "max-sm:min-h-[64px]" : ""} border-0 bg-transparent text-[13px] leading-5 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0`}
+          className={`min-h-[48px] min-w-0 flex-1 py-3 resize-none placeholder:text-[13px] ${userTurns === 0 ? "max-sm:min-h-[84px]" : ""} border-0 bg-transparent text-[13px] leading-5 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0`}
           rows={userTurns === 0 ? 2 : 1}
           disabled={loading}
         />

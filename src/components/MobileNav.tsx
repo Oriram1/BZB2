@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu } from "lucide-react";
 import {
   X, User as UserCircle, Heart, CaretLeft, CheckCircle, Question, SignOut as LogOut, Bell, ArrowRight, Checks as CheckCheck,
-  House, SignIn, ListMagnifyingGlass, PlusCircle, FileText, ChatCircle,
+  House, SignIn, ListMagnifyingGlass, MagicWand, FileText, ChatCircle,
   Gear, CreditCard, ShieldCheck, type Icon as PhosphorIcon,
 } from "@phosphor-icons/react";
 import { ROUTES } from "@/lib/routes";
@@ -44,7 +44,7 @@ const DRAWER_ICONS: Record<string, PhosphorIcon> = {
   [ROUTES.home]: House,
   [ROUTES.auth]: SignIn,
   [ROUTES.tasks]: ListMagnifyingGlass,
-  [ROUTES.createTask]: PlusCircle,
+  [ROUTES.createTask]: MagicWand,
   [ROUTES.myTasks]: FileText,
   [ROUTES.chat]: ChatCircle,
   [ROUTES.settings]: Gear,
