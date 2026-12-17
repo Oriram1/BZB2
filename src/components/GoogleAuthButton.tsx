@@ -56,8 +56,8 @@ const GoogleAuthButton = ({ role }: GoogleAuthButtonProps) => {
 
   return (
     <>
-      <div className="relative h-16 w-full">
-        <Button type="button" variant="outline" disabled={loading} className="absolute inset-0 w-full rounded-2xl border-2 border-border bg-background/80 py-6 text-lg font-bold">
+      <div className="relative h-12 w-full">
+        <Button type="button" variant="outline" disabled={loading} className="absolute inset-0 h-12 w-full rounded-full border-[1.2px] border-[#E6E6E8] bg-card text-sm font-medium leading-5">
           <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-base font-extrabold text-[#4285F4] shadow-sm">G</span>
           {loading ? "מתחברים..." : "המשך עם Google"}
         </Button>

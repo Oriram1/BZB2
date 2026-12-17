@@ -23,7 +23,13 @@ const AuthCallback = () => {
 
       const { roles } = await fetchUserRoles(data.session.user.id);
       if (cancelled) return;
-      const step = postAuthStep(roles, consumeGoogleSignupRole());
+      const requested = consumeGoogleSignupRole();
+      if ((!requested || requested === "tasker") && !roles.includes("tasker")
+        && data.session.user.user_metadata.requested_guardian_flow === true) {
+        navigate(ROUTES.guardianConsent, { replace: true });
+        return;
+      }
+      const step = postAuthStep(roles, requested);
       // The register screen asks before moving an account that already has another role.
       navigate(step.to ?? `${registerPath(step.switchTo)}?google=1`, { replace: true });
     });

@@ -1,3 +1,4 @@
+import { birthdayAt } from './fixtures/birth-date';
 // Records the review-system tutorial reels against a LOCAL Supabase stack with
 // seeded demo users (controlled authentic capture). Run only on purpose:
 //   RECORD_TUTORIALS=1 zsh scripts/task-completion-e2e.sh e2e/record-tutorials.spec.ts --project=mobile-chrome
@@ -25,7 +26,7 @@ const tasks: string[] = [];
 
 async function makeUser(role: 'tasker' | 'bee' | 'admin', first: string, last: string): Promise<User> {
   const email = `reel-${crypto.randomUUID()}@example.test`;
-  const res = await admin!.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { first_name: first, last_name: last } });
+  const res = await admin!.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { birth_date: birthdayAt(20), first_name: first, last_name: last } });
   expect(res.error).toBeNull();
   const id = res.data.user!.id;
   created.push(id);

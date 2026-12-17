@@ -90,3 +90,6 @@ verify_jwt = true
 verify_jwt = true
 [functions.billing-refund]
 verify_jwt = true
+
+[functions.guardian-consent]
+verify_jwt = false

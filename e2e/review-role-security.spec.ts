@@ -1,3 +1,4 @@
+import { birthdayAt } from './fixtures/birth-date';
 import { test, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
@@ -15,7 +16,7 @@ test('review publication, replies, reports, appeals and role security', async ({
   const password = `Test-${crypto.randomUUID()}!`;
   const makeUser = async (role: 'tasker' | 'bee' | 'admin') => {
     const email = `review-${crypto.randomUUID()}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: 'בדיקה', last_name: 'מקומית' } });
+    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { birth_date: birthdayAt(20), first_name: 'בדיקה', last_name: 'מקומית' } });
     expect(created.error).toBeNull();
     const id = created.data.user!.id;
     ids.push(id);
@@ -208,7 +209,7 @@ test('review reminders, tags and admin anomaly signals', async () => {
   const password = `Test-${crypto.randomUUID()}!`;
   const makeUser = async (role: 'tasker' | 'bee' | 'admin') => {
     const email = `remind-${crypto.randomUUID()}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: 'בדיקה', last_name: 'מקומית' } });
+    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { birth_date: birthdayAt(20), first_name: 'בדיקה', last_name: 'מקומית' } });
     expect(created.error).toBeNull();
     const id = created.data.user!.id;
     ids.push(id);
@@ -269,7 +270,7 @@ test('automatic screening publishes clean reviews, holds risky ones, and admins 
   const password = `Test-${crypto.randomUUID()}!`;
   const makeUser = async (role: 'tasker' | 'bee' | 'admin') => {
     const email = `screen-${crypto.randomUUID()}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: 'בדיקה', last_name: 'מקומית' } });
+    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { birth_date: birthdayAt(20), first_name: 'בדיקה', last_name: 'מקומית' } });
     expect(created.error).toBeNull();
     const id = created.data.user!.id;
     ids.push(id);

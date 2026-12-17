@@ -109,6 +109,7 @@ const Profile = () => {
   const { isTasker, isBee, isAdmin } = useRoles();
   const [editing, setEditing] = useState(false);
   const [showAllRatings, setShowAllRatings] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [form, setForm] = useState({ first_name: "", last_name: "", age: "", address: "", phone: "", gender: "unspecified" as Gender });
@@ -579,8 +580,8 @@ const Profile = () => {
                   </dl>
                   <hr className="my-4 border-border" />
                   <div className="flex items-center justify-between">
-                    <Link to={`/task/${task.id}`} className="flex items-center gap-2 text-base font-medium text-primary-ink">לפרטי המטלה<ArrowLeft size={18} aria-hidden="true" /></Link>
                     <button type="button" onClick={() => { setActionsTask(task); void refreshPauseState(myTasks.map((item) => item.id)); }} aria-label="עוד אפשרויות" className="grid h-11 w-11 place-items-center rounded-full text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreVertical size={18} aria-hidden="true" /></button>
+                    <Link to={`/task/${task.id}`} className="flex items-center gap-2 text-sm font-medium text-primary/80">לפרטי המטלה<ArrowLeft size={16} aria-hidden="true" /></Link>
                   </div>
                 </article>
               );
@@ -593,6 +594,7 @@ const Profile = () => {
           const average = ratings.length ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length : null;
           return (
             <>
+              {activeRole !== "tasker" && <>
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-foreground">הביצועים שלי</h2>
                 <Link to="/my-tasks?tab=performing" className="flex items-center gap-1.5 text-sm text-primary-ink">לכל הפעילות<ArrowLeft size={16} aria-hidden="true" /></Link>
@@ -621,6 +623,7 @@ const Profile = () => {
                   {beeStats.missingHours && " משימות שעתיות ללא משך אינן כלולות בסכום."}
                 </p>
               )}
+              </>}
 
               <div className="rounded-2xl bg-card p-4 shadow-card">
                 <h2 className="mb-3 text-lg font-bold text-foreground">המטלות שלי</h2>
@@ -647,7 +650,7 @@ const Profile = () => {
             <Sparkle className="h-6 w-6 shrink-0 text-primary-ink" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <h2 className="text-base font-bold text-foreground">דירוגים וביקורות שקיבלתי</h2>
-              {receivedReviews.length === 0 && <p className="text-sm text-muted-foreground">עדיין אין ביקורות שאושרו</p>}
+              {receivedReviews.length === 0 && <p className="text-xs leading-[18px] text-[#565658]/65">עדיין אין ביקורות שאושרו</p>}
             </div>
             <Button type="button" variant="outline" size="sm" aria-expanded={showAllRatings} onClick={() => setShowAllRatings((v) => !v)} className="shrink-0 rounded-full border-border bg-card px-3 text-xs font-medium text-muted-foreground hover:bg-muted">
               לכל הדירוגים
@@ -691,7 +694,11 @@ const Profile = () => {
         </Card>
 
         {!isAdmin && <DeleteAccountCard />}
-        {/* The design ends here; what follows is not drawn and stays below it. */}
+        {/* The design ends here; the rest opens from "אפשרויות נוספות". */}
+        <Button type="button" variant="outline" aria-expanded={showMore} onClick={() => setShowMore((v) => !v)} className="h-12 w-full rounded-full border-[1.2px] border-[#E6E6E8] bg-card text-sm font-medium text-foreground">
+          {showMore ? "הסתרת אפשרויות נוספות" : "אפשרויות נוספות"}
+        </Button>
+        {showMore && <>
         <Card className="border-border overflow-hidden shadow-card">
           <div className="flex justify-end px-4 pt-4">
             {!editing ? (
@@ -905,6 +912,7 @@ const Profile = () => {
           initialReview={{ id: editingReview.id, rating: editingReview.rating, body: editingReview.body, tags: editingReview.tags }} />}
         <ReviewReportsPanel />
         <PasswordCard />
+        </>}
       </div>
     </div>
   );

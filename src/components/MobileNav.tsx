@@ -237,8 +237,8 @@ export function MobileNav() {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold truncate">{displayName}</p>
-                <p className="text-xs text-muted-foreground">הפרופיל שלי</p>
+                <p className="text-sm font-bold truncate text-[#251E18]">{displayName}</p>
+                <p className="text-xs leading-5 text-[#7A787D]">הפרופיל שלי</p>
               </div>
               <CaretLeft size={16} className="shrink-0 text-foreground" aria-hidden="true" />
             </Link>
@@ -364,7 +364,7 @@ export function MobileNav() {
             {user && (
               <button
                 onClick={handleLogout}
-                className="flex items-center justify-center gap-2 w-full px-5 py-3.5 min-h-12 text-sm font-normal text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-destructive"
+                className="flex items-center justify-start gap-3 w-full px-5 py-3.5 min-h-12 text-sm font-normal text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-destructive"
               >
                 <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>התנתקות</span>

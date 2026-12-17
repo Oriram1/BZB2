@@ -3,7 +3,7 @@ import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import BzbLogo from "@/components/BzbLogo";
+import figmaBee from "@/assets/assistant/figma-bee.png";
 import { toast } from "sonner";
 import { PasswordInput } from "@/components/ui/password-input";
 import { normalizePhone, isValidPhone, phoneIssue, MAX_AGE, formatPrice } from "@/lib/format";
@@ -53,14 +53,22 @@ const FieldError = ({ id, message }: { id: string; message?: string }) =>
 const FormSection = ({ step, title, emoji, tone, children }: {
   step: number; title: string; emoji: string; tone: string; children: React.ReactNode;
 }) => (
-  <section className={`rounded-3xl p-4 ${tone}`} aria-labelledby={`section-${step}`}>
-    <h2 id={`section-${step}`} className="mb-3 flex items-center gap-2 text-lg font-black text-foreground">
-      <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-foreground text-sm text-background">{step}</span>
-      {title} <span aria-hidden="true">{emoji}</span>
+  <section className={`rounded-lg border-[1.2px] border-[#E9E9EB] bg-card p-[14px] ${tone}`} aria-labelledby={`section-${step}`}>
+    <h2 id={`section-${step}`} className="mb-3 flex items-center gap-2 text-[15px] font-semibold leading-5 text-foreground">
+      <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-full bg-[#FFF2EE] text-xs font-semibold leading-4 text-primary">{step}</span>
+      {title}
     </h2>
     <div className="flex flex-col gap-4">{children}</div>
   </section>
 );
+
+async function loadAgeLimits() {
+  const { data, error } = await supabase.rpc("get_role_age_limits");
+  if (error || !data?.some((row) => row.role === "bee") || !data.some((row) => row.role === "tasker")) {
+    throw new Error("role_age_limits_unavailable");
+  }
+  return data;
+}
 
 const Register = () => {
   const { role } = useParams<{ role: string }>();
@@ -82,13 +90,15 @@ const Register = () => {
   const requestedRole = isWorker ? "bee" : "tasker";
   const existingRole = roles.find((value) => value === "bee" || value === "tasker" || value === "parent");
   const title = isWorker
-    ? "הרשמה למבצעי מטלות 💪"
+    ? "הרשמה לביצוע מטלות"
     : paidPlan
     ? `הרשמה למנוי ${planLabel}`
-    : "הרשמה למציעי מטלות 📋";
+    : "הרשמה לפרסום מטלות";
   const [agreed, setAgreed] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [ageLimits, setAgeLimits] = useState<Awaited<ReturnType<typeof loadAgeLimits>>>();
+  const [ageLimitsFailed, setAgeLimitsFailed] = useState(false);
   const [ageTouched, setAgeTouched] = useState(false);
   const [alsoPublisher, setAlsoPublisher] = useState(false);
   const [additionalBirthDate, setAdditionalBirthDate] = useState("");
@@ -103,6 +113,21 @@ const Register = () => {
   const [addressPosition, setAddressPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [phoneTaken, setPhoneTaken] = useState(false);
   const { switching: switchingRole, switchTo: switchRole } = useRoleSwitch();
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadAgeLimits().then(
+      (limits) => { if (!cancelled) setAgeLimits(limits); },
+      () => { if (!cancelled) setAgeLimitsFailed(true); },
+    );
+    return () => { cancelled = true; };
+  }, []);
+
+  const limit = ageLimits?.find((item) => item.role === requestedRole);
+  const taskerLimit = ageLimits?.find((item) => item.role === "tasker");
+  const maxAge = limit?.max_age ?? MAX_AGE;
+  const minAge = limit?.min_age;
+  const rangeHint = limit?.max_age == null ? `ההרשמה מגיל ${minAge}` : `ההרשמה בגילים ${minAge} עד ${maxAge}`;
 
   useEffect(() => {
     if (!isGoogleSignup || !user) return;
@@ -145,28 +170,28 @@ const Register = () => {
   if (user && existingRole && !roles.includes(requestedRole)) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4" dir="rtl">
-        <section className="w-full max-w-md rounded-3xl border border-border bg-background p-8 text-center shadow-xl">
-          <BzbLogo className="mx-auto mb-5 h-20 w-20" />
-          <h1 className="text-2xl font-extrabold text-foreground">החשבון כבר רשום</h1>
+        <section className="w-full max-w-md rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-5 text-center shadow-[0_1px_8px_rgba(0,0,0,0.06)]">
+          <img src={figmaBee} alt="" aria-hidden="true" className="mx-auto mb-4 size-16 object-contain" />
+          <h1 className="text-[22px] font-semibold leading-7 text-foreground">החשבון כבר רשום</h1>
           <p className="mt-4 text-muted-foreground">
             {roleSwitchQuestion(existingRole, requestedRole)}
           </p>
-          {requestedRole === "tasker" && <div className="mt-4 text-right">
+          <div className="mt-4 text-right">
             <Label htmlFor="additional-birth-date">תאריך לידה</Label>
             <Input id="additional-birth-date" type="date" dir="ltr" value={additionalBirthDate} onChange={(event) => setAdditionalBirthDate(event.target.value)} />
-            <p className="mt-1 text-xs text-muted-foreground">אפשר להציע מטלות מגיל 18. לתיקון תאריך שנשמר יש לפנות לתמיכה.</p>
-          </div>}
+            <p className="mt-1 text-xs text-muted-foreground">אם תאריך הלידה טרם נשמר, הזינו אותו. לתיקון תאריך שנשמר יש לפנות לתמיכה.</p>
+          </div>
           <div className="mt-7 flex gap-3">
-            <Button variant="outline" className="flex-1 rounded-2xl" onClick={() => navigate(HOME_PATH, { replace: true })}>
+            <Button variant="outline" className="h-12 flex-1 rounded-full" onClick={() => navigate(HOME_PATH, { replace: true })}>
               להישאר
             </Button>
             <Button
-              className="flex-1 rounded-2xl gradient-honey text-primary-foreground"
+              className="h-12 flex-1 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
               disabled={switchingRole}
               onClick={() => void (async () => {
-                if (requestedRole === "tasker") {
+                if (additionalBirthDate) {
                   const age = ageOnDate(additionalBirthDate, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }));
-                  if (age === null || age < 18 || age > MAX_AGE) { toast.error("כדי להציע מטלות יש להזין תאריך לידה תקין וגיל 18 ומעלה"); return; }
+                  if (age === null || !limit || age < limit.min_age || age > maxAge) { toast.error(limit ? rangeHint : "טווח הגילים לא זמין כרגע"); return; }
                   const { error } = await supabase.rpc("set_my_birth_date", { _birth_date: additionalBirthDate });
                   if (error) { toast.error(error.message.includes("birth_date_already_set") ? "תאריך הלידה שונה מזה שנשמר. לתיקון יש לפנות לתמיכה." : "לא הצלחנו לשמור את תאריך הלידה"); return; }
                 }
@@ -208,11 +233,7 @@ const Register = () => {
     return { lat: result.lat, lng: result.lng };
   };
 
-  const minAge = isWorker ? 13 : 18;
 
-  // Below the minimum age the form cannot be submitted at all. The message
-  // waits until a second digit or until the field loses focus, so typing "18"
-  // does not flash a warning at "1".
   // A phone number that can no longer become valid is flagged as it is typed;
   // one that is merely short waits until the field loses focus.
   const phoneProblem = phoneIssue(form.phone);
@@ -221,8 +242,8 @@ const Register = () => {
       ? "מספר הטלפון לא תקין. לדוגמה: 050-000-0000"
       : undefined;
   const age = ageOnDate(form.age, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }));
-  const ageBlockMessage = ageTouched && form.age && (age === null || age < minAge || age > MAX_AGE)
-    ? `יש להזין תאריך לידה תקין. הגיל המינימלי להרשמה הוא ${minAge}` : undefined;
+  const ageBlockMessage = limit && ageTouched && form.age && (age === null || age < limit.min_age || age > maxAge)
+    ? `יש להזין תאריך לידה תקין. ${rangeHint}` : undefined;
 
   /** Every rule in one place. Returns a message per invalid field. */
   const validate = () => {
@@ -231,8 +252,8 @@ const Register = () => {
     if (!form.lastName.trim()) next.lastName = "חסר שם משפחה";
 
     if (!form.age.trim()) next.age = "חסר תאריך לידה";
-    else if (age === null || age < minAge) next.age = `הגיל המינימלי להרשמה הוא ${minAge}`;
-    else if (age > MAX_AGE) next.age = `אפשר להזין גיל עד ${MAX_AGE}`;
+    else if (!limit) next.age = "טווח הגילים להרשמה עדיין לא זמין";
+    else if (age === null || age < limit.min_age || age > maxAge) next.age = rangeHint;
 
     if (!form.gender) next.gender = "צריך לבחור אחת מהאפשרויות";
 
@@ -296,6 +317,7 @@ const Register = () => {
       return;
     }
 
+    let pendingGuardian = false;
     if (data.user) {
       if (data.session || isGoogleSignup) {
         const { error: birthError } = await supabase.rpc("set_my_birth_date", { _birth_date: form.age });
@@ -303,7 +325,10 @@ const Register = () => {
       }
       if (isGoogleSignup) {
         await supabase.auth.updateUser({
-          data: { first_name: form.firstName, last_name: form.lastName, app_role: appRole },
+          data: {
+            first_name: form.firstName, last_name: form.lastName, app_role: appRole,
+            requested_guardian_flow: appRole === "tasker" || alsoPublisher,
+          },
         });
       }
       const { error: profileError } = await supabase.from("profiles").update({
@@ -316,11 +341,6 @@ const Register = () => {
         marketing_consent: marketingConsent,
       }).eq("user_id", data.user.id);
 
-      const { error: roleError } = await supabase.from("user_roles").insert({
-        user_id: data.user.id,
-        role: appRole as "bee" | "tasker",
-      });
-
       if (profileError) {
         toast.error("החשבון נוצר, אבל פרטי הפרופיל לא נשמרו במלואם");
       }
@@ -329,16 +349,21 @@ const Register = () => {
         details: { role: appRole, method: isGoogleSignup ? "google" : "password" },
       });
 
-      if (roleError && roleError.code !== "23505") {
-        toast.error("החשבון נוצר, אבל סוג המשתמש לא נשמר. כדאי לנסות להתחבר שוב.");
+      const selected = await supabase.rpc("switch_my_role", { target_role: appRole });
+      if (selected.error?.message === "guardian_consent_required") pendingGuardian = true;
+      else if (selected.error) {
+        toast.error(selected.error.message === "role_age_restricted" ? "הגיל מחוץ לטווח לתפקיד" : "לא הצלחנו להפעיל את התפקיד");
         setLoading(false);
         return;
       }
-      if (isWorker && alsoPublisher && (data.session || isGoogleSignup)) {
-        const { error: secondRoleError } = await supabase.rpc("switch_my_role", { target_role: "tasker" });
-        if (secondRoleError) { toast.error("החשבון נוצר, אך הוספת תפקיד מציע לא הושלמה"); setLoading(false); return; }
-        const { error: restoreError } = await supabase.rpc("switch_my_role", { target_role: "bee" });
-        if (restoreError) { toast.error("התפקיד נוסף, אבל לא הצלחנו לבחור את מצב המבצע"); setLoading(false); return; }
+      if (isWorker && alsoPublisher) {
+        const second = await supabase.rpc("switch_my_role", { target_role: "tasker" });
+        if (second.error?.message === "guardian_consent_required") pendingGuardian = true;
+        else if (second.error) toast.error("החשבון נוצר, אבל לא הצלחנו להוסיף תפקיד מציע");
+        else {
+          const restore = await supabase.rpc("switch_my_role", { target_role: "bee" });
+          if (restore.error) toast.error("התפקיד נוסף, אבל לא הצלחנו לבחור את מצב המבצע");
+        }
       }
     }
 
@@ -352,7 +377,7 @@ const Register = () => {
     // when confirmation is turned back on, this same code sends them to log in.
     // A paid plan picked before registering continues to the consent step and
     // the card page rather than dropping the customer on their home screen.
-    const afterSignup = paidPlan && appRole === "tasker"
+    const afterSignup = pendingGuardian ? ROUTES.guardianConsent : paidPlan && appRole === "tasker"
       ? `/pricing?plan=${planId}&checkout=1`
       : HOME_PATH;
 
@@ -388,37 +413,35 @@ const Register = () => {
     await finishRegistration(resolvedPosition);
   };
 
-  const fieldClass = "mt-1 h-12 rounded-2xl border-2 bg-background text-base focus-visible:border-primary focus-visible:ring-primary";
+  const fieldClass = "mt-1 h-12 rounded-lg border-[1.2px] bg-background text-base focus-visible:border-primary focus-visible:ring-primary";
 
   return (
-    <div className="min-h-screen py-8 px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 relative overflow-hidden" dir="rtl">
-      <div className="absolute inset-0 bg-muted" />
-      <div className="absolute top-10 right-10 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-blob" />
-      <div className="absolute bottom-10 left-10 w-80 h-80 bg-accent/10 rounded-full blur-3xl animate-blob animation-delay-2000" />
+    <div className="figma bg-background min-h-screen py-6 px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 relative overflow-hidden" dir="rtl">
+      <div className="figma-honeycomb pointer-events-none fixed inset-x-0 bottom-0 h-[min(542px,65vh)]" aria-hidden="true" />
 
-      <div className="relative z-10 w-full max-w-lg mx-auto rounded-[2rem] border-2 border-foreground/10 bg-background p-6 sm:p-8 shadow-[0_6px_0_0_hsl(var(--honey-dark)/0.35)] animate-pop-in">
-        <div className="flex flex-col items-center mb-6 text-center">
-          <Link to="/" className="mb-3 -rotate-6 rounded-3xl bg-secondary/40 p-2 transition-transform hover:rotate-0">
-            <BzbLogo className="w-16 h-16" animate />
+      <div className="relative z-10 w-full max-w-lg mx-auto rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-5 shadow-[0_1px_8px_rgba(0,0,0,0.06)]">
+        <div className="flex flex-col items-center gap-3 mb-6 text-center">
+          <Link to="/" aria-label="לדף הבית">
+            <img src={figmaBee} alt="" aria-hidden="true" className="size-16 object-contain" />
           </Link>
-          <h1 className="text-3xl font-black text-foreground leading-tight">{title}</h1>
+          <h1 className="text-[22px] font-semibold leading-7 text-foreground">{title}</h1>
         </div>
 
         {!isGoogleSignup && <div className="mb-5"><GoogleAuthButton role={isWorker ? "bee" : "tasker"} /></div>}
 
         <div className="flex items-center gap-3 mb-5">
-          <div className="flex-1 h-0.5 rounded-full bg-border" />
-          <span className="text-muted-foreground text-sm font-bold">או עם אימייל</span>
-          <div className="flex-1 h-0.5 rounded-full bg-border" />
+          <div className="flex-1 h-px bg-[#E9E9EB]" />
+          <span className="text-xs leading-[18px] text-[#565658]/65">או עם אימייל</span>
+          <div className="flex-1 h-px bg-[#E9E9EB]" />
         </div>
 
         {/* noValidate: the browser's own check blocks submit and shows an English
             tooltip, which meant our Hebrew messages never ran. Validation is ours. */}
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-          <p className="text-sm text-muted-foreground text-center">כל השדות חובה, למעט אישור קבלת עדכונים.</p>
+          <p className="text-xs leading-[18px] text-[#565658]/65 text-center">כל השדות חובה, למעט אישור קבלת עדכונים.</p>
           {Object.values(errors).some(Boolean) && (
-            <div ref={errorSummaryRef} tabIndex={-1} role="alert" className="rounded-3xl border-2 border-destructive bg-destructive/5 p-4 text-sm text-foreground focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-destructive">
-              <p className="font-black text-base">אופס, חסרים עוד כמה דברים 🙈</p>
+            <div ref={errorSummaryRef} tabIndex={-1} role="alert" className="rounded-lg bg-[#FCEFEF] p-[14px] text-sm text-foreground focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-destructive">
+              <p className="text-sm font-semibold leading-5 text-[#D93336]">חסרים עוד כמה פרטים</p>
               <ul className="mt-2 space-y-1.5">
                 {Object.entries(errors).filter(([, message]) => message).map(([key, message]) => (
                   <li key={key} className="flex items-start gap-2">
@@ -430,7 +453,7 @@ const Register = () => {
             </div>
           )}
 
-          <FormSection step={1} title="קצת עליך" emoji="👋" tone="bg-secondary/20">
+          <FormSection step={1} title="קצת עליך" emoji="" tone="">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label htmlFor="firstName" className="font-bold">שם פרטי</Label>
@@ -448,8 +471,8 @@ const Register = () => {
               <Input id="age" type="date" dir="ltr" value={form.age} onBlur={() => setAgeTouched(true)} onChange={(e) => { updateField("age", e.target.value); setAlsoPublisher(false); }} className={fieldClass} aria-invalid={!!(errors.age || ageBlockMessage)} aria-describedby={errors.age || ageBlockMessage ? "age-error" : "age-hint"} />
               {errors.age || ageBlockMessage
                 ? <FieldError id="age" message={errors.age || ageBlockMessage} />
-                : <p id="age-hint" className="text-xs text-muted-foreground mt-1">הגיל המינימלי להרשמה: {minAge}. לתיקון תאריך הלידה לאחר ההרשמה יש לפנות לתמיכה.</p>}
-              {isWorker && age !== null && age >= 18 && <div className="mt-3 flex items-center gap-2"><input id="also-publisher" type="checkbox" className="h-5 w-5 accent-primary" checked={alsoPublisher} onChange={(event) => setAlsoPublisher(event.target.checked)} /><Label htmlFor="also-publisher">ארצה גם להציע מטלות</Label></div>}
+                : <p id="age-hint" className="text-xs text-muted-foreground mt-1">{limit ? `${rangeHint}. לתיקון תאריך הלידה לאחר ההרשמה יש לפנות לתמיכה.` : ageLimitsFailed ? "טווח הגילים לא זמין. רעננו את המסך ונסו שוב." : "טוענים את טווח הגילים..."}</p>}
+              {isWorker && age !== null && taskerLimit && age >= taskerLimit.min_age && age <= (taskerLimit.max_age ?? MAX_AGE) && <div className="mt-3 flex items-center gap-2"><input id="also-publisher" type="checkbox" className="h-5 w-5 accent-primary" checked={alsoPublisher} onChange={(event) => setAlsoPublisher(event.target.checked)} /><Label htmlFor="also-publisher">ארצה גם להציע מטלות</Label></div>}
             </div>
             <div>
               <Label htmlFor="gender" className="font-bold">מין</Label>
@@ -464,10 +487,10 @@ const Register = () => {
                     role="radio"
                     aria-checked={form.gender === option}
                     onClick={() => updateField("gender", option)}
-                    className={`h-12 rounded-2xl border-2 px-2 text-sm font-bold transition-all active:scale-95 ${
+                    className={`h-12 rounded-full border-[1.2px] px-2 text-sm leading-5 transition-colors active:opacity-80 ${
                       form.gender === option
-                        ? "border-primary bg-primary text-primary-foreground shadow-[0_3px_0_0_hsl(var(--honey-dark))]"
-                        : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:-translate-y-0.5"
+                        ? "border-primary bg-[#FFF2EE] font-medium text-foreground"
+                        : "border-[#E6E6E8] bg-card text-muted-foreground hover:border-primary/50"
                     }`}
                   >
                     {GENDER_LABEL[option]}
@@ -478,7 +501,7 @@ const Register = () => {
             </div>
           </FormSection>
 
-          <FormSection step={2} title="איפה גרים?" emoji="📍" tone="bg-primary/10">
+          <FormSection step={2} title="איפה גרים?" emoji="" tone="">
             <div>
               <Label htmlFor="address" className="font-bold">כתובת</Label>
               <p className="text-xs text-muted-foreground mt-1">הכתובת משמשת להצגת מטלות באזור שלך.</p>
@@ -507,7 +530,7 @@ const Register = () => {
             </div>
           </FormSection>
 
-          <FormSection step={3} title="איך נשארים בקשר?" emoji="💬" tone="bg-accent/25">
+          <FormSection step={3} title="איך נשארים בקשר?" emoji="" tone="">
             <div>
               <Label htmlFor="email" className="font-bold">אימייל</Label>
               <Input id="email" type="email" value={form.email} onChange={(e) => updateField("email", e.target.value)} placeholder="email@example.com" autoComplete="email" className={fieldClass} dir="ltr" aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} />
@@ -542,15 +565,15 @@ const Register = () => {
             </div>}
           </FormSection>
 
-          <div className="flex flex-col gap-3 rounded-3xl bg-muted/60 p-4">
+          <div className="flex flex-col gap-3 rounded-lg bg-[#F0EFF5] p-[14px]">
             <div>
               <div className="flex items-center gap-2">
                 <input type="checkbox" id="terms" checked={agreed} onChange={(event) => { setAgreed(event.target.checked); setErrors((e) => ({ ...e, terms: "" })); }} className="h-5 w-5 accent-primary" aria-invalid={!!errors.terms} aria-describedby={errors.terms ? "terms-error" : undefined} />
                 <Label htmlFor="terms" className="text-sm text-muted-foreground cursor-pointer">
                   אנו מאשרים את{" "}
-                  <Link to="/terms" className="text-primary-ink font-bold underline" target="_blank">תנאי השימוש</Link>
+                  <Link to="/terms" className="font-medium text-primary" target="_blank">תנאי השימוש</Link>
                   {" "}ואת{" "}
-                  <Link to="/privacy" className="text-primary-ink font-bold underline" target="_blank">מדיניות הפרטיות</Link>
+                  <Link to="/privacy" className="font-medium text-primary" target="_blank">מדיניות הפרטיות</Link>
                 </Label>
               </div>
               <FieldError id="terms" message={errors.terms} />
@@ -564,13 +587,13 @@ const Register = () => {
             </div>
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full h-14 text-xl font-black gradient-honey text-primary-foreground rounded-2xl border-none shadow-[0_5px_0_0_hsl(var(--honey-dark))] transition-all duration-150 hover:-translate-y-0.5 active:translate-y-1 active:shadow-[0_1px_0_0_hsl(var(--honey-dark))]">
-            {loading ? "נרשמים..." : paidPlan ? "אישור והמשך לתשלום 🐝" : "יאללה, נרשמים! 🐝"}
+          <Button type="submit" disabled={loading || !limit} className="w-full h-12 rounded-full border-none bg-primary text-sm font-medium leading-5 text-primary-foreground hover:bg-primary/90">
+            {loading ? "נרשמים..." : paidPlan ? "אישור והמשך לתשלום" : "הרשמה"}
           </Button>
 
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="text-center text-[13px] leading-[18px] text-[#565658]">
             כבר רשומים?{" "}
-            <Link to={ROUTES.login} className="text-primary-ink font-bold underline">
+            <Link to={ROUTES.login} className="font-medium text-primary">
               התחברו
             </Link>
           </p>

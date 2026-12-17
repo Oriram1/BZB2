@@ -1,48 +1,58 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import BzbLogo from "@/components/BzbLogo";
+import { ArrowLeft, Briefcase, FileText, ShieldCheck, type LucideIcon } from "lucide-react";
+import figmaBee from "@/assets/assistant/figma-bee.png";
+
+// Not in the Figma file: built from the For Dev screens' tokens
+// (card, pill buttons, bee, honeycomb, #565658 at 65% for secondary text).
+const RoleLink = ({ to, label, Icon }: { to: string; label: string; Icon: LucideIcon }) => (
+  <Link
+    to={to}
+    className="flex h-12 items-center justify-center gap-2 rounded-full border-[1.2px] border-[#E6E6E8] bg-card px-5 text-sm font-medium leading-5 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  >
+    <Icon size={18} aria-hidden="true" />
+    {label}
+  </Link>
+);
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
   const isGoogleOnboarding = searchParams.get("google") === "1";
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden" dir="rtl">
-      <div className="absolute inset-0 gradient-hero opacity-90" />
-      <div className="absolute top-10 right-10 w-72 h-72 bg-accent/20 rounded-full blur-3xl animate-blob" />
-      <div className="absolute bottom-10 left-10 w-96 h-96 bg-primary/15 rounded-full blur-3xl animate-blob animation-delay-2000" />
-
-      <div className="relative z-10 w-full max-w-md glass rounded-3xl shadow-glow p-8 border border-primary-foreground/10 animate-pop-in">
-        <div className="flex flex-col items-center mb-8">
-          <BzbLogo className="w-24 h-24 mb-4 animate-float" />
-          <h1 className="text-3xl font-extrabold text-foreground">ברוכים הבאים</h1>
-          <p className="text-muted-foreground mt-1 font-medium">Busy Bee 🐝</p>
-          {isGoogleOnboarding && <p className="text-primary-ink mt-3 text-sm font-bold">החשבון מוכן. בחרו איך להשתמש ב־BZB:</p>}
+    <div className="figma relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4" dir="rtl">
+      <div className="figma-honeycomb pointer-events-none fixed inset-x-0 bottom-0 h-[min(542px,65vh)]" aria-hidden="true" />
+      <div className="relative z-10 flex w-full max-w-[358px] flex-col gap-6 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-5 shadow-[0_1px_8px_rgba(0,0,0,0.06)]">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <img src={figmaBee} alt="" aria-hidden="true" className="size-[71px] object-contain" />
+          <h1 className="text-[22px] font-semibold leading-6 text-foreground">ברוכים הבאים ל־BZB</h1>
+          <p className="text-[13px] leading-[18px] text-[#565658]/65">
+            {isGoogleOnboarding ? "החשבון מוכן. בחרו איך להשתמש ב־BZB:" : "מפרסמים מטלות, או מוצאים מטלות לבצע ליד הבית"}
+          </p>
         </div>
 
         <div className="flex flex-col gap-3">
-          <Button className="w-full py-6 text-lg font-extrabold gradient-honey text-primary-foreground rounded-2xl border-none hover:scale-[1.02] transition-transform duration-300" asChild>
-<Link to="/login">כניסה 🔑</Link>
-</Button>
-          <Button variant="outline" className="w-full py-6 text-lg font-bold rounded-2xl border-2 border-primary/40 text-foreground hover:bg-primary/5 hover:scale-[1.02] transition-transform duration-300" asChild>
-<Link to="/register/tasker">הרשם כמציע מטלות 📋</Link>
-</Button>
-          <Button variant="outline" className="w-full py-6 text-lg font-bold rounded-2xl border-2 border-secondary/40 text-foreground hover:bg-secondary/10 hover:scale-[1.02] transition-transform duration-300" asChild>
-<Link to="/register/worker">הרשם לקבלת מטלות 💪</Link>
-</Button>
-          <Button variant="ghost" className="w-full py-6 text-lg text-muted-foreground hover:text-foreground rounded-2xl" asChild>
-<Link to="/tasks">סיור כאורח 👀</Link>
-</Button>
+          <Link
+            to="/login"
+            className="flex h-12 items-center justify-center rounded-full bg-primary text-sm font-medium leading-5 text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            כניסה
+          </Link>
+          <RoleLink to="/register/tasker" label="הרשמה לפרסום מטלות" Icon={FileText} />
+          <RoleLink to="/register/worker" label="הרשמה לביצוע מטלות" Icon={Briefcase} />
+          <Link to="/tasks" className="flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium leading-5 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            סיור כאורח
+            <ArrowLeft size={16} aria-hidden="true" />
+          </Link>
         </div>
 
-        {/* Parents are recipients, not users — there is nothing here for them
-            to sign up for. Said plainly so nobody goes looking for the button
-            that used to be here. */}
-        <p className="mt-6 text-center text-sm text-muted-foreground leading-relaxed">
-          🛡️ הורה? אין צורך להירשם.
-          <br />
-          הילד/ה מוסיף/ה את כתובת המייל שלכם מהפרופיל, ותקבלו עדכון כשהוא/היא מתחבר/ת.
-        </p>
+        {/* Parents are recipients, not users: there is nothing here for them to sign up for. */}
+        <div className="flex gap-2.5 rounded-lg bg-[#F0EFF5] p-[14px]">
+          <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[#8B85C9]" aria-hidden="true" />
+          <div className="flex flex-col gap-0.5">
+            <p className="text-sm font-semibold leading-[18px] text-foreground">הורה? אין צורך להירשם</p>
+            <p className="text-xs leading-[18px] text-[#565658]">הילד/ה מוסיף/ה את כתובת המייל שלכם מהפרופיל, ותקבלו עדכון כשהוא/היא מתחבר/ת.</p>
+          </div>
+        </div>
       </div>
     </div>
   );

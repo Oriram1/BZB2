@@ -5,6 +5,7 @@ DECLARE u UUID := gen_random_uuid(); t UUID; r JSONB; failed BOOLEAN := false;
 BEGIN
   INSERT INTO auth.users (id, email, instance_id, aud, role)
     VALUES (u, u::TEXT || '@choice.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+  INSERT INTO private.user_birth_dates(user_id,birth_date) VALUES (u, (CURRENT_DATE - interval '25 years')::date);
   INSERT INTO public.user_roles (user_id, role) VALUES (u, 'tasker');
   INSERT INTO public.billing_user_state (user_id, free_task_used_at) VALUES (u, now());
   BEGIN
@@ -40,6 +41,7 @@ DECLARE u UUID := gen_random_uuid(); t UUID; c UUID := gen_random_uuid(); r JSON
 BEGIN
   INSERT INTO auth.users (id, email, instance_id, aud, role)
     VALUES (u, u::TEXT || '@prepay.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+  INSERT INTO private.user_birth_dates(user_id,birth_date) VALUES (u, (CURRENT_DATE - interval '25 years')::date);
   INSERT INTO public.user_roles (user_id, role) VALUES (u, 'tasker');
   INSERT INTO public.billing_user_state (user_id, free_task_used_at) VALUES (u, now());
   INSERT INTO public.tasks (creator_id, category, name, short_desc, payment, payment_mode)

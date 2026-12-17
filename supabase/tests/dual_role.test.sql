@@ -7,10 +7,12 @@ SELECT set_config('test.other_worker', gen_random_uuid()::text, true);
 INSERT INTO auth.users(id,email,instance_id,aud,role)
 VALUES (current_setting('test.dual_user')::uuid, 'dual-role@testing.invalid',
   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+INSERT INTO private.user_birth_dates(user_id,birth_date) VALUES (current_setting('test.dual_user')::uuid,(CURRENT_DATE - interval '20 years')::date);
 INSERT INTO public.user_roles(user_id,role) VALUES (current_setting('test.dual_user')::uuid,'tasker');
 INSERT INTO auth.users(id,email,instance_id,aud,role)
 VALUES (current_setting('test.other_worker')::uuid, 'other-worker@testing.invalid',
   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+INSERT INTO private.user_birth_dates(user_id,birth_date) VALUES (current_setting('test.other_worker')::uuid,(CURRENT_DATE - interval '16 years')::date);
 INSERT INTO public.user_roles(user_id,role) VALUES (current_setting('test.other_worker')::uuid,'bee');
 INSERT INTO public.tasks(id,creator_id,category,name,short_desc,payment)
 VALUES(current_setting('test.dual_task')::uuid,current_setting('test.dual_user')::uuid,'housework','fixture','fixture',10);

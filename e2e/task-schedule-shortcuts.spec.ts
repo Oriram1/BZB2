@@ -1,3 +1,4 @@
+import { birthdayAt } from './fixtures/birth-date';
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
@@ -10,7 +11,7 @@ test('schedule shortcuts fill editable fields and keep three choices on one row'
   const admin = createClient(api!, service!, { auth: { persistSession: false } });
   const email = `schedule-${crypto.randomUUID()}@example.test`;
   const password = `Schedule-${crypto.randomUUID()}!`;
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { birth_date: birthdayAt(20) } });
   expect(created.error).toBeNull();
   const id = created.data.user!.id;
   try {

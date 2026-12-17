@@ -6,6 +6,9 @@ INSERT INTO auth.users(id,email,instance_id,aud,role)
 SELECT current_setting('test.' || label)::uuid, label || '@dual-test.invalid',
   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'
 FROM unnest(ARRAY['adult','minor']) AS label;
+INSERT INTO private.user_birth_dates(user_id, birth_date) VALUES
+  (current_setting('test.adult')::uuid, (CURRENT_DATE - interval '20 years')::date),
+  (current_setting('test.minor')::uuid, (CURRENT_DATE - interval '16 years')::date);
 INSERT INTO public.user_roles(user_id,role) VALUES
   (current_setting('test.adult')::uuid,'bee'),
   (current_setting('test.minor')::uuid,'bee');
@@ -55,13 +58,13 @@ DO $$ BEGIN
     INSERT INTO public.user_roles (user_id, role) VALUES (auth.uid(), 'tasker');
     RAISE EXCEPTION 'minor_added_publisher_directly';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM <> 'publisher_age_restricted' THEN RAISE; END IF;
+    IF SQLERRM <> 'guardian_consent_required' THEN RAISE; END IF;
   END;
   BEGIN
     PERFORM public.switch_my_role('tasker');
     RAISE EXCEPTION 'minor_became_publisher';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM <> 'publisher_age_restricted' THEN RAISE; END IF;
+    IF SQLERRM <> 'guardian_consent_required' THEN RAISE; END IF;
   END;
 END $$;
 ROLLBACK;

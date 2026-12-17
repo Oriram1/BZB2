@@ -1,3 +1,4 @@
+import { GuardianAdminPanel, RoleAgePanel } from "@/components/admin/RoleEligibilityPanel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AdminPublishedReviews from "@/components/reviews/AdminPublishedReviews";
 import AdminReviewQueues from "@/components/reviews/AdminReviewQueues";
@@ -65,7 +66,7 @@ import { ActivityPanel } from "@/components/admin/ActivityPanel";
 import { AdminLogPanel } from "@/components/admin/AdminLogPanel";
 import { AuditRow, ActivityRow, ProfileOption, ParentLinkRow, DashboardStats, DrilldownKind, DrilldownItem, AdminUserRow, AdminUsersResponse, UserAdminAction, DuplicatePhoneGroup, drilldownCopy, EMPTY_STATS, usersSelectedLabel, usersCountLabel, toUserItem } from "@/lib/adminData";
 
-const TAB_VALUES = ["overview", "users", "family", "activity", "log", "tasks", "reviews", "pricing", "trials"] as const;
+const TAB_VALUES = ["overview", "users", "family", "activity", "log", "tasks", "reviews", "pricing", "trials", "role-age", "guardian"] as const;
 
 export default function Admin() {
   const { user, loading } = useAuth();
@@ -578,6 +579,8 @@ export default function Admin() {
               { value: "reviews", label: "ביקורות" },
               { value: "pricing", label: "מחירים" },
               { value: "trials", label: "חודש חינם" },
+              { value: "role-age", label: "טווחי גיל" },
+              { value: "guardian", label: "אישורי הורים" },
             ].map((tab) => (
               <TabsTrigger
                 key={tab.value}
@@ -993,6 +996,8 @@ export default function Admin() {
             <TaskFeePricing />
           </TabsContent>
 
+          <TabsContent value="role-age"><RoleAgePanel /></TabsContent>
+          <TabsContent value="guardian"><GuardianAdminPanel /></TabsContent>
           <TabsContent value="trials" className="space-y-6">
             <TrialBlocksPanel />
           </TabsContent>

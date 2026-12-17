@@ -9,7 +9,7 @@ DO $$ BEGIN
     INSERT INTO public.user_roles(user_id,role) VALUES(auth.uid(),'tasker');
     RAISE EXCEPTION 'publisher_without_birth_date_allowed';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM <> 'publisher_age_restricted' THEN RAISE; END IF;
+    IF SQLERRM <> 'role_age_restricted' THEN RAISE; END IF;
   END;
 END $$;
 ROLLBACK;

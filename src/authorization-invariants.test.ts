@@ -59,11 +59,13 @@ describe("authorization invariants", () => {
     expect(allSql).toContain("REVOKE UPDATE, DELETE ON public.user_roles FROM anon, authenticated");
   });
 
-  it("keeps parent separate and checks publisher age when a user adds the role", () => {
+  it("keeps parent separate and checks the independent age and consent rules when assigning a role", () => {
     const guard = effectiveFunction("prevent_role_escalation");
     expect(guard).toContain("one_role_per_user");
     expect(guard).toContain("role = 'parent'");
-    expect(guard).toContain("publisher_age_restricted");
+    expect(guard).toContain("private.role_age_allowed(NEW.role, years)");
+    expect(guard).toContain("private.guardian_required(NEW.role, years)");
+    expect(guard).toContain("status = 'approved'");
   });
 
   it("does not let the sanctioned role switch reach admin", () => {

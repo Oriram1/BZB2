@@ -372,7 +372,7 @@ const TaskDetail = () => {
           >
             <ArrowRight size={18} />
           </Button>
-          <p className="text-base font-medium text-foreground">פרטי משימה</p>
+          <p className="text-base font-semibold text-[#251E18]">פרטי משימה</p>
           <Button
             variant="ghost"
             size="icon"
@@ -447,7 +447,7 @@ const TaskDetail = () => {
           </div>
 
           <div>
-            <h1 className="text-[22px] font-semibold leading-7 text-foreground">{task.name}</h1>
+            <h1 className="text-[22px] font-semibold leading-6 text-foreground">{task.name}</h1>
             <p className="mt-0.5 text-[13px] leading-[18px] text-muted-foreground">{task.short_desc}</p>
           </div>
 
@@ -459,9 +459,9 @@ const TaskDetail = () => {
 
           {(task.full_desc || task.short_desc) && (
             <div className="flex items-center justify-between gap-3 min-h-[72px] rounded-[8px] border border-primary-soft-border bg-[#FFF2EE] p-3.5">
-              <p className="text-sm leading-6 text-foreground whitespace-pre-wrap dir-auto">{task.full_desc || task.short_desc}</p>
+              <p className="text-[13px] leading-5 text-foreground whitespace-pre-wrap dir-auto">{task.full_desc || task.short_desc}</p>
               <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary/25 text-primary [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]"
+                className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary text-white [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]"
                 aria-hidden="true"
               >
                 <FileText size={18} />
@@ -501,7 +501,7 @@ const TaskDetail = () => {
           )}
 
           <div className="flex min-h-[56px] items-center justify-between gap-3 rounded-[8px] bg-[#FFF2EE] px-4 py-3">
-            <p className="text-[22px] font-semibold leading-7 text-foreground tabular">{formatCurrency(task.payment)}</p>
+            <p className="text-[22px] font-medium leading-7 text-foreground tabular">{formatCurrency(task.payment)}</p>
             <p className="text-xs leading-[18px] text-muted-foreground">{task.payment_type === "hour" ? "לשעת עבודה" : "למשימה זו"}</p>
           </div>
         </div>

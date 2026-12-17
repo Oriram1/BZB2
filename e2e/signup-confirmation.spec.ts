@@ -1,3 +1,4 @@
+import { birthdayAt } from './fixtures/birth-date';
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
@@ -17,7 +18,7 @@ test('email verification preserves signup profile and both roles', async ({ page
     await page.getByRole('button', { name: 'הכרחיות בלבד' }).click();
     await page.getByLabel('שם פרטי').fill('דנה');
     await page.getByLabel('שם משפחה').fill('בדיקה');
-    await page.getByLabel('תאריך לידה').fill('1990-01-01');
+    await page.getByLabel('תאריך לידה').fill(birthdayAt(20));
     await page.getByLabel('ארצה גם להציע מטלות').check();
     await page.getByRole('radio').first().click();
     await page.getByLabel('כתובת', { exact: true }).fill('כתובת בדיקה');

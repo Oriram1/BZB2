@@ -1,3 +1,4 @@
+import { birthdayAt } from './fixtures/birth-date';
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
@@ -9,7 +10,7 @@ test('adds a second role and switches modes without losing either role', async (
   const admin = createClient(localUrl!, serviceKey!, { auth: { persistSession: false } });
   const email = `dual-${crypto.randomUUID()}@example.invalid`;
   const password = `Bzb!${crypto.randomUUID()}A1`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: 'בדיקה', last_name: 'מקומית' } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { first_name: 'בדיקה', last_name: 'מקומית', birth_date: birthdayAt(20) } });
   expect(error).toBeNull();
   const userId = data.user!.id;
   try {
@@ -23,7 +24,7 @@ test('adds a second role and switches modes without losing either role', async (
     await expect(page).toHaveURL(/\/tasks/, { timeout: 20000 });
     await page.getByRole('button', { name: 'פתיחת תפריט' }).click();
     await page.getByRole('button', { name: /הפעלת אפשרות מציע מטלות/ }).click();
-    await page.getByLabel('תאריך לידה').fill('1990-01-01');
+    await page.getByLabel('תאריך לידה').fill(birthdayAt(20));
     await page.getByRole('button', { name: 'הוספת תפקיד' }).click();
     await expect(page).toHaveURL(/\/tasks/);
     const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', userId);
@@ -55,7 +56,7 @@ test('adult worker can opt into publisher role during signup', async ({ page }) 
     await page.getByRole('button', { name: 'הכרחיות בלבד' }).click();
     await page.getByLabel('שם פרטי').fill('דנה');
     await page.getByLabel('שם משפחה').fill('בדיקה');
-    await page.getByLabel('תאריך לידה').fill('1990-01-01');
+    await page.getByLabel('תאריך לידה').fill(birthdayAt(20));
     await page.getByLabel('ארצה גם להציע מטלות').check();
     await page.getByRole('radio').first().click();
     await page.getByLabel('כתובת', { exact: true }).fill('כתובת בדיקה');
@@ -78,13 +79,11 @@ test('adult worker can opt into publisher role during signup', async ({ page }) 
   }
 });
 
-test('a minor cannot select the publisher role during signup', async ({ page }) => {
+test('an age-eligible minor can request the publisher role during signup', async ({ page }) => {
   await page.goto('/register/worker');
   await page.getByRole('button', { name: 'הכרחיות בלבד' }).click();
-  const date = new Date();
-  date.setUTCFullYear(date.getUTCFullYear() - 16);
-  await page.getByLabel('תאריך לידה').fill(date.toISOString().slice(0, 10));
-  await expect(page.getByLabel('ארצה גם להציע מטלות')).toHaveCount(0);
+  await page.getByLabel('תאריך לידה').fill(birthdayAt(16));
+  await expect(page.getByLabel('ארצה גם להציע מטלות')).toBeVisible();
 });
 
 test('an existing publisher can add the worker role and retain publisher access', async ({ page }) => {
@@ -92,7 +91,7 @@ test('an existing publisher can add the worker role and retain publisher access'
   const admin = createClient(localUrl!, serviceKey!, { auth: { persistSession: false } });
   const email = `publisher-${crypto.randomUUID()}@example.com`;
   const password = `P!${crypto.randomUUID()}1`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { birth_date: birthdayAt(20) } });
   expect(error).toBeNull();
   const userId = data.user!.id;
   try {

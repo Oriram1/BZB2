@@ -8,6 +8,10 @@ SELECT set_config('test.pause_task', gen_random_uuid()::text, true);
 INSERT INTO auth.users(id,email,instance_id,aud,role)
 SELECT current_setting('test.pause_' || name)::uuid, name || '@pause.test', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated'
 FROM unnest(ARRAY['owner','worker','other']) AS name;
+INSERT INTO private.user_birth_dates(user_id, birth_date) VALUES
+  (current_setting('test.pause_owner')::uuid, (CURRENT_DATE - interval '20 years')::date),
+  (current_setting('test.pause_worker')::uuid, (CURRENT_DATE - interval '16 years')::date),
+  (current_setting('test.pause_other')::uuid, (CURRENT_DATE - interval '16 years')::date);
 INSERT INTO public.user_roles(user_id,role) VALUES
   (current_setting('test.pause_owner')::uuid,'tasker'),
   (current_setting('test.pause_worker')::uuid,'bee'),

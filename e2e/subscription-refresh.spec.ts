@@ -1,3 +1,4 @@
+import { birthdayAt } from './fixtures/birth-date';
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
@@ -11,7 +12,7 @@ test('subscription survives a fresh login and refresh recovers from a network er
   const admin = createClient(api!, service!, { auth: { persistSession: false } });
   const email = `restore-${crypto.randomUUID()}@example.test`;
   const password = `Restore-${crypto.randomUUID()}!`;
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { birth_date: birthdayAt(20) } });
   expect(created.error).toBeNull();
   const id = created.data.user!.id;
   const fresh = await browser.newContext({ viewport: page.viewportSize()! });

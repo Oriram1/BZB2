@@ -565,7 +565,7 @@ const MyTasks = () => {
                 <div className="rounded-[14px] bg-card shadow-card px-[14px] pt-7 pb-6 text-center">
                   <EmptyApplicantsIllustration className="mx-auto mb-[16px] h-[71px] w-[71px]" />
                   <p className="text-xl font-semibold">אין מועמדויות עדיין</p>
-                  <p className="mx-auto mt-2 max-w-[270px] text-[13px] leading-[18px] text-muted-foreground">מועמדויות חדשות יופיעו כאן. מטלה עם תיאור ברור ותשלום הוגן מקבלת מועמדים מהר יותר.</p>
+                  <p className="mx-auto mt-2 max-w-[270px] text-[13px] leading-[18px] text-[#565658]/65">מועמדויות חדשות יופיעו כאן. מטלה עם תיאור ברור ותשלום הוגן מקבלת מועמדים מהר יותר.</p>
                   <Button className="mt-6 w-full h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-medium" asChild>
                     <Link to="/create-task">פרסום מטלה</Link>
                   </Button>
@@ -742,7 +742,7 @@ const MyTasks = () => {
                       </div>
                     )}
                     {task.publish_state === "pending_review" && (
-                      <div className="mt-6 flex min-h-[71px] items-center gap-3 rounded-[10px] border border-primary-soft-border bg-[#FDEFEB] px-[14px] py-3 text-[15px] leading-5 text-foreground">
+                      <div className="mt-6 flex min-h-[71px] items-center gap-3 rounded-[10px] border border-primary-soft-border bg-[#FDEFEB] px-[14px] py-3 text-[13px] leading-5 text-foreground">
                         <p className="flex-1">
                         המטלה ממתינה לאישור. {Number(task.payment_due) > 0
                           ? task.payment_mode === "one_time"
@@ -796,16 +796,16 @@ const MyTasks = () => {
                     )}
                     <dl className="mt-[22px] grid grid-cols-3 items-center">
                       {[
-                        { icon: <Banknote size={20} aria-hidden="true" />, value: <span dir="ltr">₪{Number(task.payment).toLocaleString("he-IL")}</span>, label: "תשלום" },
-                        { icon: <Users size={20} aria-hidden="true" />, value: task.workers_needed === 1 ? "1 עובד" : `${task.workers_needed} עובדים`, label: "נדרש" },
-                        { icon: <CalendarDays size={20} aria-hidden="true" />, value: task.scheduled_date ? formatTaskWhen(task.scheduled_date) : "גמיש", label: "מועד מבוקש" },
+                        { icon: <Banknote size={18} aria-hidden="true" />, value: <span dir="ltr">₪{Number(task.payment).toLocaleString("he-IL")}</span>, label: "תשלום" },
+                        { icon: <Users size={18} aria-hidden="true" />, value: task.workers_needed === 1 ? "1 עובד" : `${task.workers_needed} עובדים`, label: "נדרש" },
+                        { icon: <CalendarDays size={18} aria-hidden="true" />, value: task.scheduled_date ? formatTaskWhen(task.scheduled_date) : "גמיש", label: "מועד מבוקש" },
                       ].map((stat, index) => (
                         <div key={stat.label} className="relative flex justify-center">
                           {index > 0 && <span className="absolute start-0 top-[30px] h-5 w-px bg-border" aria-hidden="true" />}
                           <div className="flex flex-col items-start">
-                            <span className="text-[#A9A9C4]">{stat.icon}</span>
-                            <dt className="order-last -mt-1 text-sm leading-[18px] text-muted-foreground">{stat.label}</dt>
-                            <dd className="mt-0.5 text-[22px] font-semibold leading-[23px] tabular-nums truncate">{stat.value}</dd>
+                            <span className="text-[#BFB9D9]">{stat.icon}</span>
+                            <dt className="order-last text-xs leading-[15px] text-muted-foreground">{stat.label}</dt>
+                            <dd className="mt-1 text-lg font-medium leading-5 tabular-nums truncate">{stat.value}</dd>
                           </div>
                         </div>
                       ))}

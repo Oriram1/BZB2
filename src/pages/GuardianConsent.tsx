@@ -1,0 +1,157 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+import { HOME_PATH, registerPath, ROUTES } from "@/lib/routes";
+
+type Status = Database["public"]["Functions"]["my_guardian_status"]["Returns"];
+type Invitation = Database["public"]["Functions"]["read_guardian_invitation"]["Returns"];
+
+function ConsentLayout({ title, children }: { title: string; children: React.ReactNode }) {
+  return <div dir="rtl" className="mx-auto w-full max-w-xl px-4 py-10">
+    <section className="space-y-4 rounded-2xl border bg-card p-5 sm:p-8">
+      <h1 className="text-2xl font-bold">{title}</h1>
+      {children}
+    </section>
+  </div>;
+}
+
+export default function GuardianConsent() {
+  const { user, loading, refreshUserState } = useAuth();
+  const navigate = useNavigate();
+  const [status, setStatus] = useState<Status>();
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [sent, setSent] = useState(false);
+  const reload = useCallback(async () => {
+    const result = await supabase.rpc("my_guardian_status");
+    if (result.error) setFailure("לא הצלחנו לטעון את הבקשה.");
+    else setStatus(result.data);
+  }, []);
+  useEffect(() => { if (user) void reload(); }, [reload, user]);
+
+  if (!loading && !user) return <Navigate to={ROUTES.login} state={{ from: ROUTES.guardianConsent }} replace />;
+  const allowInvite = status?.eligible && status.required && status.configured && !status.active && status.status !== "awaiting_admin";
+
+  return <ConsentLayout title="אישור הורה להצעת מטלות">
+    {failure && <p role="alert">{failure}</p>}
+    {sent && <p role="status">הקישור נשלח לכתובת שהזנתם.</p>}
+    {!status && !failure && <p role="status">טוענים את פרטי הבקשה...</p>}
+    {status?.active && <p>אפשר להפעיל את תפקיד מציע המטלות.</p>}
+    {status && !status.active && <>
+      {!status.has_birth_date && <p>חסר תאריך לידה. אפשר להוסיף אותו ב<Link className="underline" to={registerPath("tasker")}>מסך הוספת התפקיד</Link>.</p>}
+      {status.has_birth_date && !status.eligible && <p>הגיל מחוץ לטווח להצעת מטלות.</p>}
+      {status.eligible && status.required && <>
+        {status.status === "awaiting_admin" && <p>ההורה מסר אישור. הבקשה ממתינה להחלטת מנהל.</p>}
+        {status.status === "awaiting_guardian" && <p>{status.expires_at && new Date(status.expires_at).getTime() < Date.now()
+          ? "תוקף הקישור פג. אפשר לבקש קישור חדש."
+          : "הבקשה ממתינה לאישור ההורה."}</p>}
+        {status.status === "rejected" && <p>הבקשה דורשת תיקון. {status.reason}</p>}
+        {!status.configured && status.status !== "awaiting_admin" && <p>שליחת אישורי הורים עדיין אינה זמינה. אפשר לפנות לצוות BZB.</p>}
+      </>}
+    </>}
+    {(status?.active || (status?.eligible && !status.required)) && <Button disabled={busy} onClick={async () => {
+      setBusy(true);
+      setFailure("");
+      const result = await supabase.rpc("switch_my_role", { target_role: "tasker" });
+      if (result.error) {
+        setFailure("לא הצלחנו להפעיל את התפקיד. בדקו את סטטוס הבקשה ונסו שוב.");
+        await reload();
+        setBusy(false);
+      } else {
+        await refreshUserState();
+        navigate(HOME_PATH, { replace: true });
+      }
+    }}>מעבר להצעת מטלות</Button>}
+    {allowInvite && <form className="space-y-3" onSubmit={async (event) => {
+      event.preventDefault();
+      setBusy(true);
+      setFailure("");
+      setSent(false);
+      const result = await supabase.functions.invoke("guardian-consent", { body: { action: "invite", email } });
+      if (result.error) {
+        const response = result.error.context;
+        const body = response instanceof Response ? await response.json().catch(() => null) : null;
+        setFailure(body?.error === "guardian_request_already_pending" ? "כבר ביקשתם קישור לאחרונה. נסו שוב בעוד שתי דקות."
+          : body?.error === "invalid_guardian_contact" ? "הזינו כתובת אימייל תקינה של ההורה, שונה מכתובת החשבון שלכם."
+          : "שליחת הקישור לא הושלמה. בדקו את הכתובת ונסו שוב.");
+      } else setSent(true);
+      await reload();
+      setBusy(false);
+    }}>
+      <Label htmlFor="guardian-email">כתובת האימייל של ההורה או האפוטרופוס</Label>
+      <Input id="guardian-email" type="email" dir="ltr" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
+      <Button disabled={busy}>{status.status === "awaiting_guardian" ? "שליחת קישור חדש" : "שליחת קישור להורה"}</Button>
+    </form>}
+    <div className="flex flex-wrap items-center gap-4">
+      <Button variant="outline" disabled={busy} onClick={() => { setFailure(""); void reload(); }}>רענון סטטוס</Button>
+      <Link className="underline" to={HOME_PATH}>חזרה לבית</Link>
+    </div>
+  </ConsentLayout>;
+}
+
+export function GuardianInvitation() {
+  const { hash } = useLocation();
+  return <GuardianInvitationForm key={hash} token={hash.slice(1)} />;
+}
+
+function GuardianInvitationForm({ token }: { token: string }) {
+  const [invitation, setInvitation] = useState<Invitation>();
+  const [loaded, setLoaded] = useState(false);
+  const [name, setName] = useState("");
+  const [relation, setRelation] = useState("");
+  const [accepted, setAccepted] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  useEffect(() => {
+    if (!/^[a-f0-9]{64}$/.test(token)) {
+      setLoaded(true);
+      return;
+    }
+    void supabase.rpc("read_guardian_invitation", { token }).then(({ data, error }) => {
+      if (error) setFailure("לא הצלחנו לטעון את האישור. אפשר לרענן ולנסות שוב.");
+      else setInvitation(data);
+      setLoaded(true);
+    });
+  }, [token]);
+
+  return <ConsentLayout title="אישור הורה או אפוטרופוס">
+    {failure && <p role="alert">{failure}</p>}
+    {!loaded && <p role="status">טוענים את האישור...</p>}
+    {loaded && !invitation && !failure && <p>הקישור אינו תקף. אפשר לבקש מהמשתמש לשלוח קישור חדש.</p>}
+    {submitted ? <p role="status">האישור נשלח לצוות BZB וממתין לבדיקה.</p> : invitation && <form className="space-y-4" onSubmit={async (event) => {
+      event.preventDefault();
+      setBusy(true);
+      setFailure("");
+      const declaration = { token, guardian: name, relation, accepted };
+      const edge = await supabase.functions.invoke("guardian-consent", { body: { action: "submit", ...declaration } });
+      const error = edge.error ? (await supabase.rpc("submit_guardian_invitation", declaration)).error : null;
+      setBusy(false);
+      if (error) setFailure(error.message === "guardian_invitation_invalid"
+        ? "הקישור פג או שכבר נשלח באמצעותו אישור." : "לא הצלחנו לשלוח את האישור. בדקו את הפרטים ונסו שוב.");
+      else {
+        setSubmitted(true);
+        window.history.replaceState(window.history.state, "", window.location.pathname);
+      }
+    }}>
+      <p>בקשה להצעת מטלות עבור <strong>{invitation.applicant}</strong></p>
+      <p className="whitespace-pre-wrap break-words rounded-xl bg-muted p-4">{invitation.terms}</p>
+      <Label>שם מלא של ההורה או האפוטרופוס<Input required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></Label>
+      <Label className="block">קשר למבקש
+        <select className="mt-1 block min-h-10 w-full rounded-md border bg-background px-2" required value={relation} onChange={(event) => setRelation(event.target.value)}>
+          <option value="">בחרו אפשרות</option>
+          <option value="parent">הורה</option>
+          <option value="legal_guardian">אפוטרופוס</option>
+        </select>
+      </Label>
+      <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" required checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />קראתי את הנוסח וברצוני לאשר את הבקשה.</label>
+      <Button disabled={busy}>שליחת האישור</Button>
+    </form>}
+  </ConsentLayout>;
+}

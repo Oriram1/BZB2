@@ -1,3 +1,4 @@
+import { birthdayAt } from './fixtures/birth-date';
 import { test, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
@@ -18,8 +19,7 @@ test('completion closes chat, records earnings and supports mutual ratings', asy
   const password = `E2e-${crypto.randomUUID()}!`;
   const makeUser = async (role: 'bee' | 'tasker') => {
     const email = `completion-${crypto.randomUUID()}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true,
-      user_metadata: { first_name: role === 'bee' ? 'עובד' : 'מפרסם', last_name: 'בדיקה' } });
+    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { birth_date: birthdayAt(20), first_name: role === 'bee' ? 'עובד' : 'מפרסם', last_name: 'בדיקה' } });
     expect(created.error).toBeNull();
     const id = created.data.user!.id;
     ids.push(id);
@@ -50,7 +50,7 @@ test('completion closes chat, records earnings and supports mutual ratings', asy
       workers_needed: 1, publish_state: 'live' }).select('id').single();
     expect(task.error).toBeNull();
     taskId = task.data!.id;
-    expect((await admin.from('tasks').update({ publish_state: 'live' }).eq('id', taskId)).error).toBeNull();
+    expect((await admin.from('tasks').update({ publish_state: 'live', screening: 'clean' }).eq('id', taskId)).error).toBeNull();
     const application = await worker.client.from('task_applications').insert({ task_id: taskId, applicant_id: worker.id }).select('id').single();
     expect(application.error).toBeNull();
     expect((await owner.client.from('task_applications').update({ status: 'accepted' }).eq('id', application.data!.id)).error).toBeNull();
@@ -106,7 +106,7 @@ test('completion closes chat, records earnings and supports mutual ratings', asy
     expect(reviews.data?.map(r => r.status).sort()).toEqual(['approved', 'pending']);
 
     await workerPage.goto('/profile');
-    await expect(workerPage.getByText('הכנסות', { exact: true }).locator('..')).toContainText('125');
+    await expect(workerPage.getByText('הכנסות', { exact: true }).locator('..').locator('+ p')).toContainText('125');
     await workerPage.getByRole('button', { name: 'עריכת הדירוג' }).click();
     const editDialog = workerPage.getByRole('dialog');
     await expect(editDialog.getByRole('heading', { name: 'עריכת הדירוג' })).toBeVisible();

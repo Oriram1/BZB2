@@ -1342,6 +1342,15 @@ export type Database = {
       }
     }
     Functions: {
+      get_role_age_limits: { Args: Record<PropertyKey, never>; Returns: { role: "bee" | "tasker"; min_age: number; max_age: number | null }[] }
+      save_role_age_limit: { Args: { target: "bee" | "tasker"; minimum: number; maximum: number | null }; Returns: undefined }
+      admin_guardian_policy: { Args: Record<PropertyKey, never>; Returns: { required_under: number; terms: string | null; version: number } }
+      save_guardian_policy: { Args: { threshold: number; consent_terms: string }; Returns: undefined }
+      my_guardian_status: { Args: Record<PropertyKey, never>; Returns: { has_birth_date: boolean; eligible: boolean; required: boolean; active: boolean; configured: boolean; status: string | null; reason: string | null; expires_at: string | null } }
+      read_guardian_invitation: { Args: { token: string }; Returns: { terms: string; applicant: string } | null }
+      submit_guardian_invitation: { Args: { token: string; guardian: string; relation: string; accepted: boolean }; Returns: string }
+      admin_guardian_requests: { Args: Record<PropertyKey, never>; Returns: { id: string; applicant: string; guardian_name: string; guardian_email: string; relationship: string; terms: string; terms_version: number; submitted_at: string; recommendation: { verdict: string; reason: string } | null }[] }
+      admin_decide_guardian_request: { Args: { request_id: string; approve: boolean; reason: string }; Returns: undefined }
       admin_remove_review: { Args: { _review_id: string; _reason: string }; Returns: undefined }
       admin_review_anomalies: { Args: Record<string, never>; Returns: { signal: string; subject_id: string | null; other_id: string | null; detail: string; occurrences: number }[] }
       appeal_review_decision: { Args: { _review_id: string; _reason: string }; Returns: undefined }

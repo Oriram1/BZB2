@@ -1,3 +1,4 @@
+import { birthdayAt } from './fixtures/birth-date';
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
@@ -12,7 +13,7 @@ test('replace a card on a nonrenewing trial and return to the subscription', asy
   const admin = createClient(api!, service!, { auth: { persistSession: false } });
   const email = `card-update-${crypto.randomUUID()}@example.test`;
   const password = `Card-${crypto.randomUUID()}!`;
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { birth_date: birthdayAt(20) } });
   expect(created.error).toBeNull();
   const id = created.data.user!.id;
   const chargeId = crypto.randomUUID();

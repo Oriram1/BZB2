@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 export type TaskStatus = Database["public"]["Enums"]["task_status"];
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
-  open: "פתוחה להצעות",
+  open: "פתוח להצעות",
   accepted: "התקבלה",
   in_progress: "בביצוע",
   completed: "הושלמה",

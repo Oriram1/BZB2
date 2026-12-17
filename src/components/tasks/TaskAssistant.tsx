@@ -29,7 +29,7 @@ const questionFor: Record<MissingField, string> = {
   time: "באיזו שעה?",
 };
 
-const GREETING = "ספרו לי בהרחבה מה צריך לעשות, איפה ומתי, ומה התקציב למטלה. אפשר לציין גם כמה עובדים צריך ולכמה זמן. אשאל על מה שחסר.";
+const GREETING = "ספרו לי בהרחבה מה צריך לעשות, איפה ומתי, ומה התקציב למטלה. אפשר גם לציין כמה עובדים צריך ולכמה זמן. אשאל על מה שחסר.";
 const MAX_CHARS = 1_000;
 
 const askAbout = (missing: MissingField[]) => questionFor[missing[0]];
@@ -221,8 +221,8 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
         /* First screen, as drawn: the bee large and centred over the title and the brief. */
         <div className="flex flex-col items-center gap-3 text-center">
           <img src={figmaBee} alt="" aria-hidden="true" className="size-[71px] object-contain" />
-          <h2 className="text-xl font-bold text-foreground">ספרו לביזי מה צריך</h2>
-          <p className="text-sm leading-6 text-muted-foreground">{GREETING}</p>
+          <h2 className="text-xl font-semibold leading-6 text-foreground">ספרו לביזי מה צריך</h2>
+          <p className="text-[13px] leading-[18px] text-[#565658]/65">{GREETING}</p>
         </div>
       ) : (<>
       <h2 className="text-xl font-bold text-foreground">ספרו לביזי מה צריך</h2>
@@ -297,8 +297,8 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
               void send(input);
             }
           }}
-          placeholder={userTurns === 0 ? "למשל: היי, צריך שניים שינקו לי את הדירה מחר בבוקר ברמת גן, בערך 3 שעות, 300 שקל" : "התשובה שלכם…"}
-          className={`min-h-[48px] min-w-0 flex-1 py-3 resize-none placeholder:text-sm sm:placeholder:text-base ${userTurns === 0 ? "max-sm:min-h-[64px]" : ""} border-0 bg-transparent text-base shadow-none focus-visible:ring-0 focus-visible:ring-offset-0`}
+          placeholder={userTurns === 0 ? "למשל: היי, צריך שניים שינקו לי את הדירה מחר בבוקר ברמת גן, כ-3 שעות, 300 שקל..." : "התשובה שלכם…"}
+          className={`min-h-[48px] min-w-0 flex-1 py-3 resize-none placeholder:text-[13px] ${userTurns === 0 ? "max-sm:min-h-[64px]" : ""} border-0 bg-transparent text-[13px] leading-5 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0`}
           rows={userTurns === 0 ? 2 : 1}
           disabled={loading}
         />
@@ -318,7 +318,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         {/* As drawn: the manual route is the one big orange pill. */}
-        <Button type="button" className="h-12 w-full gap-1.5 rounded-full bg-primary text-primary-foreground font-semibold hover:bg-primary/90" onClick={onManual}>
+        <Button type="button" className="h-12 w-full gap-1.5 rounded-full bg-primary text-primary-foreground font-medium hover:bg-primary/90" onClick={onManual}>
           אמלא בעצמי
         </Button>
 

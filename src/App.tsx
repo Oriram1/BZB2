@@ -15,6 +15,8 @@ const Auth = lazy(() => import("./pages/Auth"));
 const Login = lazy(() => import("./pages/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
+const GuardianConsent = lazy(() => import("./pages/GuardianConsent"));
+const GuardianInvitation = lazy(() => import("./pages/GuardianConsent").then((module) => ({ default: module.GuardianInvitation })));
 const Register = lazy(() => import("./pages/Register"));
 const CreateTask = lazy(() => import("./pages/CreateTask"));
 const TaskList = lazy(() => import("./pages/TaskList"));
@@ -125,6 +127,8 @@ const App = () => (
               <Route path={ROUTES.resetPassword} element={<ResetPassword />} />
               <Route path={ROUTES.authCallback} element={<AuthCallback />} />
               <Route path={ROUTES.register} element={<Register />} />
+              <Route path={ROUTES.guardianConsent} element={<GuardianConsent />} />
+              <Route path={ROUTES.guardianInvitation} element={<GuardianInvitation />} />
               {guarded(ROUTES.createTask, <CreateTask />)}
               <Route path={ROUTES.tasks} element={<TaskList />} />
               <Route path={ROUTES.task} element={<TaskDetail />} />

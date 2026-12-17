@@ -53,7 +53,7 @@ const MapView = ({ tasks, saved, onToggleSave, origin, onRequestLocation }: MapV
       streetViewControl: false,
       mapTypeControl: false,
       fullscreenControl: false,
-      cameraControlOptions: { position: google.maps.ControlPosition.TOP_LEFT },
+      cameraControl: false,
     });
   }, [center, isLoaded]);
 

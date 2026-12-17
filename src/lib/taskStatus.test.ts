@@ -25,7 +25,7 @@ describe("task status helpers", () => {
     expect(taskVisibilityLabel("open", "live", "pending_ai")).toBe("בבדיקת בטיחות");
     expect(taskVisibilityLabel("open", "live", "flagged")).toBe("בבדיקת הצוות");
     expect(taskVisibilityLabel("open", "live", "blocked")).toBe("נחסמה");
-    expect(taskVisibilityLabel("open", "live", "clean")).toBe("פתוחה להצעות");
+    expect(taskVisibilityLabel("open", "live", "clean")).toBe("פתוח להצעות");
     expect(taskVisibilityLabel("open", "live", "clean", true)).toBe("הפרסום מושהה");
     expect(taskVisibilityLabel("open", "live", "clean", null)).toBe("מצב הפרסום לא זמין");
   });

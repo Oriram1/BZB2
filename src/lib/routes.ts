@@ -8,6 +8,8 @@ export const ROUTES = {
   login: "/login",
   resetPassword: "/reset-password",
   authCallback: "/auth/callback",
+  guardianConsent: "/guardian-consent",
+  guardianInvitation: "/guardian-invitation",
   register: "/register/:role",
   createTask: "/create-task",
   tasks: "/tasks",

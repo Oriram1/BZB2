@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { categories } from "@/lib/categories";
 import LandingReviews from "@/components/LandingReviews";
+import { ROUTES } from "@/lib/routes";
 import beeMark from "@/assets/bee-mark.svg";
 
 /** The global CSS reset kills animations; scrollIntoView is JS and has to ask itself. */
@@ -11,7 +12,7 @@ const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const Landing = () => {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   return (
     <div className="min-h-screen flex flex-col overflow-hidden">
       <div
@@ -44,6 +45,11 @@ const Landing = () => {
               <Button size="lg" asChild className="min-h-12 text-lg px-10 py-7 bg-white text-primary-ink shadow-glow font-extrabold rounded-full border-2 border-white hover:bg-white/90 hover:scale-105 transition-transform duration-300">
                 <Link to="/tasks">למטלות 📋</Link>
               </Button>
+              {user.user_metadata.requested_guardian_flow === true && !roles.includes("tasker") && (
+                <Button asChild size="lg" variant="secondary">
+                  <Link to={ROUTES.guardianConsent}>המשך לאישור הורה</Link>
+                </Button>
+              )}
             </div>
           ) : (
             <div className="flex flex-col sm:flex-row gap-4 mt-8 animate-slide-up" style={{ animationDelay: "0.3s" }}>

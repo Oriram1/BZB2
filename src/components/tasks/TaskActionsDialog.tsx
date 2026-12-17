@@ -21,8 +21,8 @@ export default function TaskActionsDialog({ open, onOpenChange, onAction, paused
   const enabled = options.filter((option) => !option.disabled);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl" className="figma w-[calc(100%-2rem)] max-w-[358px] gap-0 rounded-[10px] bg-card p-[14px] max-sm:bottom-auto max-sm:top-1/2 max-sm:w-[calc(100%-2rem)] max-sm:max-w-[358px] max-sm:-translate-y-1/2 max-sm:rounded-[10px] max-sm:pb-[14px] [&>span[aria-hidden=true]]:hidden">
-        <DialogTitle className="text-start text-lg font-semibold">פעולות למטלה</DialogTitle>
+      <DialogContent dir="rtl" className="figma w-[calc(100%-2rem)] max-w-[358px] gap-0 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-[14px] max-sm:bottom-auto max-sm:top-1/2 max-sm:w-[calc(100%-2rem)] max-sm:max-w-[358px] max-sm:-translate-y-1/2 max-sm:rounded-[10px] max-sm:pb-[14px] [&>span[aria-hidden=true]]:hidden">
+        <DialogTitle className="text-start text-lg font-semibold leading-6">פעולות למטלה</DialogTitle>
         <DialogDescription className="sr-only">בחרו פעולה ואשרו כדי להמשיך.</DialogDescription>
         <div role="radiogroup" aria-label="פעולות למטלה" className="mt-6">
           {options.map(({ value, label, Icon, disabled }) => (
@@ -36,7 +36,7 @@ export default function TaskActionsDialog({ open, onOpenChange, onAction, paused
                 setSelected(next.value);
                 (event.currentTarget.parentElement?.querySelector(`[data-action="${next.value}"]`) as HTMLButtonElement | null)?.focus();
               }}
-              className={cn("flex min-h-14 w-full items-center gap-3 border-b border-border px-3 text-start text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50", value === "delete" && "mt-2 rounded-lg border-0 bg-destructive/10 text-destructive", selected === value && "bg-primary-soft ring-1 ring-primary") }>
+              className={cn("flex min-h-12 w-full items-center gap-2 border-b-[0.8px] border-[#E9E9EB] px-[10px] py-1 text-start text-sm leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50", value === "delete" && "mt-2 rounded-lg border-0 bg-[#FCEFEF] text-[#D93336]", selected === value && "bg-primary-soft ring-1 ring-primary") }>
               <Icon size={20} aria-hidden="true" /><span className="flex-1">{label}</span>
             </button>
           ))}

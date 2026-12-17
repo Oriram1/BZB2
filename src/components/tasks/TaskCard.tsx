@@ -91,10 +91,10 @@ const TaskCard = ({ task, index, saved = false, onToggleSave, variant = "list" }
               {task.name}
             </button>
           </h3>
-          <p className="text-muted-foreground text-[13px] leading-[18px] truncate">{task.shortDesc}</p>
+          <p className="text-[#565658]/65 text-[13px] leading-[18px] truncate">{task.shortDesc}</p>
         </div>
         {!isPopup && (
-          <span className="shrink-0 rounded-full border border-border px-2.5 py-1 text-xs leading-4 text-muted-foreground">
+          <span className="shrink-0 rounded-full border border-border px-2.5 py-1 text-xs leading-4 text-muted-foreground/80">
             {task.categoryLabel}
           </span>
         )}
@@ -149,7 +149,7 @@ const TaskCard = ({ task, index, saved = false, onToggleSave, variant = "list" }
 
       <div className={cn("border-t border-border pt-4", isPopup && "flex items-center justify-between gap-3")}>
         <p className="text-[22px] font-medium leading-7 text-foreground tabular text-right">{formatCurrency(task.payment)}</p>
-        <p className="text-xs leading-[18px] text-muted-foreground">
+        <p className="text-xs leading-[18px] text-[#565658]/65">
           {task.paymentType === "hour" ? "לשעת עבודה" : isPopup ? "עבור המשימה" : "למשימה זו"}
         </p>
       </div>

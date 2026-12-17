@@ -21,6 +21,7 @@ CREATE FUNCTION pg_temp.mk_user(_email TEXT) RETURNS UUID LANGUAGE plpgsql AS $$
 DECLARE u UUID := gen_random_uuid();
 BEGIN
   INSERT INTO auth.users (id, email, instance_id, aud, role) VALUES (u, _email, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
+  INSERT INTO private.user_birth_dates(user_id,birth_date) VALUES (u, (CURRENT_DATE - interval '25 years')::date);
   INSERT INTO public.user_roles (user_id, role) VALUES (u, 'tasker');
   RETURN u;
 END $$;

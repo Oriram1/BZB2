@@ -9,6 +9,10 @@ INSERT INTO auth.users(id,email,instance_id,aud,role)
 SELECT current_setting('test.' || name)::uuid, current_setting('test.' || name) || '@security.invalid',
   '00000000-0000-0000-0000-000000000000', 'authenticated','authenticated'
 FROM unnest(ARRAY['owner','other','worker','admin']) AS name;
+INSERT INTO private.user_birth_dates(user_id, birth_date) VALUES
+  (current_setting('test.owner')::uuid, (CURRENT_DATE - interval '20 years')::date),
+  (current_setting('test.other')::uuid, (CURRENT_DATE - interval '20 years')::date),
+  (current_setting('test.worker')::uuid, (CURRENT_DATE - interval '16 years')::date);
 INSERT INTO public.user_roles(user_id,role) VALUES
   (current_setting('test.owner')::uuid,'tasker'),
   (current_setting('test.other')::uuid,'tasker'),
@@ -31,7 +35,7 @@ BEGIN
     WHERE pronamespace='public'::regnamespace AND prosecdef LOOP
     IF has_function_privilege('anon',f.sig,'execute') AND
        -- The insurance switch is intentionally public and returns only a boolean.
-       f.proname NOT IN ('get_public_profile','get_task_fees','get_worker_completed_task_count','task_insurance_enabled') THEN
+       f.proname NOT IN ('get_public_profile','get_task_fees','get_worker_completed_task_count','task_insurance_enabled','get_role_age_limits','read_guardian_invitation','submit_guardian_invitation') THEN
       RAISE EXCEPTION 'unexpected anon RPC: %', f.sig;
     END IF;
     IF f.prorettype='trigger'::regtype AND has_function_privilege('authenticated',f.sig,'execute') THEN
