@@ -597,7 +597,7 @@ const Profile = () => {
               {activeRole !== "tasker" && <>
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold leading-6 text-foreground">הביצועים שלי</h2>
-                <Link to="/my-tasks?tab=performing" className="flex items-center gap-1.5 text-sm text-primary-ink">לכל הפעילות<ArrowLeft size={16} aria-hidden="true" /></Link>
+                <Link to="/my-tasks?tab=performing" className="flex items-center gap-1.5 text-xs font-medium leading-4 text-primary">לכל הפעילות<ArrowLeft size={16} aria-hidden="true" /></Link>
               </div>
               <div className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card space-y-6">
                 <div className="grid grid-cols-2 gap-3">
@@ -607,8 +607,8 @@ const Profile = () => {
                   <StatCard icon={Star} iconColor="text-[#B39A68]" label="דירוג ממוצע" value={loadingData || average === null ? "-" : average.toFixed(1)} suffix={average === null ? undefined : "מתוך 5"} />
                 </div>
                 {average !== null && average >= 4.5 && (
-                  <div className="flex items-center gap-2.5 rounded-lg border border-[#E86E4024] bg-[#FFF2EE] p-3.5">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F6D9CC] text-primary"><Trophy size={20} aria-hidden="true" /></span>
+                  <div className="flex min-h-[88px] items-center gap-2.5 rounded-[8px] border border-[#E86E4024] bg-[#FFF2EE] p-3.5">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#E86E4040] text-primary"><Trophy size={20} aria-hidden="true" /></span>
                     <div>
                       <p className="text-[15px] font-semibold leading-5 text-foreground">מעולה!</p>
                       <p className="text-xs leading-[18px] text-foreground">הדירוג שלך גבוה והמתעניינים במטלות שלך במגמת עלייה.</p>
@@ -922,14 +922,14 @@ function StatCard({ icon: Icon, iconColor, label, value, suffix, to }: { icon: L
   /* Tile as drawn on "האיזור שלי": soft lilac-grey tile, label at the start and a
      thin line icon at the end, the number large underneath. */
   const card = (
-    <div className={`h-full min-h-[73px] rounded-lg bg-[#F0EFF5] px-3.5 py-2.5 text-start ${to ? "transition-colors hover:bg-muted" : ""}`}>
-      <div className="flex items-center justify-between gap-2 text-xs text-[#63636B]">
+    <div className={`h-full min-h-[73px] rounded-[8px] bg-[#F0EFF5] px-3.5 py-2.5 text-start ${to ? "transition-colors hover:bg-muted" : ""}`}>
+      <div className="flex items-center justify-between gap-2 text-xs leading-none text-[#63636B]">
         <span>{label}</span>
         <Icon className={`h-5 w-5 ${iconColor ?? ""}`} strokeWidth={1.5} aria-hidden="true" />
       </div>
       <p className="mt-2.5 flex items-baseline gap-2 text-xl font-semibold leading-[23px] text-foreground tabular-nums">
         {value}
-        {suffix && <span className="text-sm font-normal text-muted-foreground">{suffix}</span>}
+        {suffix && <span className="text-xs font-normal leading-none text-[#63636B]">{suffix}</span>}
       </p>
     </div>
   );
