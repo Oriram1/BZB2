@@ -531,8 +531,8 @@ const Profile = () => {
 
         {(isTasker || taskerStats.total > 0 || taskerStatsError) && (
           <>
-            <h2 className="text-lg font-bold text-foreground">במבט מהיר</h2>
-            <div className="grid grid-cols-2 gap-3 rounded-2xl bg-card p-3 shadow-card">
+            <h2 className="text-lg font-semibold leading-6 text-foreground">במבט מהיר</h2>
+            <div className="grid grid-cols-2 gap-3 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
               <StatCard icon={ClipboardList} label="סה״כ מטלות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.total} to="/my-tasks?tab=published" />
               <StatCard icon={Clock} label="מטלות פתוחות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.open} to="/my-tasks?tab=published" />
               <StatCard icon={Star} label="דירוג" value={loadingData || !receivedReviews.length ? "-" : (receivedReviews.reduce((sum, review) => sum + review.rating, 0) / receivedReviews.length).toFixed(1)} />
@@ -596,10 +596,10 @@ const Profile = () => {
             <>
               {activeRole !== "tasker" && <>
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-foreground">הביצועים שלי</h2>
+                <h2 className="text-lg font-semibold leading-6 text-foreground">הביצועים שלי</h2>
                 <Link to="/my-tasks?tab=performing" className="flex items-center gap-1.5 text-sm text-primary-ink">לכל הפעילות<ArrowLeft size={16} aria-hidden="true" /></Link>
               </div>
-              <div className="rounded-2xl bg-card p-3 shadow-card space-y-3">
+              <div className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card space-y-6">
                 <div className="grid grid-cols-2 gap-3">
                   <StatCard icon={Handshake} iconColor="text-[#8176AD]" label="מועמדויות" value={loadingData ? "…" : beeStatsError ? "-" : beeStats.applied} to="/my-tasks?tab=performing" />
                   <StatCard icon={CheckCircle} iconColor="text-[#6D9F8F]" label="מטלות שהושלמו" value={loadingData ? "…" : beeStatsError ? "-" : beeStats.completed} to={ROUTES.myCompletedTasks} />
@@ -607,11 +607,11 @@ const Profile = () => {
                   <StatCard icon={Star} iconColor="text-[#B39A68]" label="דירוג ממוצע" value={loadingData || average === null ? "-" : average.toFixed(1)} suffix={average === null ? undefined : "מתוך 5"} />
                 </div>
                 {average !== null && average >= 4.5 && (
-                  <div className="flex items-center gap-3 rounded-xl border border-primary-soft-border bg-primary-soft p-3">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary-soft-border text-primary-ink"><Trophy size={20} aria-hidden="true" /></span>
+                  <div className="flex items-center gap-2.5 rounded-lg border border-[#E86E4024] bg-[#FFF2EE] p-3.5">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F6D9CC] text-primary"><Trophy size={20} aria-hidden="true" /></span>
                     <div>
-                      <p className="font-bold text-foreground">מעולה!</p>
-                      <p className="text-sm text-foreground">הדירוג שלך גבוה.</p>
+                      <p className="text-[15px] font-semibold leading-5 text-foreground">מעולה!</p>
+                      <p className="text-xs leading-[18px] text-foreground">הדירוג שלך גבוה והמתעניינים במטלות שלך במגמת עלייה.</p>
                     </div>
                   </div>
                 )}
@@ -922,12 +922,12 @@ function StatCard({ icon: Icon, iconColor, label, value, suffix, to }: { icon: L
   /* Tile as drawn on "האיזור שלי": soft lilac-grey tile, label at the start and a
      thin line icon at the end, the number large underneath. */
   const card = (
-    <div className={`h-full rounded-xl bg-secondary px-4 py-2.5 text-start ${to ? "transition-colors hover:bg-muted" : ""}`}>
-      <div className="flex items-center justify-between gap-2 text-sm text-foreground">
+    <div className={`h-full min-h-[73px] rounded-lg bg-[#F0EFF5] px-3.5 py-2.5 text-start ${to ? "transition-colors hover:bg-muted" : ""}`}>
+      <div className="flex items-center justify-between gap-2 text-xs text-[#63636B]">
         <span>{label}</span>
         <Icon className={`h-5 w-5 ${iconColor ?? ""}`} strokeWidth={1.5} aria-hidden="true" />
       </div>
-      <p className="mt-2 flex items-baseline gap-2 text-2xl font-bold leading-none text-foreground tabular-nums">
+      <p className="mt-2.5 flex items-baseline gap-2 text-xl font-semibold leading-[23px] text-foreground tabular-nums">
         {value}
         {suffix && <span className="text-sm font-normal text-muted-foreground">{suffix}</span>}
       </p>
