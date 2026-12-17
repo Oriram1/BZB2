@@ -461,7 +461,7 @@ const CreateTask = () => {
         )}
 
         {assistantMounted && (
-          <div hidden={!assistantOpen} className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-6">
+          <div hidden={!assistantOpen} className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card px-[14px] py-6 shadow-card sm:p-6">
             <TaskAssistant active={assistantOpen} onApply={(fields, missing, location) => void applyAssistant(fields, missing, location)} onManual={() => { setAssistantOpen(false); setChoosingManualCategory(true); }} />
           </div>
         )}

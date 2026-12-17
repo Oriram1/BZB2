@@ -76,7 +76,7 @@ const TaskLocationMap = ({ location, latitude, longitude, taskName, compactLinks
     : "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground transition-colors hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   const navigationLinks = (
-    <div className="grid grid-cols-2 gap-2 pt-2" dir="rtl">
+    <div className={compactLinks ? "grid grid-cols-2 gap-7 pt-3.5" : "grid grid-cols-2 gap-2 pt-2"} dir="rtl">
       <a
         href={googleMapsUrl}
         target="_blank"
@@ -102,7 +102,7 @@ const TaskLocationMap = ({ location, latitude, longitude, taskName, compactLinks
 
   if (!isLoaded) return <GoogleMapsLoadState error={error} retry={retry} className="flex h-64 items-center justify-center rounded-2xl bg-muted px-4" />;
   if (!position) return <div><div className="rounded-2xl border border-border/60 bg-muted/40 p-4 text-sm"><div className="flex items-center gap-2 text-muted-foreground"><MapPin size={16} />לא הצלחנו לאתר את המיקום במפה.</div></div>{navigationLinks}</div>;
-  return <div><div ref={containerRef} className="h-64 w-full rounded-2xl" aria-label={`מפה של ${location}`} />{navigationLinks}</div>;
+  return <div><div ref={containerRef} className={compactLinks ? "h-[106px] w-full rounded-[9px]" : "h-64 w-full rounded-2xl"} aria-label={`מפה של ${location}`} />{navigationLinks}</div>;
 };
 
 export default TaskLocationMap;

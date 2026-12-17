@@ -253,18 +253,19 @@ const TaskList = () => {
         {/* Icon-only toggle: two states with familiar icons need no labels, and the
             narrow control keeps the title on one line down to 320px. */}
         <div className="-mx-4 -mt-5 mb-4 flex items-center justify-between gap-3 bg-card px-4 py-4 animate-fade-in">
-          <h1 className="text-[22px] font-semibold leading-7 text-foreground">מוצאים משימה</h1>
+          <h1 className="text-[22px] font-semibold leading-8 text-[#251E18]">מוצאים משימה</h1>
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center rounded-[22px] border border-[#E3E3E3] bg-muted p-1 shadow-[0_1px_2px_rgba(31,33,43,0.06)]" role="group" aria-label="תצוגה">
+            <div className="flex items-center rounded-[22px] border border-[#E3E3E3] bg-[#F3F2F1] p-[3px] shadow-[0_1px_2px_rgba(31,33,43,0.06)]" role="group" aria-label="תצוגה">
             <button
               onClick={() => setViewMode("list")}
               aria-pressed={viewMode === "list"}
+              data-no-min-target
               aria-label="תצוגת רשימה"
               title="רשימה"
-              className={`flex h-10 items-center justify-center gap-2 rounded-[20px] px-3.5 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`flex h-9 w-[88px] items-center justify-center gap-1.5 rounded-[20px] text-sm leading-none transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 viewMode === "list"
                   ? "bg-card font-medium text-[#242129]"
-                  : "font-normal text-muted-foreground hover:text-foreground"
+                  : "font-normal text-[#85838C] hover:text-foreground"
               }`}
             >
               <List size={18} aria-hidden="true" />
@@ -273,12 +274,13 @@ const TaskList = () => {
             <button
               onClick={() => setViewMode("map")}
               aria-pressed={viewMode === "map"}
+              data-no-min-target
               aria-label="תצוגת מפה"
               title="מפה"
-              className={`flex h-10 items-center justify-center gap-2 rounded-[20px] px-3.5 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`flex h-9 w-[88px] items-center justify-center gap-1.5 rounded-[20px] text-sm leading-none transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 viewMode === "map"
                   ? "bg-card font-medium text-[#242129]"
-                  : "font-normal text-muted-foreground hover:text-foreground"
+                  : "font-normal text-[#85838C] hover:text-foreground"
               }`}
             >
               <MapIcon size={18} aria-hidden="true" />
@@ -290,7 +292,7 @@ const TaskList = () => {
 
         <div className="mb-4 animate-fade-in" style={{ animationDelay: "0.1s" }}>
           <div
-            className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_left,#000_calc(100%-1.5rem),transparent)]"
+            className="flex gap-[11px] overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_left,#000_calc(100%-1.5rem),transparent)]"
             role="group"
             aria-label="קטגוריה"
           >
@@ -302,10 +304,10 @@ const TaskList = () => {
                   key={c.value}
                   onClick={() => setSelectedCategory(c.value)}
                   aria-pressed={isSelected}
-                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap min-h-11 px-4 py-2 rounded-full text-sm font-medium transition-colors border-[1.2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                  className={`flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-[18px] py-3 rounded-[25px] text-sm font-medium leading-5 transition-colors border-[1.2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                     isSelected
-                      ? "bg-primary-soft text-foreground border-primary"
-                      : "bg-card text-foreground border-border hover:border-primary"
+                      ? "bg-[#FCE9E2] text-[#191919] border-[#E86E40]"
+                      : "bg-card text-[#39374A] border-[#E9E9EB] hover:border-primary"
                   }`}
                 >
                   <Icon size={16} />
@@ -375,14 +377,14 @@ const TaskList = () => {
         {viewMode === "list" && (
         <div className="flex items-center gap-2 mb-4 animate-fade-in">
           <div className="relative flex-1">
-            <Search size={18} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Search size={18} className="pointer-events-none absolute start-[18px] top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="חיפוש מטלה"
               aria-label="חיפוש מטלות"
-              className="w-full h-[52px] rounded-lg border-[1.2px] border-border bg-card ps-10 pe-9 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full h-11 rounded-[10px] border-[1.2px] border-[#E3E3E3] bg-card ps-[42px] pe-9 text-sm placeholder:text-sm placeholder:text-[#85838C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             {query && (
               <button type="button" onClick={() => setQuery("")} aria-label="ניקוי החיפוש" className="absolute end-1 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
@@ -396,7 +398,7 @@ const TaskList = () => {
             aria-haspopup="dialog"
             aria-expanded={sortOpen}
             onClick={() => { setPendingSort(sortKey); setSortOpen(true); }}
-            className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-lg border-[1.2px] border-border bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border-[1.2px] border-[#E3E3E3] bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <SlidersHorizontal size={18} aria-hidden="true" />
           </button>
@@ -438,7 +440,7 @@ const TaskList = () => {
         )}
 
         {loading && (
-          <div className="grid md:grid-cols-2 gap-4" aria-live="polite" aria-busy="true">
+          <div className="grid md:grid-cols-2 gap-3.5" aria-live="polite" aria-busy="true">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="bg-card rounded-lg p-6 border border-border h-44 animate-pulse" />
             ))}
@@ -483,7 +485,7 @@ const TaskList = () => {
 
       {sortOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center max-sm:pt-[clamp(0px,calc(100dvh-398px),100px)]">
-          <div aria-hidden="true" className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setSortOpen(false)} />
+          <div aria-hidden="true" className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={() => setSortOpen(false)} />
           <div
             role="dialog"
             aria-modal="true"
@@ -491,7 +493,7 @@ const TaskList = () => {
             className="relative m-4 w-full max-w-[358px] rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-[14px] shadow-card animate-slide-up"
           >
             <div className="mb-4 flex h-8 items-center justify-between">
-              <h2 id="sort-sheet-title" className="text-lg font-semibold text-foreground">מיון תוצאות</h2>
+              <h2 id="sort-sheet-title" className="text-lg font-semibold leading-6 text-[#151515]">מיון תוצאות</h2>
               <button type="button" aria-label="סגירה" onClick={() => setSortOpen(false)} className="flex h-11 w-11 items-center justify-center rounded-full text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <X size={20} aria-hidden="true" />
               </button>
@@ -508,7 +510,7 @@ const TaskList = () => {
                     aria-checked={checked}
                     disabled={disabled}
                     onClick={() => setPendingSort(o.value)}
-                    className="flex h-12 w-full items-center justify-between rounded-lg bg-secondary px-3.5 text-sm text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex h-12 w-full items-center justify-between rounded-[8px] bg-[#F0EFF5] px-2.5 text-sm leading-6 text-[#151515] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {o.label}
                     <span className={cn("flex h-4 w-4 items-center justify-center rounded-full border bg-card", checked ? "border-primary" : "border-foreground")}>
@@ -518,7 +520,7 @@ const TaskList = () => {
                 );
               })}
             </div>
-            <Button className="mt-6 h-12 w-full gap-2 rounded-full bg-primary text-sm font-medium text-primary-foreground" onClick={() => { setSortKey(pendingSort); setSortOpen(false); }}>
+            <Button className="mt-6 h-12 w-full gap-2.5 rounded-full bg-primary text-sm font-medium text-primary-foreground" onClick={() => { setSortKey(pendingSort); setSortOpen(false); }}>
               <Check size={18} aria-hidden="true" />
               אישור
             </Button>

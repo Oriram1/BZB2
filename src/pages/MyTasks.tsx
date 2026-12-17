@@ -539,10 +539,10 @@ const MyTasks = () => {
       <div className="max-w-3xl mx-auto py-5 px-4 relative z-10">
         <Tabs value={activeTab} onValueChange={changeTab} dir="rtl">
           <div className={`-mx-4 -mt-5 mb-4 bg-card px-4 pt-[18px] pb-[15px] justify-center ${activeTab === "performing" && managesTasks ? "hidden" : "flex"}`}>
-          <TabsList className={`inline-grid w-auto h-auto rounded-full bg-[#F3F3F3] border border-border p-[3px] ${managesTasks ? "grid-cols-2" : "grid-cols-1"}`}>
-            {managesTasks && <TabsTrigger value="published" className="min-h-[35px] px-[9px] rounded-full text-[14px] font-normal text-muted-foreground data-[state=active]:font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-card gap-2">מטלות שפרסמתי<ListChecks size={16} aria-hidden="true" /></TabsTrigger>}
+          <TabsList className={`inline-grid w-auto h-11 rounded-[22px] bg-[#F3F2F1] border border-[#E3E3E3] p-[3px] shadow-[0_1px_2px_rgba(31,33,43,0.06)] ${managesTasks ? "grid-cols-2" : "grid-cols-1"}`}>
+            {managesTasks && <TabsTrigger value="published" className="h-9 min-h-0 px-[9px] rounded-[20px] text-sm leading-none font-normal text-[#85838C] data-[state=active]:font-medium data-[state=active]:bg-card data-[state=active]:text-[#242129] data-[state=active]:shadow-card gap-2">מטלות שפרסמתי<ListChecks size={16} aria-hidden="true" /></TabsTrigger>}
             {managesTasks && (
-              <TabsTrigger value="applications" className="relative min-h-[35px] px-[9px] rounded-full text-[14px] font-normal text-muted-foreground data-[state=active]:font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-card gap-2">
+              <TabsTrigger value="applications" className="relative h-9 min-h-0 px-[9px] rounded-[20px] text-sm leading-none font-normal text-[#85838C] data-[state=active]:font-medium data-[state=active]:bg-card data-[state=active]:text-[#242129] data-[state=active]:shadow-card gap-2">
                 מועמדויות
                 <Users size={16} aria-hidden="true" />
                 {pendingCount > 0 && (
@@ -553,7 +553,7 @@ const MyTasks = () => {
               </TabsTrigger>
             )}
             {/* The design has two tabs in one row. A person who both publishes and performs reaches "performing" from the drawer or the profile switch. */}
-            {performsTasks && !managesTasks && <TabsTrigger value="performing" className="min-h-[35px] px-[9px] rounded-full text-[14px] font-normal text-muted-foreground data-[state=active]:font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-card">{showCompletedOnly ? "מטלות שהושלמו" : "מטלות שאני מבצע"}</TabsTrigger>}
+            {performsTasks && !managesTasks && <TabsTrigger value="performing" className="h-9 min-h-0 px-[9px] rounded-[20px] text-sm leading-none font-normal text-[#85838C] data-[state=active]:font-medium data-[state=active]:bg-card data-[state=active]:text-[#242129] data-[state=active]:shadow-card">{showCompletedOnly ? "מטלות שהושלמו" : "מטלות שאני מבצע"}</TabsTrigger>}
           </TabsList>
           </div>
 
@@ -562,16 +562,16 @@ const MyTasks = () => {
               {loading ? (
                 <p className="py-12 text-center text-muted-foreground">טוען מועמדויות…</p>
               ) : applications.length === 0 ? (
-                <div className="rounded-[14px] bg-card shadow-card px-[14px] pt-7 pb-6 text-center">
+                <div className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card shadow-card px-[14px] py-6 text-center">
                   <EmptyApplicantsIllustration className="mx-auto mb-[16px] h-[71px] w-[71px]" />
-                  <p className="text-xl font-semibold">אין מועמדויות עדיין</p>
+                  <p className="text-xl font-semibold leading-6 text-[#151515]">אין מועמדויות עדיין</p>
                   <p className="mx-auto mt-2 max-w-[270px] text-[13px] leading-[18px] text-[#565658]/65">מועמדויות חדשות יופיעו כאן. מטלה עם תיאור ברור ותשלום הוגן מקבלת מועמדים מהר יותר.</p>
                   <Button className="mt-6 w-full h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-medium" asChild>
                     <Link to="/create-task">פרסום מטלה</Link>
                   </Button>
-                  <div className="mt-6 rounded-[10px] border border-[#DCDAF0] bg-secondary px-[13px] pt-3 pb-3 text-right">
-                    <p className="flex items-center gap-1.5 font-semibold text-sm">טיפ קטן<Eye size={15} className="text-[#7C6FD8]" aria-hidden="true" /></p>
-                    <p className="mt-1 me-auto max-w-[272px] text-sm leading-5 text-foreground">הוסיפו תיאור ברור, מיקום ותשלום הוגן כדי לקבל יותר מועמדים.</p>
+                  <div className="mt-6 min-h-[87px] rounded-[8px] border border-[#E0DCF2] bg-[#F3F2FA] px-[13px] pt-3 pb-3 text-right">
+                    <p className="flex items-center gap-1.5 font-semibold text-sm leading-[18px] text-[#151515]">טיפ קטן<Eye size={15} className="text-[#655FB6]" aria-hidden="true" /></p>
+                    <p className="mt-1 me-auto max-w-[272px] text-[13px] leading-5 text-[#151515]">הוסיפו תיאור ברור, מיקום ותשלום הוגן כדי לקבל יותר מועמדים.</p>
                   </div>
                 </div>
               ) : applications.map((application) => {
@@ -719,20 +719,20 @@ const MyTasks = () => {
                 return (
                   <article
                     key={task.id}
-                    className="rounded-[14px] bg-card px-[14px] pt-[14px] pb-4 shadow-card touch-pan-y"
+                    className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-[14px] shadow-card touch-pan-y"
                     onTouchStart={(e) => handleTouchStart(e, task.id)}
                     onTouchEnd={(e) => handleTouchEnd(e, task)}
                   >
                     {/* A closed task has to read as closed at a glance, or the
                         list looks identical before and after completing one. */}
                     <div className="flex justify-end">
-                      <span className={`inline-flex h-6 items-center rounded-full border px-3 text-[13px] ${closed ? "border-border bg-muted text-muted-foreground" : "border-primary bg-[#FDEEE8] text-primary"}`}>
+                      <span className={`inline-flex h-[25px] items-center rounded-[15px] border px-2.5 text-xs leading-4 ${closed ? "border-border bg-muted text-muted-foreground" : "border-[#E86E40] bg-[#FFF2EE] text-[#E86E40]/85"}`}>
                         {taskVisibilityLabel(task.status, task.publish_state, task.screening ?? "clean", pausedTaskIds === null ? null : pausedTaskIds.has(task.id))}
                       </span>
                     </div>
                     <Link to={`/task/${task.id}`} className="mt-3 block min-w-0">
-                      <h2 className="text-[22px] font-semibold leading-7 truncate">{task.name}</h2>
-                      <p className="mt-1 text-[15px] leading-5 text-muted-foreground line-clamp-2">{task.short_desc}</p>
+                      <h2 className="text-[22px] font-semibold leading-6 text-[#151515] truncate">{task.name}</h2>
+                      <p className="mt-1 text-[13px] leading-[18px] text-[#565658]/65 line-clamp-2">{task.short_desc}</p>
                     </Link>
                     {task.screening && task.screening !== "clean" && (
                       <div role="status" className={`mt-6 rounded-[10px] border px-[14px] py-3 text-[15px] leading-5 ${task.screening === "blocked" ? "border-destructive/40 bg-destructive/10" : "border-primary-soft-border bg-[#FDEFEB]"}`}>
@@ -742,7 +742,7 @@ const MyTasks = () => {
                       </div>
                     )}
                     {task.publish_state === "pending_review" && (
-                      <div className="mt-6 flex min-h-[71px] items-center gap-3 rounded-[10px] border border-primary-soft-border bg-[#FDEFEB] px-[14px] py-3 text-[13px] leading-5 text-foreground">
+                      <div className="mt-6 flex min-h-[72px] items-center gap-3 rounded-[8px] border border-[#E86E40]/[0.14] bg-[#FFF2EE] px-[14px] py-3 text-[13px] leading-5 text-[#151515]">
                         <p className="flex-1">
                         המטלה ממתינה לאישור. {Number(task.payment_due) > 0
                           ? task.payment_mode === "one_time"
@@ -752,7 +752,7 @@ const MyTasks = () => {
                             : `הכרטיס יחויב ב־${formatNis(Number(task.payment_due))} רק אחרי האישור, והמטלה תעלה אחרי שהחיוב עבר.`
                           : "היא תעלה לאפליקציה מיד אחרי האישור."}
                         </p>
-                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F6D9CC] text-primary" aria-hidden="true"><Clock size={20} /></span>
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#E86E40]/25 text-primary" aria-hidden="true"><Clock size={20} /></span>
                       </div>
                     )}
                     {task.publish_state === "pending_review" && task.payment_mode === "one_time" && !task.charged_at && Number(task.payment_due) > 0 && (
@@ -801,18 +801,18 @@ const MyTasks = () => {
                         { icon: <CalendarDays size={18} aria-hidden="true" />, value: task.scheduled_date ? formatTaskWhen(task.scheduled_date) : "גמיש", label: "מועד מבוקש" },
                       ].map((stat, index) => (
                         <div key={stat.label} className="relative flex justify-center">
-                          {index > 0 && <span className="absolute start-0 top-[30px] h-5 w-px bg-border" aria-hidden="true" />}
+                          {index > 0 && <span className="absolute start-0 top-[30px] h-[19px] border-s-[0.8px] border-[#E9E9EB]" aria-hidden="true" />}
                           <div className="flex flex-col items-start">
                             <span className="text-[#BFB9D9]">{stat.icon}</span>
-                            <dt className="order-last text-xs leading-[15px] text-muted-foreground">{stat.label}</dt>
-                            <dd className="mt-1 text-lg font-medium leading-5 tabular-nums truncate">{stat.value}</dd>
+                            <dt className="order-last text-xs leading-[15px] text-[#62636B]">{stat.label}</dt>
+                            <dd className="mt-1 text-lg font-medium leading-5 text-[#151515] tabular-nums truncate">{stat.value}</dd>
                           </div>
                         </div>
                       ))}
                     </dl>
-                    <div className="mt-[23px] flex h-[67px] items-center justify-center gap-6 border-y border-border text-sm text-muted-foreground">
+                    <div className="mt-[23px] flex h-[67px] items-center justify-center gap-6 border-y-[0.8px] border-[#E9E9EB] text-xs leading-[18px] text-[#62636B]">
                       <span className="inline-flex items-center gap-1">{task.views_count} צפיות <Eye size={15} aria-hidden="true" /></span>
-                      <span className="h-5 w-px bg-border" aria-hidden="true" />
+                      <span className="h-5 border-s-[0.8px] border-[#E9E9EB]" aria-hidden="true" />
                       <span className="inline-flex items-center gap-1 tabular-nums">
                         {applications.filter((a) => a.taskId === task.id).length} מועמדויות <Users size={15} aria-hidden="true" />
                       </span>
@@ -856,7 +856,7 @@ const MyTasks = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmTask(task)}
-                      className="mt-[22px] inline-flex items-center gap-2 text-[15px] text-destructive hover:underline"
+                      className="mt-[22px] inline-flex items-center gap-2 text-sm leading-4 text-[#D93336] hover:underline"
                     >
                       <Trash2 size={18} aria-hidden="true" />
                       {closed ? "מחיקה" : "ביטול / מחיקה"}

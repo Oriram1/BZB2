@@ -221,7 +221,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
         /* First screen, as drawn: the bee large and centred over the title and the brief. */
         <div className="flex flex-col items-center gap-3 text-center">
           <img src={figmaBee} alt="" aria-hidden="true" className="size-[71px] object-contain" />
-          <h2 className="text-xl font-semibold leading-6 text-foreground">ספרו לביזי מה צריך</h2>
+          <h2 className="text-xl font-semibold leading-6 text-[#151515]">ספרו לביזי מה צריך</h2>
           <p className="text-[13px] leading-[18px] text-[#565658]/65">{GREETING}</p>
         </div>
       ) : (<>
@@ -284,7 +284,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
         </div>
       )}
 
-      <form className={`flex items-center gap-2 rounded-xl border border-border bg-secondary p-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${result?.fields.location && !locationConfirmed ? "" : "sticky bottom-0"}`}
+      <form className={`flex items-center gap-2 rounded-[8px] border border-[#E0DCF2] bg-[#F3F2FA] p-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${result?.fields.location && !locationConfirmed ? "" : "sticky bottom-0"}`}
         onSubmit={(event) => { event.preventDefault(); void send(input); }}>
         <Textarea
           aria-label="תיאור המטלה"
@@ -298,7 +298,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
             }
           }}
           placeholder={userTurns === 0 ? "למשל: היי, צריך שניים שינקו לי את הדירה מחר בבוקר ברמת גן, כ-3 שעות, 300 שקל..." : "התשובה שלכם…"}
-          className={`min-h-[48px] min-w-0 flex-1 py-3 resize-none placeholder:text-[13px] ${userTurns === 0 ? "max-sm:min-h-[84px]" : ""} border-0 bg-transparent text-[13px] leading-5 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0`}
+          className={`min-h-[48px] min-w-0 flex-1 py-3 resize-none placeholder:text-[13px] placeholder:text-[#151515]/50 ${userTurns === 0 ? "max-sm:min-h-[66px]" : ""} border-0 bg-transparent text-[13px] leading-5 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0`}
           rows={userTurns === 0 ? 2 : 1}
           disabled={loading}
         />
@@ -311,7 +311,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
           {recording ? <Square size={18} fill="currentColor" /> : <Mic size={20} />}
         </Button>
         <Button type="submit" size="icon" aria-label="שליחה" disabled={busy || !input.trim()}
-          className="h-12 w-12 shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-[#DAD7EE] disabled:text-[#5E5A9E] disabled:opacity-100">
+          className="h-11 w-11 shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-[#655FB6]/25 disabled:text-[#655FB6] disabled:opacity-100">
           <Send size={20} strokeWidth={1.5} />
         </Button>
       </form>

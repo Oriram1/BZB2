@@ -69,7 +69,7 @@ const TaskCard = ({ task, index, saved = false, onToggleSave, variant = "list" }
       role="group"
       aria-label={`מטלה: ${task.name}`}
       onClick={handleCardClick}
-      className={cn("relative min-w-0 bg-card rounded-lg p-3.5 border-[1.2px] shadow-card cursor-pointer flex flex-col", isPopup ? "gap-5 border-primary-soft-border" : "gap-4 border-border", "animate-fade-in opacity-0")}
+      className={cn("relative min-w-0 bg-card rounded-lg p-3.5 border-[1.2px] shadow-card cursor-pointer flex flex-col", isPopup ? "gap-5 border-primary-soft-border" : "gap-6 border-[#E6E6E8]", "animate-fade-in opacity-0")}
       style={{ animationDelay: `${Math.min(index, 8) * 0.05}s`, animationFillMode: "forwards" }}
     >
       {/* What the job is, with its category on the trailing edge. */}
@@ -81,9 +81,10 @@ const TaskCard = ({ task, index, saved = false, onToggleSave, variant = "list" }
               (z-10) and stay separate controls: no button nested inside a button.
               Keyboard and screen-reader users reach the card through this button; the
               card's own onClick covers a tap that lands on the card itself. */}
-          <h3 className="font-semibold text-lg text-foreground leading-6">
+          <h3 className="font-semibold text-lg text-[#151515] leading-6">
             <button
               type="button"
+              data-no-min-target
               aria-label={`מטלה: ${task.name}`}
               onClick={(e) => { e.stopPropagation(); handleCardClick(); }}
               className="text-start after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-offset-2"
@@ -94,7 +95,7 @@ const TaskCard = ({ task, index, saved = false, onToggleSave, variant = "list" }
           <p className="text-[#565658]/65 text-[13px] leading-[18px] truncate">{task.shortDesc}</p>
         </div>
         {!isPopup && (
-          <span className="shrink-0 rounded-full border border-border px-2.5 py-1 text-xs leading-4 text-muted-foreground/80">
+          <span className="flex h-[25px] shrink-0 items-center rounded-[15px] border border-[#ECE7DC] px-2.5 text-xs leading-4 text-[#62636B]/80">
             {task.categoryLabel}
           </span>
         )}
@@ -122,7 +123,7 @@ const TaskCard = ({ task, index, saved = false, onToggleSave, variant = "list" }
 
       {(!isPopup || task.distance !== undefined || tags.length > 0) && <div className="flex flex-wrap gap-2">
         {task.distance !== undefined && (
-          <span className="rounded-[4px] bg-honey-light/85 px-2.5 py-[3px] text-xs leading-6 text-foreground tabular">
+          <span className="rounded-[4px] bg-honey-light/85 px-2.5 py-[3px] text-xs leading-6 text-[#151515] tabular">
             <span className="sr-only">מרחק: </span>
             {formatDistance(task.distance)}
           </span>
@@ -130,12 +131,12 @@ const TaskCard = ({ task, index, saved = false, onToggleSave, variant = "list" }
         {tags.map((tag) => (
           <span
             key={tag.value}
-            className={`rounded-[4px] px-2.5 py-[3px] text-xs leading-6 text-foreground ${taskTagClass(tag.value)}`}
+            className={`rounded-[4px] px-2.5 py-[3px] text-xs leading-6 text-[#151515] ${taskTagClass(tag.value)}`}
           >
             {tag.label}
           </span>
         ))}
-        {!isPopup && <span className="rounded-[4px] bg-secondary px-2.5 py-[3px] text-xs leading-6 text-foreground">
+        {!isPopup && <span className="rounded-[4px] bg-secondary px-2.5 py-[3px] text-xs leading-6 text-[#151515]">
           {task.workers === 1 ? "עובד אחד" : `${task.workers} עובדים`}
         </span>}
 
@@ -147,8 +148,8 @@ const TaskCard = ({ task, index, saved = false, onToggleSave, variant = "list" }
         </p>
       )}
 
-      <div className={cn("border-t border-border pt-4", isPopup && "flex items-center justify-between gap-3")}>
-        <p className="text-[22px] font-medium leading-7 text-foreground tabular text-right">{formatCurrency(task.payment)}</p>
+      <div className={cn("border-t-[0.8px] border-[#E9E9EB]", isPopup ? "pt-5" : "pt-6", isPopup && "flex items-center justify-between gap-3")}>
+        <p className="text-[22px] font-medium leading-7 text-[#151515] tabular text-right">{formatCurrency(task.payment)}</p>
         <p className="text-xs leading-[18px] text-[#565658]/65">
           {task.paymentType === "hour" ? "לשעת עבודה" : isPopup ? "עבור המשימה" : "למשימה זו"}
         </p>

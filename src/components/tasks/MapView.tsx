@@ -99,8 +99,8 @@ const MapView = ({ tasks, saved, onToggleSave, origin, onRequestLocation }: MapV
   }
 
   return (
-    <div className="rounded-lg overflow-hidden border border-border shadow-card animate-fade-in relative">
-      <div ref={containerRef} style={{ height: "max(420px, calc(100dvh - 256px))", width: "100%" }} />
+    <div className="rounded-[10px] overflow-hidden border-[1.2px] border-[#E6E6E8] shadow-card animate-fade-in relative">
+      <div ref={containerRef} style={{ height: "max(420px, calc(100dvh - 244px))", width: "100%" }} />
 
       <button type="button" aria-label="התמקדות במיקום שלי"
         className="absolute bottom-4 right-4 z-10 grid h-11 w-11 place-items-center rounded-full bg-card text-foreground shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

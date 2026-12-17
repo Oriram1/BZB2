@@ -175,7 +175,7 @@ export function MobileNav() {
         aria-label="תפריט ניווט"
         {...inertWhenClosed(open)}
         className={cn(
-          "figma fixed top-0 start-0 z-50 h-full w-72 pt-[env(safe-area-inset-top)] bg-card border-e border-border shadow-2xl transition-transform duration-300 ease-in-out flex flex-col",
+          "figma fixed top-0 start-0 z-50 h-full w-72 pt-[env(safe-area-inset-top)] bg-card border-e-[0.8px] border-[#E8E3D9] rounded-e-[10px] shadow-[-4px_4px_16px_rgba(31,33,43,0.12)] transition-transform duration-300 ease-in-out flex flex-col",
           open ? "translate-x-0" : "rtl:translate-x-full ltr:-translate-x-full"
         )}
       >
@@ -280,7 +280,7 @@ export function MobileNav() {
                 const ItemIcon = DRAWER_ICONS[item.to] ?? item.icon;
                 return (
                   <Fragment key={item.to}>
-                  {item.to === dividerBefore && <hr className="mx-4 my-2 border-border" />}
+                  {item.to === dividerBefore && <hr className="mx-4 my-2 border-t-[0.8px] border-[#E9E9EB]" />}
                   <Link
                     to={item.to}
                     viewTransition
@@ -290,11 +290,11 @@ export function MobileNav() {
                       "flex items-center gap-3 px-5 py-3.5 min-h-11 text-sm transition-colors",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                       isActive
-                        ? "bg-primary-soft text-primary-ink font-semibold border-s-[3px] border-primary"
+                        ? "bg-primary-soft text-primary-ink font-semibold border-s-2 border-primary"
                         : "text-foreground hover:bg-muted"
                     )}
                   >
-                    <ItemIcon className="w-5 h-5 shrink-0" aria-hidden="true" />
+                    <ItemIcon className={cn("w-5 h-5 shrink-0", isActive ? "text-[#E86E40]/85" : "text-[#62636B]")} aria-hidden="true" />
                     <span className={cn(isActive ? "font-medium" : "font-normal")}>{item.label}</span>
                   </Link>
                   </Fragment>
@@ -361,17 +361,17 @@ export function MobileNav() {
         </div>
 
         {!showNotifications && (
-          <div className="border-t border-border">
+          <div className="border-t-[0.8px] border-[#E9E9EB]">
             {user && (
               <button
                 onClick={handleLogout}
                 className="flex items-center justify-start gap-3 w-full px-5 py-3.5 min-h-12 text-sm font-normal text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-destructive"
               >
-                <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <LogOut className="w-5 h-5 shrink-0 text-[#62636B]" aria-hidden="true" />
                 <span>התנתקות</span>
               </button>
             )}
-            <div className="p-4 text-center text-xs text-muted-foreground">
+            <div className="p-3.5 text-center text-xs text-black/50">
               Busy Bee © 2026
             </div>
           </div>

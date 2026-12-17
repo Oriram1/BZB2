@@ -423,10 +423,10 @@ const TaskDetail = () => {
         <div className="bg-card rounded-lg p-3.5 border-[1.2px] border-border shadow-card space-y-6">
           <div className="flex flex-row-reverse items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="rounded-full border border-primary bg-primary-soft px-2.5 py-1 text-xs leading-4 text-primary">
+              <span className="flex h-[25px] items-center rounded-[15px] border border-[#E86E40] bg-[#FFF2EE] px-2.5 text-xs leading-4 text-[#E86E40]/85">
                 {statusLabel}
               </span>
-              <span className="rounded-full border border-border px-2.5 py-1 text-xs leading-4 text-muted-foreground">
+              <span className="flex h-[25px] items-center rounded-[15px] border border-[#ECE7DC] px-2.5 text-xs leading-4 text-[#62636B]/80">
                 {categoryLabel(task.category)}
               </span>
             </div>
@@ -447,8 +447,8 @@ const TaskDetail = () => {
           </div>
 
           <div>
-            <h1 className="text-[22px] font-semibold leading-6 text-foreground">{task.name}</h1>
-            <p className="mt-0.5 text-[13px] leading-[18px] text-muted-foreground">{task.short_desc}</p>
+            <h1 className="text-[22px] font-semibold leading-6 text-[#151515]">{task.name}</h1>
+            <p className="mt-0.5 text-[13px] leading-[18px] text-[#565658]/65">{task.short_desc}</p>
           </div>
 
           {isOwnPendingReview && (
@@ -458,8 +458,8 @@ const TaskDetail = () => {
           )}
 
           {(task.full_desc || task.short_desc) && (
-            <div className="flex items-center justify-between gap-3 min-h-[72px] rounded-[8px] border border-primary-soft-border bg-[#FFF2EE] p-3.5">
-              <p className="text-[13px] leading-5 text-foreground whitespace-pre-wrap dir-auto">{task.full_desc || task.short_desc}</p>
+            <div className="flex items-center justify-between gap-3 min-h-[72px] rounded-[8px] border border-[#E86E40]/[0.14] bg-gradient-to-b from-[#FFF2EE] to-[#FFE4DC] p-3.5">
+              <p className="text-[13px] leading-5 text-[#151515] whitespace-pre-wrap dir-auto">{task.full_desc || task.short_desc}</p>
               <span
                 className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary text-white [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]"
                 aria-hidden="true"
@@ -484,7 +484,7 @@ const TaskDetail = () => {
           </div>
 
           {(task.scheduled_date || task.scheduled_time || task.duration_hours) && (
-            <div className="flex items-center justify-between gap-3 border-y border-border py-6 text-xs leading-[18px] text-muted-foreground">
+            <div className="flex items-center justify-between gap-3 border-y-[0.8px] border-[#E9E9EB] py-6 text-xs leading-[18px] text-[#62636B]">
               {(task.scheduled_date || task.scheduled_time) && (
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar size={14} aria-hidden="true" />
@@ -492,7 +492,7 @@ const TaskDetail = () => {
                 </span>
               )}
               {task.duration_hours && (
-                <span className="inline-flex items-center gap-1.5 border-s border-border ps-3">
+                <span className="inline-flex items-center gap-1.5 border-s-[0.8px] border-[#E9E9EB] ps-3">
                   <Hourglass size={14} aria-hidden="true" />
                   {formatDuration(Number(task.duration_hours))}
                 </span>
@@ -500,9 +500,9 @@ const TaskDetail = () => {
             </div>
           )}
 
-          <div className="flex min-h-[56px] items-center justify-between gap-3 rounded-[8px] bg-[#FFF2EE] px-4 py-3">
-            <p className="text-[22px] font-medium leading-7 text-foreground tabular">{formatCurrency(task.payment)}</p>
-            <p className="text-xs leading-[18px] text-muted-foreground">{task.payment_type === "hour" ? "לשעת עבודה" : "למשימה זו"}</p>
+          <div className="flex h-[46px] items-center justify-between gap-3 rounded-[8px] border border-[#E86E40]/[0.14] bg-[#FFF2EE] px-3.5">
+            <p className="text-[22px] font-medium leading-7 text-[#151515] tabular">{formatCurrency(task.payment)}</p>
+            <p className="text-xs leading-[18px] text-[#565658]/65">{task.payment_type === "hour" ? "לשעת עבודה" : "למשימה זו"}</p>
           </div>
         </div>
 
@@ -520,7 +520,7 @@ const TaskDetail = () => {
           {task.location && (
             <div className="col-span-2 bg-card rounded-lg p-3.5 border-[1.2px] border-border shadow-card space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-medium text-foreground">מיקום</h2>
+                <h2 className="text-sm font-medium leading-6 text-[#251E18]">מיקום</h2>
                 <MapPin size={20} className="text-primary" aria-hidden="true" />
               </div>
               <div className="flex items-center justify-between gap-3">
@@ -529,7 +529,7 @@ const TaskDetail = () => {
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(task.latitude != null && task.longitude != null ? `${task.latitude},${task.longitude}` : task.location)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[#DBD6F0] bg-card px-3.5 text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex h-[25px] shrink-0 items-center gap-2 rounded-[15px] border border-[#DBD6F0] bg-card px-2.5 text-xs leading-4 text-[#242129] hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ArrowSquareOut size={14} aria-hidden="true" />
                   פתח במפה
@@ -548,20 +548,20 @@ const TaskDetail = () => {
         </div>
 
         {creator && (
-          <div className="bg-card rounded-lg p-3.5 border-[1.2px] border-border shadow-card space-y-3">
+          <div className="bg-card rounded-[10px] p-3.5 border-[1.2px] border-[#E6E6E8] shadow-card space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-medium text-foreground">אודות המפרסם</h2>
-              <User size={20} className="text-primary" aria-hidden="true" />
+              <h2 className="text-sm font-medium leading-6 text-[#251E18]">אודות המפרסם</h2>
+              <User size={20} className="text-[#E86E40]/85" aria-hidden="true" />
             </div>
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <img src={creatorAvatar} alt="פרופיל" className="w-11 h-11 rounded-full object-cover shrink-0" />
                 <div className="min-w-0">
-                  <span className="font-semibold text-foreground text-base leading-6 truncate block">
+                  <span className="font-semibold text-[#251E18] text-base leading-6 truncate block">
                     {displayName(creator, "משתמש Busy Bee")}
                   </span>
                   {creatorRating !== undefined && (
-                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 text-xs text-[#62636B]">
                       <Star size={13} weight={creatorRating ? "fill" : "regular"} className={creatorRating ? "text-primary" : ""} aria-hidden="true" />
                       {creatorRating ? <><bdi>{creatorRating.average.toFixed(1)}</bdi> · {creatorRating.count} דירוגים</> : "עדיין אין דירוגים"}
                     </span>
@@ -571,7 +571,8 @@ const TaskDetail = () => {
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 shrink-0 gap-1.5 rounded-full border-[#DBD6F0] bg-card px-3.5 text-xs font-normal text-foreground hover:bg-muted"
+                data-no-min-target
+                className="h-[25px] shrink-0 gap-1.5 rounded-[15px] border-[#DBD6F0] bg-card px-2.5 text-xs leading-4 font-normal text-[#242129] hover:bg-muted"
                 onClick={() => navigate(`/profile/${creator.user_id}`)}
               >
                 <User size={14} aria-hidden="true" />

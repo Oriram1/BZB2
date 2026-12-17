@@ -76,7 +76,7 @@ function VirtualGrid({ tasks, saved, onToggleSave }: Props) {
 export default function TaskGrid(props: Props) {
   const [showAll, setShowAll] = useState(false);
   if (props.tasks.length <= VIRTUALIZE_AFTER) {
-    return <div className="grid md:grid-cols-2 gap-4">{props.tasks.map((task, i) => card(task, i, props.saved, props.onToggleSave))}</div>;
+    return <div className="grid md:grid-cols-2 gap-3.5">{props.tasks.map((task, i) => card(task, i, props.saved, props.onToggleSave))}</div>;
   }
   return <>
     <Button type="button" variant="outline" className="mb-4 rounded-full"
@@ -84,7 +84,7 @@ export default function TaskGrid(props: Props) {
       {showAll ? "הצגת רשימה מותאמת לגלילה" : "הצגת כל המטלות ברצף"}
     </Button>
     {showAll
-      ? <div className="grid md:grid-cols-2 gap-4">{props.tasks.map((task, i) => card(task, i, props.saved, props.onToggleSave))}</div>
+      ? <div className="grid md:grid-cols-2 gap-3.5">{props.tasks.map((task, i) => card(task, i, props.saved, props.onToggleSave))}</div>
       : <VirtualGrid {...props} />}
   </>;
 }
