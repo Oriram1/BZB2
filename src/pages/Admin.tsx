@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import PlanPricing from "@/components/admin/PlanPricing";
 import TaskFeePricing from "@/components/admin/TaskFeePricing";
+import ChargesSwitch from "@/components/admin/ChargesSwitch";
 import {
   Dialog,
   DialogContent,
@@ -992,6 +993,7 @@ export default function Admin() {
             <AdminPublishedReviews />
           </TabsContent>
           <TabsContent value="pricing" className="space-y-6">
+            <ChargesSwitch />
             <PlanPricing />
             <TaskFeePricing />
           </TabsContent>

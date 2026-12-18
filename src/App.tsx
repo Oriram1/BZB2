@@ -44,8 +44,11 @@ import PushOnboarding from "./components/PushOnboarding";
 import { PermissionPromptProvider } from "./components/PermissionPromptContext";
 import CookieConsent from "./components/CookieConsent";
 import PerformanceInsights from "./components/PerformanceInsights";
+import BzbIntro from "./components/BzbIntro";
 import { DelayedFallback } from "./components/DelayedFallback";
 import { startRoutePrefetch } from "./lib/routePrefetch";
+/* Not lazy: the front door only routes, so it must not wait for a chunk. */
+import AppEntry from "./pages/AppEntry";
 
 /** A page only the roles in `ROUTE_ROLES` may open. */
 const guarded = (path: string, page: ReactNode) => (
@@ -122,7 +125,8 @@ const App = () => (
           <RouteViewport>
             <Suspense fallback={<div className="figma min-h-screen bg-background"><div className="h-[61px] border-b border-border bg-card" aria-hidden="true" /><DelayedFallback><div role="status" aria-label="העמוד נטען" className="mx-auto max-w-5xl space-y-4 p-6 motion-reduce:[&>*]:animate-none"><div className="h-10 w-1/2 animate-pulse rounded bg-secondary" /><div className="h-48 animate-pulse rounded bg-secondary" /><div className="h-32 animate-pulse rounded bg-secondary" /></div></DelayedFallback></div>} >
             <Routes>
-              <Route path={ROUTES.home} element={<Landing />} />
+              <Route path={ROUTES.home} element={<AppEntry />} />
+              <Route path={ROUTES.about} element={<Landing />} />
               <Route path={ROUTES.auth} element={<Auth />} />
               <Route path={ROUTES.login} element={<Login />} />
               <Route path={ROUTES.resetPassword} element={<ResetPassword />} />
@@ -154,6 +158,7 @@ const App = () => (
           </RouteViewport>
           <InstallPrompt />
           <PushOnboarding />
+          <BzbIntro />
           <CookieConsent />
           <PerformanceInsights />
           <FloatingNavTrigger />

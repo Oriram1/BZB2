@@ -1,5 +1,5 @@
 import type { GoogleSignupRole } from "@/lib/googleAuth";
-import { HOME_PATH, registerPath, ROUTES } from "@/lib/routes";
+import { registerPath, ROUTES } from "@/lib/routes";
 
 // Every key exists on both arms: the project does not compile with strict null
 // checks, so a plain union would not narrow.
@@ -16,7 +16,8 @@ export function postAuthStep(roles: string[], requested: GoogleSignupRole | null
   if (roles.length > 0) {
     return requested && !roles.includes(requested)
       ? { switchFrom: roles.find((role) => role !== "admin") ?? roles[0], switchTo: requested }
-      : { to: HOME_PATH };
+      // The front door shows the logo and sends each role to its own home.
+      : { to: ROUTES.home };
   }
   return { to: requested ? `${registerPath(requested)}?google=1` : `${ROUTES.auth}?google=1` };
 }

@@ -127,6 +127,7 @@ const extract = (messages: ChatMessage[], today: { date: string; weekday: string
     contents: messages.map((message) => ({ role: message.role === "user" ? "user" : "model", text: message.text })),
     schema: responseSchema,
     temperature: 0.1,
+    fast: true,
   });
 
 /** Voice notes the browser records: base type only, parameters such as `;codecs=opus` are ignored. */
@@ -158,6 +159,10 @@ export const handleTaskAssistant = postHandler(async (request) => {
   // Authenticate and validate before spending quota or calling the paid provider.
   const { user, admin } = await authenticatedClients(request);
   const body = await readJsonObject(request, MAX_BODY_BYTES);
+
+  // Sent when the assistant opens, so the first real message does not also
+  // pay for a cold start. Costs no quota and never reaches the provider.
+  if (body.warmup === true) return json({ ready: true });
 
   // A voice note is transcribed to text only. The client then sends that text
   // through the normal conversation path, so extraction stays in one place.

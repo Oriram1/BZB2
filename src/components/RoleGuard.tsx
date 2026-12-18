@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { HOME_PATH, ROUTES, type AppRole } from "@/lib/routes";
+import { homePathFor, ROUTES, type AppRole } from "@/lib/routes";
 
 interface RoleGuardProps {
   children: React.ReactNode;
@@ -11,7 +11,7 @@ interface RoleGuardProps {
 }
 
 const RoleGuard = ({ children, requireAuth = true, allowedRoles }: RoleGuardProps) => {
-  const { user, roles, loading } = useAuth();
+  const { user, roles, activeRole, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   /** Whether this guard has already let the page through once. */
@@ -30,10 +30,10 @@ const RoleGuard = ({ children, requireAuth = true, allowedRoles }: RoleGuardProp
       const hasRole = allowedRoles.some((r) => roles.includes(r));
       if (!hasRole) {
         toast.error("אין לך הרשאה לגשת לדף זה");
-        navigate(HOME_PATH, { replace: true });
+        navigate(homePathFor(activeRole), { replace: true });
       }
     }
-  }, [user, roles, loading, requireAuth, allowedRoles, navigate, location]);
+  }, [user, roles, activeRole, loading, requireAuth, allowedRoles, navigate, location]);
 
   // Returning null unmounts the page and destroys its state — the open
   // conversation, the scroll position, a half-typed message. That is the right

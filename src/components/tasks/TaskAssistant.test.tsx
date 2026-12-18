@@ -88,8 +88,27 @@ it("continues collecting missing details after four answers without opening the 
   }
 });
 
+it("asks for the exact place only after every other question, with the answer box under the question", async () => {
+  state.responses.push({ data: { fields: fields({ payment: null }), missing: ["payment"] }, error: null });
+  state.responses.push({ data: { fields: fields({ date: "2026-11-04", time: "18:00" }), missing: [] }, error: null });
+  render(<TaskAssistant onApply={vi.fn()} onManual={vi.fn()} />);
+
+  say("משהו שינקה את הדירה שלי מחר בתל אביב");
+  expect(await screen.findByText("מה התקציב למטלה? אפשר לציין סכום כולל או מחיר לשעה.")).toBeInTheDocument();
+  // The city is known, but the question is the budget: no map yet, the reply box answers it.
+  expect(screen.queryByRole("button", { name: "אישור נקודת המפגש" })).not.toBeInTheDocument();
+  expect(screen.getByLabelText("תיאור המטלה")).toBeInTheDocument();
+
+  say("200 שקל");
+  await screen.findByRole("button", { name: "אישור נקודת המפגש" });
+  // The map is the answer now; there is no second box under it.
+  expect(screen.queryByLabelText("תיאור המטלה")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "אישור נקודת המפגש" }));
+  await screen.findByRole("button", { name: "בדיקת המטלה" });
+});
+
 it("requires a new location confirmation when the conversation changes the address", async () => {
-  state.responses.push({ data: { fields: fields(), missing: ["time"] }, error: null });
+  state.responses.push({ data: { fields: fields({ date: "2026-11-04", time: "18:00" }), missing: [] }, error: null });
   state.responses.push({ data: { fields: fields({ location: "חיפה", time: "09:00", date: "2026-11-09" }), missing: [] }, error: null });
   render(<TaskAssistant onApply={vi.fn()} onManual={vi.fn()} />);
   say("רמת גן");

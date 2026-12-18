@@ -17,6 +17,8 @@ export type PublishQuote = {
   pending_payment_count: number;
   /** True while per-task billing is switched off: tasks go live as before. */
   billing_off?: boolean;
+  /** True while an admin has paused every charge: publishing is free but still reviewed. */
+  charges_paused?: boolean;
 };
 
 export { publishStateLabel } from "@/lib/taskPublishState";

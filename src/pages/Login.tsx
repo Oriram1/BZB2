@@ -10,14 +10,16 @@ import { supabase } from "@/integrations/supabase/client";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { logUserActivity } from "@/lib/activityLog";
 import { useAuth } from "@/contexts/AuthContext";
-import { HOME_PATH, ROUTES } from "@/lib/routes";
+import { ROUTES } from "@/lib/routes";
 
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   // Only same-site paths: a crafted state must not turn login into an open redirect.
   const from = (location.state as { from?: unknown } | null)?.from;
-  const returnTo = typeof from === "string" && /^\/(?!\/)/.test(from) ? from : HOME_PATH;
+  // With nowhere specific to return to, the front door shows the logo and
+  // sends each role to its own home.
+  const returnTo = typeof from === "string" && /^\/(?!\/)/.test(from) ? from : ROUTES.home;
   const { user, roles, loading: authLoading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +32,7 @@ const Login = () => {
 
   useEffect(() => {
     if (!authLoading && user) {
-      navigate(returnTo === HOME_PATH && user.user_metadata.requested_guardian_flow === true && !roles.includes("tasker")
+      navigate(returnTo === ROUTES.home && user.user_metadata.requested_guardian_flow === true && !roles.includes("tasker")
         ? ROUTES.guardianConsent : returnTo, { replace: true });
     }
   }, [authLoading, navigate, user, roles, returnTo]);

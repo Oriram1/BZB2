@@ -16,7 +16,7 @@ import { geocodeAddress } from "@/lib/geocodeAddress";
 import GoogleMapPicker from "@/components/tasks/GoogleMapPicker";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { useAuth } from "@/contexts/AuthContext";
-import { HOME_PATH, ROUTES } from "@/lib/routes";
+import { homePathFor, ROUTES } from "@/lib/routes";
 import { roleSwitchQuestion, useRoleSwitch } from "@/hooks/useRoleSwitch";
 import { logUserActivity } from "@/lib/activityLog";
 import { isPaidPlan, periodShort, usePlans } from "@/lib/billing";
@@ -62,6 +62,9 @@ const FormSection = ({ step, title, emoji, tone, children }: {
   </section>
 );
 
+/** Today as YYYY-MM-DD in Israel: the latest date a birth date may be. */
+const todayInIsrael = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+
 async function loadAgeLimits() {
   const { data, error } = await supabase.rpc("get_role_age_limits");
   if (error || !data?.some((row) => row.role === "bee") || !data.some((row) => row.role === "tasker")) {
@@ -82,7 +85,7 @@ const Register = () => {
     ? `${selectedPlan.name} (${formatPrice(selectedPlan.price)} ₪ ${periodShort(selectedPlan.periodMonths)})`
     : planId === "annual" ? "שנתי" : "רבעוני";
   const navigate = useNavigate();
-  const { user, roles, refreshUserState } = useAuth();
+  const { user, roles, activeRole, refreshUserState } = useAuth();
   const isGoogleSignup =
     user?.app_metadata.provider === "google" ||
     user?.identities?.some((identity) => identity.provider === "google") === true;
@@ -113,6 +116,25 @@ const Register = () => {
   const [addressPosition, setAddressPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [phoneTaken, setPhoneTaken] = useState(false);
   const { switching: switchingRole, switchTo: switchRole } = useRoleSwitch();
+
+  /**
+   * An existing account adding a second role already gave its birth date at
+   * signup, so it is asked again only when none is on file (accounts older
+   * than the age rules). null while unknown.
+   */
+  const [hasBirthDate, setHasBirthDate] = useState<boolean | null>(null);
+  const addingRole = Boolean(user && existingRole && !roles.includes(requestedRole));
+  useEffect(() => {
+    if (!addingRole) return;
+    let cancelled = false;
+    void supabase.rpc("my_guardian_status").then(({ data, error }) => {
+      if (cancelled) return;
+      const status = data as { has_birth_date?: boolean } | null;
+      // On a failed read, offer the field: the server still enforces the rule.
+      setHasBirthDate(!error && status?.has_birth_date === true);
+    });
+    return () => { cancelled = true; };
+  }, [addingRole]);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,7 +189,7 @@ const Register = () => {
     };
   }, [form.phone]);
 
-  if (user && existingRole && !roles.includes(requestedRole)) {
+  if (addingRole && existingRole) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4" dir="rtl">
         <section className="w-full max-w-md rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-5 text-center shadow-[0_1px_8px_rgba(0,0,0,0.06)]">
@@ -176,21 +198,22 @@ const Register = () => {
           <p className="mt-4 text-muted-foreground">
             {roleSwitchQuestion(existingRole, requestedRole)}
           </p>
-          <div className="mt-4 text-right">
-            <Label htmlFor="additional-birth-date">תאריך לידה</Label>
-            <Input id="additional-birth-date" type="date" dir="ltr" value={additionalBirthDate} onChange={(event) => setAdditionalBirthDate(event.target.value)} />
-            <p className="mt-1 text-xs text-muted-foreground">אם תאריך הלידה טרם נשמר, הזינו אותו. לתיקון תאריך שנשמר יש לפנות לתמיכה.</p>
-          </div>
+          {hasBirthDate === false && <div className="mt-4 text-right">
+            <Label htmlFor="additional-birth-date">תאריך לידה (יום / חודש / שנה)</Label>
+            <Input id="additional-birth-date" type="date" dir="ltr" min="1900-01-01" max={todayInIsrael()} value={additionalBirthDate} onChange={(event) => setAdditionalBirthDate(event.target.value)} />
+            <p className="mt-1 text-xs text-muted-foreground">תאריך הלידה עוד לא נשמר בחשבון. לתיקון תאריך שנשמר יש לפנות לתמיכה.</p>
+          </div>}
           <div className="mt-7 flex gap-3">
-            <Button variant="outline" className="h-12 flex-1 rounded-full" onClick={() => navigate(HOME_PATH, { replace: true })}>
+            <Button variant="outline" className="h-12 flex-1 rounded-full" onClick={() => navigate(homePathFor(activeRole), { replace: true })}>
               להישאר
             </Button>
             <Button
               className="h-12 flex-1 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
-              disabled={switchingRole}
+              disabled={switchingRole || hasBirthDate === null}
               onClick={() => void (async () => {
-                if (additionalBirthDate) {
-                  const age = ageOnDate(additionalBirthDate, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }));
+                if (hasBirthDate === false && !additionalBirthDate) { toast.error("חסר תאריך לידה"); return; }
+                if (hasBirthDate === false && additionalBirthDate) {
+                  const age = ageOnDate(additionalBirthDate, todayInIsrael());
                   if (age === null || !limit || age < limit.min_age || age > maxAge) { toast.error(limit ? rangeHint : "טווח הגילים לא זמין כרגע"); return; }
                   const { error } = await supabase.rpc("set_my_birth_date", { _birth_date: additionalBirthDate });
                   if (error) { toast.error(error.message.includes("birth_date_already_set") ? "תאריך הלידה שונה מזה שנשמר. לתיקון יש לפנות לתמיכה." : "לא הצלחנו לשמור את תאריך הלידה"); return; }
@@ -241,7 +264,7 @@ const Register = () => {
     phoneProblem === "invalid" || (phoneProblem === "incomplete" && phoneTouched)
       ? "מספר הטלפון לא תקין. לדוגמה: 050-000-0000"
       : undefined;
-  const age = ageOnDate(form.age, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }));
+  const age = ageOnDate(form.age, todayInIsrael());
   const ageBlockMessage = limit && ageTouched && form.age && (age === null || age < limit.min_age || age > maxAge)
     ? `יש להזין תאריך לידה תקין. ${rangeHint}` : undefined;
 
@@ -379,7 +402,7 @@ const Register = () => {
     // the card page rather than dropping the customer on their home screen.
     const afterSignup = pendingGuardian ? ROUTES.guardianConsent : paidPlan && appRole === "tasker"
       ? `/pricing?plan=${planId}&checkout=1`
-      : HOME_PATH;
+      : homePathFor(appRole);
 
     if (isGoogleSignup) {
       toast.success("ברוכים הבאים ל־BZB! 🐝");
@@ -467,8 +490,8 @@ const Register = () => {
               </div>
             </div>
             <div>
-              <Label htmlFor="age" className="font-bold">תאריך לידה</Label>
-              <Input id="age" type="date" dir="ltr" value={form.age} onBlur={() => setAgeTouched(true)} onChange={(e) => { updateField("age", e.target.value); setAlsoPublisher(false); }} className={fieldClass} aria-invalid={!!(errors.age || ageBlockMessage)} aria-describedby={errors.age || ageBlockMessage ? "age-error" : "age-hint"} />
+              <Label htmlFor="age" className="font-bold">תאריך לידה (יום / חודש / שנה)</Label>
+              <Input id="age" type="date" dir="ltr" min="1900-01-01" max={todayInIsrael()} value={form.age} onBlur={() => setAgeTouched(true)} onChange={(e) => { updateField("age", e.target.value); setAlsoPublisher(false); }} className={fieldClass} aria-invalid={!!(errors.age || ageBlockMessage)} aria-describedby={errors.age || ageBlockMessage ? "age-error" : "age-hint"} />
               {errors.age || ageBlockMessage
                 ? <FieldError id="age" message={errors.age || ageBlockMessage} />
                 : <p id="age-hint" className="text-xs text-muted-foreground mt-1">{limit ? `${rangeHint}. לתיקון תאריך הלידה לאחר ההרשמה יש לפנות לתמיכה.` : ageLimitsFailed ? "טווח הגילים לא זמין. רעננו את המסך ונסו שוב." : "טוענים את טווח הגילים..."}</p>}

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { roleLabel } from "@/lib/roles";
 import { switchMyRole } from "@/lib/roleSwitch";
-import { HOME_PATH, ROUTES, type AppRole } from "@/lib/routes";
+import { homePathFor, ROUTES, type AppRole } from "@/lib/routes";
 
 /** The question both places that offer a role change put to the person. */
 export const roleSwitchQuestion = (current: string, target: string) =>
@@ -23,7 +23,7 @@ export function useRoleSwitch() {
     if (!switched) return false;
     await refreshUserState();
     toast.success(`עברתם לתפקיד ${roleLabel(target)}`);
-    navigate(HOME_PATH, { replace: true });
+    navigate(homePathFor(target), { replace: true });
     return true;
   };
 

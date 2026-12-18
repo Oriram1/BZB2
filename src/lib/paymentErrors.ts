@@ -9,6 +9,7 @@ const ERROR_TEXT: Record<string, string> = {
   already_subscribed: "כבר יש לכם מנוי פעיל",
   too_many_attempts: "יותר מדי ניסיונות תשלום. כדאי לנסות שוב בעוד שעה",
   billing_disabled: "התשלומים לא פעילים כרגע",
+  charges_paused: "החיובים באתר מושהים כרגע, ולכן אין כרגע רכישה או תשלום",
   network_error: "לא הצלחנו להתחבר לשירות התשלום. בדקו את החיבור ונסו שוב",
   payment_unavailable: "שירות התשלום לא זמין כרגע. נסו שוב בעוד כמה דקות",
   bit_unavailable: "תשלום ב-Bit עדיין לא זמין. אפשר לשלם בכרטיס או בארנק דיגיטלי",

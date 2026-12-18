@@ -6,7 +6,7 @@ import beeMark from "@/assets/bee-mark.svg";
 import { Button } from "@/components/ui/button";
 import { NavDrawerTrigger } from "@/components/MobileNav";
 import { useRegisterHeader } from "@/components/NavDrawerContext";
-import { HOME_PATH, ROUTES } from "@/lib/routes";
+import { homePathFor, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -52,7 +52,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   const TitleTag = titleIsPageHeading ? "h1" : "span";
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, activeRole } = useAuth();
   useRegisterHeader();
 
   // Landing directly on a deep link leaves no history to go back to, which would
@@ -102,7 +102,7 @@ export function PageHeader({
             controls therefore come first — inline-start is the right edge in Hebrew. */}
         <div className="max-w-5xl mx-auto flex items-center gap-2">
           <Link
-            to={user ? HOME_PATH : ROUTES.home}
+            to={user ? homePathFor(activeRole) : ROUTES.home}
             aria-label="לדף הבית"
             className="flex items-center gap-2 shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
           >
@@ -155,7 +155,7 @@ export function PageHeader({
         <NavDrawerTrigger />
 
         <Link
-          to={user ? HOME_PATH : ROUTES.home}
+          to={user ? homePathFor(activeRole) : ROUTES.home}
           aria-label="לדף הבית"
           className="flex items-center gap-2 shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
         >

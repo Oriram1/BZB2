@@ -38,20 +38,20 @@ const EXTRACTED = {
 
 /** Fake quota RPC and Gemini; `model.calls` counts paid calls. */
 function run(
-  state: { allow?: boolean; model: () => Response },
+  state: { allow?: boolean; model: (body: Record<string, unknown>) => Response },
   test: (model: { calls: number }) => Promise<void>,
 ) {
   const model = { calls: 0 };
   return withFakeSupabase({
     env: { GEMINI_API_KEY: "test-key" },
-    route: (url) => {
+    route: (url, init) => {
       if (url.includes("/rpc/consume_task_assistant_quota")) {
         const allowed = state.allow ?? true;
         return Response.json({ allowed, retry_after: allowed ? 0 : 30 });
       }
       if (url.startsWith("https://generativelanguage.googleapis.com/")) {
         model.calls++;
-        return state.model();
+        return state.model(JSON.parse(String(init?.body ?? "{}")));
       }
     },
   }, () => test(model));
@@ -117,4 +117,30 @@ Deno.test("task assistant rejects voice notes that are not audio, not base64 or 
     assertEquals((await send({ mimeType: "audio/webm", data: "not base64!" })).status, 400);
     assertEquals((await send({ mimeType: "audio/webm", data: "A".repeat(2_700_001) })).status, 400);
     assertEquals(model.calls, 0);
+  }));
+
+Deno.test("task assistant answers a warm-up without quota or model, but only when signed in", () =>
+  run({ allow: false, model: modelReplies("{}") }, async (model) => {
+    const warmup = JSON.stringify({ warmup: true });
+    assertEquals((await handleTaskAssistant(postRequest(warmup, false))).status, 401);
+    const response = await handleTaskAssistant(postRequest(warmup));
+    assertEquals(response.status, 200);
+    assertEquals(await response.json(), { ready: true });
+    assertEquals(model.calls, 0);
+  }));
+
+Deno.test("task assistant asks without reasoning, and retries plainly if the model refuses that", () =>
+  run({
+    model: (body) => {
+      const config = body.generationConfig as Record<string, unknown>;
+      return config.thinkingConfig
+        ? Response.json({ error: { status: "INVALID_ARGUMENT" } }, { status: 400 })
+        : modelReplies(JSON.stringify(EXTRACTED))();
+    },
+  }, async (model) => {
+    assertEquals((await handleTaskAssistant(postRequest(ASK))).status, 200);
+    assertEquals(model.calls, 2);
+    // Remembered for the isolate: the next request goes straight to the plain call.
+    assertEquals((await handleTaskAssistant(postRequest(ASK))).status, 200);
+    assertEquals(model.calls, 3);
   }));

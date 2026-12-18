@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { HOME_PATH, registerPath, ROUTES } from "@/lib/routes";
+import { HOME_PATH, homePathFor, registerPath, ROUTES } from "@/lib/routes";
 
 type Status = Database["public"]["Functions"]["my_guardian_status"]["Returns"];
 type Invitation = Database["public"]["Functions"]["read_guardian_invitation"]["Returns"];
@@ -21,7 +21,7 @@ function ConsentLayout({ title, children }: { title: string; children: React.Rea
 }
 
 export default function GuardianConsent() {
-  const { user, loading, refreshUserState } = useAuth();
+  const { user, loading, refreshUserState, activeRole } = useAuth();
   const navigate = useNavigate();
   const [status, setStatus] = useState<Status>();
   const [email, setEmail] = useState("");
@@ -42,6 +42,7 @@ export default function GuardianConsent() {
     {failure && <p role="alert">{failure}</p>}
     {sent && <p role="status">הקישור נשלח לכתובת שהזנתם.</p>}
     {!status && !failure && <p role="status">טוענים את פרטי הבקשה...</p>}
+    {status?.required && !status.active && <p>מתחת לגיל 18, הוספת תפקיד מציע המטלות דורשת אישור של הורה או אפוטרופוס. תפקיד מבצע המטלות נשאר פעיל בינתיים.</p>}
     {status?.active && <p>אפשר להפעיל את תפקיד מציע המטלות.</p>}
     {status && !status.active && <>
       {!status.has_birth_date && <p>חסר תאריך לידה. אפשר להוסיף אותו ב<Link className="underline" to={registerPath("tasker")}>מסך הוספת התפקיד</Link>.</p>}
@@ -65,7 +66,7 @@ export default function GuardianConsent() {
         setBusy(false);
       } else {
         await refreshUserState();
-        navigate(HOME_PATH, { replace: true });
+        navigate(homePathFor("tasker"), { replace: true });
       }
     }}>מעבר להצעת מטלות</Button>}
     {allowInvite && <form className="space-y-3" onSubmit={async (event) => {
@@ -89,8 +90,8 @@ export default function GuardianConsent() {
       <Button disabled={busy}>{status.status === "awaiting_guardian" ? "שליחת קישור חדש" : "שליחת קישור להורה"}</Button>
     </form>}
     <div className="flex flex-wrap items-center gap-4">
-      <Button variant="outline" disabled={busy} onClick={() => { setFailure(""); void reload(); }}>רענון סטטוס</Button>
-      <Link className="underline" to={HOME_PATH}>חזרה לבית</Link>
+      {status?.status && !status.active && <Button variant="outline" disabled={busy} onClick={() => { setFailure(""); void reload(); }}>בדיקה אם ההורה אישר</Button>}
+      <Link className="underline" to={activeRole ? homePathFor(activeRole) : HOME_PATH}>חזרה לבית</Link>
     </div>
   </ConsentLayout>;
 }

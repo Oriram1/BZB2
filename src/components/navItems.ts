@@ -15,9 +15,9 @@ type NavItem = {
 };
 
 export const navItems: NavItem[] = [
-  /* The landing page is a marketing screen — signed-in users have no use for
-     it, so it only shows up in the guest menu. */
-  { label: "דף הבית", shortLabel: "בית", to: ROUTES.home, icon: Home, guestOnly: true },
+  /* The marketing page. "/" itself opens the sign-in screen for a guest, so
+     the page lives at its own address and only the guest menu offers it. */
+  { label: "אודות BZB", shortLabel: "אודות", to: ROUTES.about, icon: Home, guestOnly: true },
   { label: "כניסה / הרשמה", shortLabel: "כניסה", to: ROUTES.auth, icon: LogIn, guestOnly: true },
   { label: "מטלות זמינות", shortLabel: "מטלות", to: ROUTES.tasks, icon: TextSearch },
   { label: "צור מטלה", shortLabel: "מטלה חדשה", to: ROUTES.createTask, icon: WandSparkles, authOnly: true, requiredRoles: ROUTE_ROLES[ROUTES.createTask] },

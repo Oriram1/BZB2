@@ -13,8 +13,43 @@ export class GeminiError extends Error {
   }
 }
 
-/** One generateContent call. Returns the first text part of the answer. */
+/**
+ * Set once a model answers 400 to `thinkingConfig`: the isolate then stops
+ * sending it, so only the first request after a cold start pays the retry.
+ */
+let thinkingConfigRejected = false;
+
+/**
+ * One generateContent call. Returns the first text part of the answer.
+ *
+ * `fast` turns the model's reasoning step off. Extraction and transcription
+ * need no reasoning, and on the newer Flash-Lite models that step is most of
+ * the wait. A model that refuses the setting is asked again without it, so a
+ * change behind the "-latest" alias can slow the assistant down but never
+ * break it.
+ */
 async function callGemini(options: {
+  system?: string;
+  contents: { role: "user" | "model"; parts: Record<string, unknown>[] }[];
+  generationConfig: Record<string, unknown>;
+  fetcher?: typeof fetch;
+  fast?: boolean;
+}): Promise<string> {
+  if (options.fast && !thinkingConfigRejected) {
+    try {
+      return await requestGemini({
+        ...options,
+        generationConfig: { ...options.generationConfig, thinkingConfig: { thinkingBudget: 0 } },
+      });
+    } catch (error) {
+      if (!(error instanceof GeminiError) || error.status !== 400) throw error;
+      thinkingConfigRejected = true;
+    }
+  }
+  return await requestGemini(options);
+}
+
+async function requestGemini(options: {
   system?: string;
   contents: { role: "user" | "model"; parts: Record<string, unknown>[] }[];
   generationConfig: Record<string, unknown>;
@@ -58,8 +93,11 @@ export async function generateJson(options: {
   schema: unknown;
   temperature: number;
   fetcher?: typeof fetch;
+  /** Skip the model's reasoning step; see callGemini. */
+  fast?: boolean;
 }): Promise<unknown> {
   const output = await callGemini({
+    fast: options.fast,
     system: options.system,
     contents: options.contents.map(({ role, text }) => ({ role, parts: [{ text }] })),
     generationConfig: {
@@ -87,6 +125,7 @@ export async function transcribeAudio(options: {
   fetcher?: typeof fetch;
 }): Promise<string> {
   const output = await callGemini({
+    fast: true,
     contents: [{
       role: "user",
       parts: [

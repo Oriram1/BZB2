@@ -50,11 +50,20 @@ const MapView = ({ tasks, saved, onToggleSave, origin, onRequestLocation }: MapV
     mapRef.current = new google.maps.Map(containerRef.current, {
       center,
       zoom: 12,
+      // The map is the screen here: one finger pans it, as in any map app.
+      // ("auto" turns cooperative on a scrolling page and asks for two fingers.)
+      gestureHandling: "greedy",
+      // A tap on a shop or a bus stop must not open Google's own bubble over our card.
+      clickableIcons: false,
       streetViewControl: false,
       mapTypeControl: false,
       fullscreenControl: false,
-      cameraControl: false,
+      // Move and zoom without dragging or pinching (WCAG 2.5.1 / 2.5.7), clear of "my location".
+      cameraControl: true,
+      cameraControlOptions: { position: google.maps.ControlPosition.RIGHT_TOP },
     });
+    // A tap on the map itself (not a marker) dismisses the open task card.
+    mapRef.current.addListener("click", () => setSelectedTask(null));
   }, [center, isLoaded]);
 
   useEffect(() => {
@@ -68,6 +77,8 @@ const MapView = ({ tasks, saved, onToggleSave, origin, onRequestLocation }: MapV
       const marker = new google.maps.Marker({
         position: { lat: task.lat, lng: task.lng },
         map,
+        // With a click listener this makes the marker a focusable button with a name.
+        title: task.name,
         icon: {
           url: MARKER_ICON,
           scaledSize: new google.maps.Size(28, 28),
@@ -93,6 +104,14 @@ const MapView = ({ tasks, saved, onToggleSave, origin, onRequestLocation }: MapV
     mapRef.current.panTo(origin);
     mapRef.current.setZoom(14);
   }, [origin]);
+
+  // Escape closes the open task card, like a tap on the map does.
+  useEffect(() => {
+    if (!selected) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setSelectedTask(null); };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [selected]);
 
   if (!isLoaded) {
     return <GoogleMapsLoadState error={error} retry={retry} className="rounded-lg overflow-hidden border border-border shadow-card h-[500px] flex items-center justify-center bg-muted px-4" />;

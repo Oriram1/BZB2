@@ -47,6 +47,10 @@ const GoogleMapPicker = ({ lat, lng, onLocationSelect, onAddressFound }: GoogleM
     const map = new google.maps.Map(containerRef.current, {
       center: initialCenterRef.current,
       zoom: 13,
+      // Picking a point is the whole job: one finger pans, no "use two fingers" veil.
+      gestureHandling: "greedy",
+      // A tap on a place icon sets the meeting point instead of opening Google's bubble.
+      clickableIcons: false,
       streetViewControl: false,
       mapTypeControl: false,
       fullscreenControl: false,

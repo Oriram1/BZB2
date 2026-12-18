@@ -8,9 +8,17 @@ import { loadPlan, type Plan } from "./billing.ts";
 import { billingEnabled } from "./cardcom.ts";
 import { PlanIntegrityError } from "./planPrice.ts";
 
-/** 503 while billing is switched off; 403 when `role` is given and the caller lacks it. */
+/**
+ * 503 while billing is switched off, or while an admin has paused every charge
+ * on the site (`charges_paused`); 403 when `role` is given and the caller lacks it.
+ * Every endpoint behind this gate takes money, cancel-with-refund included (it
+ * charges the kept tasks' fees before refunding).
+ */
 export async function billingGate(admin: SupabaseClient, userId: string, role?: "tasker"): Promise<Response | null> {
   if (!billingEnabled()) return json({ error: "billing_disabled" }, 503);
+  const { data: chargesOn, error } = await admin.rpc("charges_enabled");
+  // Fail closed: when the switch cannot be read, no money is taken.
+  if (error || chargesOn !== true) return json({ error: "charges_paused" }, 503);
   if (role && !(await hasRole(admin, userId, role))) return json({ error: `${role}_only` }, 403);
   return null;
 }

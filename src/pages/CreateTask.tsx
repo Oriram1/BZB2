@@ -30,6 +30,7 @@ import { geocodeAddress } from "@/lib/geocodeAddress";
 import GoogleMapPicker from "@/components/tasks/GoogleMapPicker";
 import type { ConfirmedTaskLocation } from "@/components/tasks/AssistantLocation";
 import TaskAssistant, { type MissingField } from "@/components/tasks/TaskAssistant";
+import { useGoogleMaps } from "@/components/tasks/GoogleMapsProvider";
 import type { AssistantFields } from "@/lib/taskForm";
 import type { duplicateTaskDraft } from "@/lib/duplicateTask";
 import TaskReview from "@/components/tasks/TaskReview";
@@ -115,6 +116,16 @@ const CreateTask = () => {
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
   const [choosingManualCategory, setChoosingManualCategory] = useState(false);
   const [restoredImageUrl, setRestoredImageUrl] = useState<string | null>(() => duplicateDraft?.imageUrl ?? null);
+  // The assistant ends on a map; start loading it while the person is typing.
+  useGoogleMaps();
+  // Boot the assistant's server function now, so the first answer does not
+  // also wait for a cold start. Free: it never reaches the model or the quota.
+  useEffect(() => {
+    if (!user || !assistantOpen) return;
+    void Promise.resolve(supabase.functions.invoke("task-assistant", { body: { warmup: true } })).catch(() => {});
+  // Once per visit is enough; reopening the assistant finds the function warm.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
   useEffect(() => {
     if (!duplicateDraft) return;
     const missing = duplicateDraft.omittedFields.length ? ` לא הועתקו ${duplicateDraft.omittedFields.join(" ו")}: הטופס תומך בימים מלאים בלבד.` : "";
@@ -662,26 +673,13 @@ const CreateTask = () => {
                   <Label htmlFor="date" className="text-right block mb-1 font-bold">תאריך</Label>
                   <Input
                     id="date"
-                    type="text"
-                    inputMode="numeric"
+                    type="date"
                     dir="ltr"
-                    placeholder="dd/mm/yyyy"
-                    value={form.date ? form.date.split("-").reverse().join("/") : ""}
-                    onChange={(e) => {
-                      const raw = e.target.value.replace(/[^0-9/]/g, "");
-                      let formatted = raw;
-                      if (raw.length === 2 && !raw.includes("/")) formatted = raw + "/";
-                      if (raw.length === 5 && raw.split("/").length === 2) formatted = raw + "/";
-                      const parts = formatted.split("/");
-                      if (parts.length === 3 && parts[2].length === 4) {
-                        updateForm("date", `${parts[2]}-${parts[1].padStart(2,"0")}-${parts[0].padStart(2,"0")}`);
-                      } else {
-                        updateForm("date", formatted.length <= 10 ? formatted : form.date);
-                      }
-                    }}
+                    min={todayIso()}
+                    value={form.date}
+                    onChange={(event) => updateForm("date", event.target.value)}
                     aria-describedby="date-hint"
                     className="h-12 rounded-2xl px-4 text-base font-medium"
-                    maxLength={10}
                   />
                   <div role="group" aria-label="בחירת תאריך מהירה" className="mt-2 grid grid-cols-3 gap-2">
                     {dateShortcuts.map(({ label, value }) => (
@@ -691,7 +689,7 @@ const CreateTask = () => {
                       </Button>
                     ))}
                   </div>
-                  <p id="date-hint" className="mt-1 text-xs text-muted-foreground">הקלד בפורמט DD/MM/YYYY.</p>
+                  <p id="date-hint" className="mt-1 text-xs text-muted-foreground">אפשר לבחור תאריך מלוח השנה או מהקיצורים.</p>
                 </div>
                 <div className="min-w-0">
                   <Label htmlFor="time" className="text-right block mb-1 font-bold">שעה</Label>
@@ -716,7 +714,7 @@ const CreateTask = () => {
                       </Button>
                     ))}
                   </div>
-                  <p id="time-hint" className="mt-1 text-xs text-muted-foreground">אפשר להקליד שעה בפורמט HH:MM או להשתמש בבורר השעה.</p>
+                  <p id="time-hint" className="mt-1 text-xs text-muted-foreground">אפשר לבחור שעה מהבורר או מהקיצורים.</p>
                 </div>
               </div>
               <div>
@@ -851,7 +849,8 @@ const CreateTask = () => {
               onChange={applyReviewChanges} onOpenExtras={() => setStep(2)} />
           )}
 
-          {step === SUMMARY_STEP && quote && !quote.billing_off && (
+          {/* While an admin pauses charges there is nothing to price: no cost box at all. */}
+          {step === SUMMARY_STEP && quote && !quote.billing_off && !quote.charges_paused && (
             <div
               className="mt-5 rounded-3xl border border-border/60 bg-card/40 p-5 text-start"
               data-testid="publish-quote"

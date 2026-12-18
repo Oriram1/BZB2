@@ -4,6 +4,7 @@ export type AppRole = Database["public"]["Enums"]["app_role"];
 
 export const ROUTES = {
   home: "/",
+  about: "/about",
   auth: "/auth",
   login: "/login",
   resetPassword: "/reset-password",
@@ -32,8 +33,15 @@ export const ROUTES = {
   admin: "/admin",
 } as const;
 
-/** Every role starts on the task board; role-specific screens are one tap away in the nav. */
+/** The task board: the neutral home when nothing is known about the account. */
 export const HOME_PATH = ROUTES.tasks;
+
+/**
+ * Where a signed-in account starts: a publisher on the publish screen, a
+ * performer (or an account with no working role yet) on the task board.
+ */
+export const homePathFor = (activeRole: string | null | undefined) =>
+  activeRole === "tasker" ? ROUTES.createTask : ROUTES.tasks;
 
 /** Where a signed-in person lands to finish a task form that was waiting for a saved card. */
 export const CREATE_TASK_RESUME_PATH = `${ROUTES.createTask}?resume=1`;

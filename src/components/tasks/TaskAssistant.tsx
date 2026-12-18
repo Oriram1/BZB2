@@ -214,6 +214,8 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
 
   const busy = loading || transcribing;
   const replies = !loading && result ? quickReplies(result.missing[0]) : [];
+  /** One question at a time: the map is the answer only once every other detail is in. */
+  const askingForPlace = !!result?.fields.location && result.missing.length === 0 && !locationConfirmed && !loading;
 
   return (
     <section className="flex flex-col gap-4" aria-label="עוזר פרסום מטלה">
@@ -243,7 +245,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
 
       </>)}
 
-      {result?.fields.location && !locationConfirmed && !loading && (
+      {askingForPlace && result?.fields.location && (
         <AssistantLocation key={result.fields.location} query={result.fields.location} onConfirm={setConfirmedLocation} />
       )}
 
@@ -284,7 +286,8 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
         </div>
       )}
 
-      <form className={`flex items-center gap-2 rounded-[8px] border border-[#E0DCF2] bg-[#F3F2FA] p-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${result?.fields.location && !locationConfirmed ? "" : "sticky bottom-0"}`}
+      {/* While the map is the question, it is also the answer: no second box under it. */}
+      {!askingForPlace && <form className="sticky bottom-0 flex items-center gap-2 rounded-[8px] border border-[#E0DCF2] bg-[#F3F2FA] p-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
         onSubmit={(event) => { event.preventDefault(); void send(input); }}>
         <Textarea
           aria-label="תיאור המטלה"
@@ -314,7 +317,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
           className="h-11 w-11 shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-[#655FB6]/25 disabled:text-[#655FB6] disabled:opacity-100">
           <Send size={20} strokeWidth={1.5} />
         </Button>
-      </form>
+      </form>}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         {/* As drawn: the manual route is the one big orange pill. */}
