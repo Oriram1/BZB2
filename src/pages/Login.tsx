@@ -11,6 +11,7 @@ import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { logUserActivity } from "@/lib/activityLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { ROUTES } from "@/lib/routes";
+import { loginErrorMessage, resetRequestErrorMessage } from "@/lib/authErrors";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -44,8 +45,9 @@ const Login = () => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
-      setFormError(error.message);
-      toast.error(error.message);
+      const message = loginErrorMessage(error.message);
+      setFormError(message);
+      toast.error(message);
     } else {
       const { data: signedIn } = await supabase.auth.getUser();
       logUserActivity(signedIn.user?.id, "login", { details: { method: "password" } });
@@ -66,7 +68,7 @@ const Login = () => {
     });
     setForgotLoading(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(resetRequestErrorMessage(error.message));
     } else {
       toast.success("קישור לאיפוס סיסמה נשלח לאימייל שלכם 📧");
     }

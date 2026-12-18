@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { feeText, useTaskFees } from "@/lib/taskFees";
 import { ROUTES } from "@/lib/routes";
 import { toast } from "sonner";
+import { hasPreviousAppScreen } from "@/lib/appHistory";
 
 const basePlans = [
   {
@@ -96,7 +97,7 @@ const Pricing = () => {
   const freeTaskAvailable = !authLoading && !!user && roles.includes("tasker") && !quoteFetching && !quoteError && publishQuote?.free_slot === true;
 
   const navigate = useNavigate();
-  const goBack = () => { if (window.history.length > 2) { navigate(-1); } else { navigate("/"); } };
+  const goBack = () => { if (hasPreviousAppScreen()) { navigate(-1); } else { navigate(ROUTES.tasks, { replace: true }); } };
 
   const isTasker = roles.includes("tasker");
   const subscribed = hasAccess(subscription);

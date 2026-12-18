@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isStrongPassword, passwordRequirementsMessage } from "@/lib/password";
 import { PasswordStrength } from "@/components/PasswordStrength";
 import { ROUTES } from "@/lib/routes";
+import { newPasswordErrorMessage } from "@/lib/authErrors";
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -62,8 +63,9 @@ const ResetPassword = () => {
     setLoading(false);
 
     if (error) {
-      setErrors({ password: error.message });
-      toast.error(error.message);
+      const message = newPasswordErrorMessage(error.message);
+      setErrors({ password: message });
+      toast.error(message);
       return;
     }
 

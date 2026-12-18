@@ -50,6 +50,8 @@ import { useSavedTasks } from "@/hooks/useSavedTasks";
 import { formFor, RECIPIENT, say } from "@shared/gender.ts";
 import { reviewWindowOpen } from "@/lib/reviewWindow";
 import ReviewDialog from "@/components/reviews/ReviewDialog";
+import { hasPreviousAppScreen } from "@/lib/appHistory";
+import { ROUTES } from "@/lib/routes";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -270,7 +272,7 @@ const TaskDetail = () => {
     const error = await archiveTask(user.id, task);
     setLoading(false);
     if (error) {
-      toast.error("שגיאה במחיקת המטלה: " + error.message);
+      toast.error("לא הצלחנו למחוק את המטלה. נסו שוב בעוד רגע");
     } else {
       toast.success("המטלה נמחקה בהצלחה 🗑️");
       navigate("/my-tasks");
@@ -366,7 +368,7 @@ const TaskDetail = () => {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => (window.history.length > 2 ? navigate(-1) : navigate("/"))}
+            onClick={() => (hasPreviousAppScreen() ? navigate(-1) : navigate(ROUTES.tasks, { replace: true }))}
             aria-label="חזרה למסך הקודם"
             className="h-11 w-11 shrink-0 rounded-full border border-border bg-muted text-foreground hover:bg-secondary"
           >

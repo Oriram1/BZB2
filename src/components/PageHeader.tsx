@@ -8,6 +8,7 @@ import { NavDrawerTrigger } from "@/components/MobileNav";
 import { useRegisterHeader } from "@/components/NavDrawerContext";
 import { homePathFor, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { hasPreviousAppScreen } from "@/lib/appHistory";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface PageHeaderProps {
@@ -55,12 +56,16 @@ export function PageHeader({
   const { user, activeRole } = useAuth();
   useRegisterHeader();
 
-  // Landing directly on a deep link leaves no history to go back to, which would
-  // bounce the user out of the app. Fall back to the home screen instead.
+  // Back returns to the previous screen of the app. On the first screen of the
+  // visit (a deep link, or the publish screen the front door opened) there is
+  // none: leaving the app would be wrong, and "/" would send a publisher right
+  // back here, so a signed-in person goes to the available tasks instead.
+  // The router keeps its own entry index in history.state; window.history.length
+  // also counts pages from other sites and cannot tell.
   const goBack = () => {
     if (onBack) onBack();
-    else if (window.history.length > 2) navigate(-1);
-    else navigate("/", { viewTransition: true });
+    else if (hasPreviousAppScreen()) navigate(-1);
+    else navigate(user ? ROUTES.tasks : ROUTES.home, { replace: true, viewTransition: true });
   };
 
   if (variant === "figma" && centerTitle) {
