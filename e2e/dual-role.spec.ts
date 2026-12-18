@@ -24,9 +24,11 @@ test('adds a second role and switches modes without losing either role', async (
     await expect(page).toHaveURL(/\/tasks/, { timeout: 20000 });
     await page.getByRole('button', { name: 'פתיחת תפריט' }).click();
     await page.getByRole('button', { name: /הפעלת אפשרות מציע מטלות/ }).click();
-    await page.getByLabel('תאריך לידה').fill(birthdayAt(20));
+    // The birth date given at signup is not asked again.
+    await expect(page.getByLabel('תאריך לידה')).toHaveCount(0);
     await page.getByRole('button', { name: 'הוספת תפקיד' }).click();
-    await expect(page).toHaveURL(/\/tasks/);
+    // A publisher starts on the publish screen.
+    await expect(page).toHaveURL(/\/create-task/);
     const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', userId);
     expect(roles?.map((item) => item.role).sort()).toEqual(['bee', 'tasker']);
     await page.getByRole('button', { name: 'פתיחת תפריט' }).click();
@@ -103,7 +105,7 @@ test('an existing publisher can add the worker role and retain publisher access'
     await page.getByLabel('אימייל').fill(email);
     await page.getByLabel('סיסמה', { exact: true }).fill(password);
     await page.getByRole('button', { name: /כניסה/ }).click();
-    await expect(page).toHaveURL(/\/tasks/, { timeout: 20000 });
+    await expect(page).toHaveURL(/\/create-task/, { timeout: 20000 });
     await page.getByRole('button', { name: 'פתיחת תפריט' }).click();
     await page.getByRole('button', { name: /הפעלת אפשרות מבצע מטלות/ }).click();
     await page.getByRole('button', { name: 'הוספת תפקיד' }).click();

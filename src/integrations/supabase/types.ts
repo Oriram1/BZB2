@@ -1346,7 +1346,8 @@ export type Database = {
       save_role_age_limit: { Args: { target: "bee" | "tasker"; minimum: number; maximum: number | null }; Returns: undefined }
       admin_guardian_policy: { Args: Record<PropertyKey, never>; Returns: { required_under: number; terms: string | null; version: number } }
       save_guardian_policy: { Args: { threshold: number; consent_terms: string }; Returns: undefined }
-      my_guardian_status: { Args: Record<PropertyKey, never>; Returns: { has_birth_date: boolean; eligible: boolean; required: boolean; active: boolean; configured: boolean; status: string | null; reason: string | null; expires_at: string | null } }
+      declare_adult: { Args: Record<PropertyKey, never>; Returns: undefined }
+      my_guardian_status: { Args: Record<PropertyKey, never>; Returns: { has_birth_date: boolean; tasker_age_known: boolean; eligible: boolean; required: boolean; active: boolean; configured: boolean; status: string | null; reason: string | null; expires_at: string | null } }
       read_guardian_invitation: { Args: { token: string }; Returns: { terms: string; applicant: string } | null }
       submit_guardian_invitation: { Args: { token: string; guardian: string; relation: string; accepted: boolean }; Returns: string }
       admin_guardian_requests: { Args: Record<PropertyKey, never>; Returns: { id: string; applicant: string; guardian_name: string; guardian_email: string; relationship: string; terms: string; terms_version: number; submitted_at: string; recommendation: { verdict: string; reason: string } | null }[] }
