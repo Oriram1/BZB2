@@ -32,7 +32,7 @@ async function callGemini(options: {
   system?: string;
   contents: { role: "user" | "model"; parts: Record<string, unknown>[] }[];
   generationConfig: Record<string, unknown>;
-  fetcher?: typeof fetch;
+  fetcher: typeof fetch;
   fast?: boolean;
 }): Promise<string> {
   if (options.fast && !thinkingConfigRejected) {
@@ -53,13 +53,13 @@ async function requestGemini(options: {
   system?: string;
   contents: { role: "user" | "model"; parts: Record<string, unknown>[] }[];
   generationConfig: Record<string, unknown>;
-  fetcher?: typeof fetch;
+  fetcher: typeof fetch;
 }): Promise<string> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) throw new Error("server_not_configured");
   const model = Deno.env.get("GEMINI_MODEL") ?? DEFAULT_MODEL;
 
-  const response = await (options.fetcher ?? fetch)(
+  const response = await options.fetcher(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
@@ -73,8 +73,7 @@ async function requestGemini(options: {
     },
   );
   if (!response.ok) {
-    // Google's error body names the cause and never echoes the key.
-    console.error("gemini_request_failed", response.status, (await response.text()).slice(0, 1_000));
+    console.error("gemini_request_failed", response.status);
     throw new GeminiError(response.status);
   }
   const output = (await response.json())?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -92,7 +91,7 @@ export async function generateJson(options: {
   contents: { role: "user" | "model"; text: string }[];
   schema: unknown;
   temperature: number;
-  fetcher?: typeof fetch;
+  fetcher: typeof fetch;
   /** Skip the model's reasoning step; see callGemini. */
   fast?: boolean;
 }): Promise<unknown> {
@@ -101,7 +100,7 @@ export async function generateJson(options: {
     system: options.system,
     contents: options.contents.map(({ role, text }) => ({ role, parts: [{ text }] })),
     generationConfig: {
-      temperature: options.temperature,
+      temperature: options.temperature, maxOutputTokens: 1024,
       responseMimeType: "application/json",
       responseSchema: options.schema,
     },
@@ -122,7 +121,7 @@ export async function generateJson(options: {
 export async function transcribeAudio(options: {
   mimeType: string;
   base64: string;
-  fetcher?: typeof fetch;
+  fetcher: typeof fetch;
 }): Promise<string> {
   const output = await callGemini({
     fast: true,
@@ -133,7 +132,7 @@ export async function transcribeAudio(options: {
         { text: "תמלל את ההקלטה לעברית, מילה במילה, בלי הוספות, בלי הסברים ובלי מירכאות. אם אין דיבור ברור, החזר מחרוזת ריקה." },
       ],
     }],
-    generationConfig: { temperature: 0 },
+    generationConfig: { temperature: 0, maxOutputTokens: 2048 },
     fetcher: options.fetcher,
   });
   return output.trim();

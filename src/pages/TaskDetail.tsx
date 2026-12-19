@@ -1,3 +1,4 @@
+import { useTaskImage } from "@/hooks/useTaskImage";
 import { loadPausedTaskIds } from "@/lib/taskPause";
 import { shareOrCopy } from "@/lib/share";
 import { getPublicProfile } from "@/lib/publicProfile";
@@ -62,6 +63,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import TaskFeeNotice from "@/components/billing/TaskFeeNotice";
 
 interface TaskData {
   id: string;
@@ -104,6 +106,7 @@ const TaskDetail = () => {
   const { user, profile } = useAuth();
   const { isBee } = useRoles();
   const [task, setTask] = useState<TaskData | null>(null);
+  const taskImage = useTaskImage(task?.image_url ?? null);
   const [creator, setCreator] = useState<CreatorProfile | null>(null);
   const [creatorRating, setCreatorRating] = useState<{ average: number; count: number } | null | undefined>(undefined);
   const [loading, setLoading] = useState(true);
@@ -225,7 +228,7 @@ const TaskDetail = () => {
   }, [task, user]);
 
   /** Opens the confirmation; the insert itself happens in `submitApplication`. */
-  const handleApply = () => {
+  const handleApply = async () => {
     if (pauseState !== "active") return;
     if (!user || !isBee) {
       if (!user) {
@@ -234,6 +237,21 @@ const TaskDetail = () => {
       } else {
         toast.error("רק מקבלי מטלות יכולים להגיש מועמדות");
       }
+      return;
+    }
+    setApplying(true);
+    const { data, error } = await supabase.rpc("my_guardian_status");
+    setApplying(false);
+    if (error || typeof data?.can_participate !== "boolean") {
+      toast.error("לא הצלחנו לבדוק את אישור ההורה. נסו שוב.");
+      return;
+    }
+    if (data.has_birth_date && !data.bee_eligible) {
+      toast.error("גילך מחוץ לטווח המותר להגשת מועמדות.");
+      return;
+    }
+    if (!data.can_participate) {
+      navigate(ROUTES.participationConsent);
       return;
     }
     setApplyOpen(true);
@@ -249,7 +267,9 @@ const TaskDetail = () => {
     });
     setApplying(false);
     if (error) {
-      if (isUniqueViolation(error)) {
+      if (error.message === "guardian_consent_required") navigate(ROUTES.participationConsent);
+      else if (error.message === "role_age_restricted") toast.error("גילך מחוץ לטווח המותר להגשת מועמדות.");
+      else if (isUniqueViolation(error)) {
         toast.info("כבר הגשת מועמדות למטלה זו");
         setAlreadyApplied(true);
       } else {
@@ -389,10 +409,10 @@ const TaskDetail = () => {
 
       <div className="bg-[linear-gradient(180deg,hsl(var(--primary-soft))_0,hsl(var(--background))_420px)]">
       <div className="max-w-xl mx-auto px-4 pt-3.5 space-y-3.5">
-        {task.image_url && (
+        {taskImage && (
           <div className="relative rounded-lg overflow-hidden shadow-card border-[1.2px] border-border">
             <img
-              src={task.image_url}
+              src={taskImage}
               alt={task.name}
               className="w-full h-52 sm:h-64 object-cover"
               onError={(e) => { (e.currentTarget.closest(".relative") as HTMLElement | null)?.remove(); }}
@@ -650,6 +670,7 @@ const TaskDetail = () => {
               המטלה "{task.name}" תועבר לארכיון ותוסר מהאתר.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {deleteOpen && <TaskFeeNotice taskId={task.id} />}
           <AlertDialogFooter>
             <AlertDialogCancel className="rounded-full font-bold">ביטול</AlertDialogCancel>
             <AlertDialogAction

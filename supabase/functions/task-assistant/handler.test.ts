@@ -1,6 +1,8 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { postRequest, withFakeSupabase } from "../_shared/testkit.ts";
-import { handleTaskAssistant, israelToday, missingFields, sanitizeFields } from "./handler.ts";
+import { createTaskAssistant, israelToday, missingFields, sanitizeFields } from "./handler.ts";
+
+const handleTaskAssistant = createTaskAssistant((input, init) => fetch(input, init));
 
 Deno.test("sanitizeFields keeps only values the form accepts", () => {
   const fields = sanitizeFields({
@@ -15,6 +17,7 @@ Deno.test("sanitizeFields keeps only values the form accepts", () => {
   assertEquals(fields.duration, 3);
   assertEquals(missingFields(fields), ["category", "payment", "date", "time"]);
 });
+
 
 Deno.test("sanitizeFields keeps valid values and treats today as bookable", () => {
   const fields = sanitizeFields({

@@ -1,3 +1,7 @@
+import { MerchantDetails } from "@/components/billing/PurchaseDocuments";
+import { modelEnabled } from "../../supabase/functions/_shared/aiPolicy";
+import { useTaskImage } from "@/hooks/useTaskImage";
+import { publicationPaymentTiming } from "@/lib/taskPaymentCopy";
 import { TASK_TAGS } from "@/lib/taskTags";
 import { ROUTES } from "@/lib/routes";
 import PaymentSummaryDialog from "@/components/billing/PaymentSummaryDialog";
@@ -100,7 +104,7 @@ const CreateTask = () => {
   const [selectedLng, setSelectedLng] = useState<number | null>(() => duplicateDraft?.lng ?? null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(() => duplicateDraft?.imageUrl ?? null);
+  const [localImage, setImagePreview] = useState<string | null>(null);
   const [insurance, setInsurance] = useState(() => duplicateDraft?.insurance ?? false);
   const [quote, setQuote] = useState<PublishQuote | null>(null);
   const fees = useTaskFees();
@@ -112,10 +116,11 @@ const CreateTask = () => {
   const [confirmQuote, setConfirmQuote] = useState<PublishQuote | null>(null);
   const [searchParams] = useSearchParams();
   // The assistant opens first; a restored draft goes straight back to the form.
-  const [assistantOpen, setAssistantOpen] = useState(() => searchParams.get("resume") !== "1" && !duplicateDraft);
+  const [assistantOpen, setAssistantOpen] = useState(() => modelEnabled && searchParams.get("resume") !== "1" && !duplicateDraft);
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
-  const [choosingManualCategory, setChoosingManualCategory] = useState(false);
+  const [choosingManualCategory, setChoosingManualCategory] = useState(() => !modelEnabled && searchParams.get("resume") !== "1" && !duplicateDraft);
   const [restoredImageUrl, setRestoredImageUrl] = useState<string | null>(() => duplicateDraft?.imageUrl ?? null);
+  const imagePreview = useTaskImage(localImage ?? restoredImageUrl);
   // The assistant ends on a map; start loading it while the person is typing.
   useGoogleMaps();
   // Boot the assistant's server function now, so the first answer does not
@@ -281,10 +286,7 @@ const CreateTask = () => {
       toast.error("שגיאה בהעלאת התמונה");
       return null;
     }
-    const { data: signed } = await supabase.storage
-      .from("task-images")
-      .createSignedUrl(path, 60 * 60 * 24);
-    return signed?.signedUrl ?? null;
+    return `/task-images/${path}`;
   };
 
   const canProceed = () => {
@@ -439,7 +441,7 @@ const CreateTask = () => {
         const page = await payTaskOnce(created.id, "wallet");
         setLoading(false);
         if (page.ok && paymentTab.navigate(page.url)) {
-          toast.info("המטלה נשלחה לאישור. דף התשלום נפתח בכרטיסייה נפרדת. אם המטלה לא תאושר, הכסף יוחזר.");
+          toast.info("המטלה נשלחה לאישור. דף התשלום מראש נפתח בכרטיסייה נפרדת. אם המטלה תידחה לאחר התשלום, נפתח בקשה להחזר מלא.");
         } else {
           paymentTab.close();
           toast.error(`${page.ok ? "דף התשלום נסגר." : paymentErrorText(page.code)} המטלה נשמרה. אפשר לשלם עליה מ״המטלות שלי״.`, !page.ok && page.code === "session_expired" ? {
@@ -460,7 +462,7 @@ const CreateTask = () => {
       {(assistantOpen || choosingManualCategory) && <div className="figma-honeycomb pointer-events-none fixed inset-x-0 bottom-0 h-[min(542px,65vh)]" aria-hidden="true" />}
       {/* "יצירת מטלה חדשה" frames: back / centred title / menu on a plain grey page. */}
       <PageHeader variant="figma" centerTitle title="יצירת מטלה חדשה" titleIsPageHeading
-        onBack={choosingManualCategory ? () => { setChoosingManualCategory(false); setAssistantOpen(true); } : undefined} />
+        onBack={modelEnabled && choosingManualCategory ? () => { setChoosingManualCategory(false); setAssistantOpen(true); } : undefined} />
 
       <div className={`relative z-10 w-full max-w-2xl mx-auto px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 ${assistantOpen || choosingManualCategory ? "pt-4" : "pt-8"}`}>
 
@@ -479,7 +481,7 @@ const CreateTask = () => {
         {!assistantOpen && (choosingManualCategory ? (
           <ManualCategoryPicker onSelect={(category) => { updateForm("category", category); setChoosingManualCategory(false); }} />
         ) : (<>
-        {step === 1 && (
+        {modelEnabled && step === 1 && (
           <Button type="button" variant="outline" className="mb-4 w-full gap-1.5 rounded-full" onClick={() => { setAssistantMounted(true); setAssistantOpen(true); }}>
             <Sparkles size={16} /> לתאר במילים ולתת לביזי למלא
           </Button>
@@ -826,7 +828,7 @@ const CreateTask = () => {
                   <span className="text-xs bg-primary/10 text-primary-ink font-bold px-2 py-0.5 rounded-full">{feeText(fees?.insurance_fee)} למשימה</span>
                 </div>
                 <p className="text-xs text-muted-foreground mb-3 text-start">
-                  כיסוי לנזק ישיר לרכוש עד 2,000 ₪ למשימה. התוספת היא {feeText(fees?.insurance_fee)} על המטלה הזאת בלבד.
+                  הכיסוי והחריגים כפופים לתנאי הפוליסה. התוספת היא {feeText(fees?.insurance_fee)} על המטלה הזאת בלבד.
                 </p>
                 <div className="flex items-center gap-3">
                   <Checkbox
@@ -871,17 +873,10 @@ const CreateTask = () => {
               <p className="mt-2 text-base font-extrabold text-foreground">
                 סה״כ: {quote.due > 0 ? formatCurrency(quote.due) : "חינם"}
               </p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {quote.free_slot
-                  ? "המטלה נשלחת לאישור ותעלה לאפליקציה אחרי שנאשר אותה. אין חיוב."
-                  : "המטלה נשלחת לאישור. הכרטיס יחויב רק אחרי שאישרנו אותה, והיא תעלה לאפליקציה אחרי שהחיוב עבר."}
-                {!quote.free_slot && !quote.subscriber && " אפשר גם לעבור למנוי ולפרסם בלי עמלה."}
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {quote.due > 0 ? publicationPaymentTiming : "המטלה תישלח לאישור ללא חיוב."}
+                {quote.task_fee > 0 && !quote.subscriber && " אפשר גם לעבור למנוי ולפרסם בלי עמלה."}
               </p>
-              {quote.due > 0 && !quote.has_card && (
-                <p className="mt-2 text-xs font-bold text-foreground">
-                  לפני הפרסום יוצג סיכום. שמירת הכרטיס תיפתח בכרטיסייה נפרדת, בלי חיוב בשלב הזה.
-                </p>
-              )}
             </div>
           )}
 
@@ -890,11 +885,11 @@ const CreateTask = () => {
             savesCard busy={loading} onOpenChange={setCardSetupOpen} onConfirm={beginCardSetup} />
 
           <AlertDialog open={!!confirmQuote} onOpenChange={(open) => !open && setConfirmQuote(null)}>
-            <AlertDialogContent dir="rtl" data-testid="charge-confirm">
+            <AlertDialogContent dir="rtl" data-testid="charge-confirm" className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
               <AlertDialogHeader>
-                <AlertDialogTitle>לפני שמפרסמים</AlertDialogTitle>
+                <AlertDialogTitle>בחירת אמצעי תשלום</AlertDialogTitle>
                 <AlertDialogDescription asChild>
-                  <div className="space-y-2 text-start text-sm text-muted-foreground">
+                  <div aria-live="polite" aria-atomic="true" className="space-y-2 text-start text-sm text-foreground">
                     {paymentMode === "saved_card" ? <p>
                       המטלה תישלח לאישור. ברגע שנאשר אותה, נחייב את הכרטיס
                       {confirmQuote?.card_last4 ? ` שמסתיים ב־${confirmQuote.card_last4}` : " ששמרתם"} ב־
@@ -906,12 +901,13 @@ const CreateTask = () => {
                           : " (עמלת פרסום)"}
                       , והמטלה תעלה לאפליקציה אחרי שהחיוב עבר.
                     </p>
-                    : paymentMode === "new_card" ? <p>ייפתח דף מאובטח של Cardcom לשמירת הכרטיס החדש, בלי חיוב עכשיו. אחרי השמירה תחזרו לטופס ותפרסמו. הכרטיס יחויב ב־{confirmQuote ? formatCurrency(confirmQuote.due) : ""} רק אחרי שנאשר את המטלה.</p>
-                    : <p>ייפתח דף התשלום של Cardcom ותשלמו עכשיו {confirmQuote ? formatCurrency(confirmQuote.due) : ""}. בדף התשלום תוכלו לבחור Apple Pay, Google Pay, Bit או כרטיס. המטלה תעלה לאפליקציה אחרי שנאשר אותה. אם לא תאושר, הכסף יוחזר במלואו.</p>}
+                    : paymentMode === "new_card" ? <p>הכרטיס יישמר בדף מאובטח של Cardcom ללא חיוב. לאחר השמירה חזרו לטופס ושלחו את המטלה לאישור. הכרטיס יחויב ב־{confirmQuote ? formatCurrency(confirmQuote.due) : ""} רק אחרי שנאשר את המטלה.</p>
+                    : <p>ייפתח דף התשלום של Cardcom ותשלמו עכשיו <strong>{confirmQuote ? formatCurrency(confirmQuote.due) : ""}</strong>, לפני אישור המטלה. אמצעי התשלום הזמינים תלויים במכשיר ובחברת הסליקה. אם המטלה תידחה לאחר התשלום, נפתח בקשה להחזר מלא.</p>}
                     {(paymentMode === "saved_card" || paymentMode === "new_card") && <p>אם המטלה לא תאושר, לא תחויבו בכלום.</p>}
                   </div>
                 </AlertDialogDescription>
               </AlertDialogHeader>
+          <MerchantDetails service="task" />
               <fieldset className="text-sm">
                 <legend className="mb-3 font-bold">איך לשלם על המטלה?</legend>
                 <div className="grid grid-cols-2 gap-3">
@@ -947,7 +943,7 @@ const CreateTask = () => {
                 <AlertDialogAction
                   onClick={confirmPayment}
                 >
-                  {paymentMode === "saved_card" ? "מאשרים ומפרסמים" : paymentMode === "new_card" ? "לשמירת הכרטיס" : "שליחה לאישור ומעבר לתשלום"}
+                  {paymentMode === "saved_card" ? "שליחה לאישור ללא חיוב כעת" : paymentMode === "new_card" ? "לשמירת הכרטיס" : "שליחה לאישור ומעבר לתשלום"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -1013,6 +1009,7 @@ const publishErrorMessage = (error: { message: string; code?: string }) => {
     [PG_CHECK_VIOLATION]: shortDescTooLong,
     short_desc: shortDescTooLong,
     [PG_INSUFFICIENT_PRIVILEGE]: "רק משתמש מסוג מציע מטלות יכול לפרסם מטלה.",
+    role_age_restricted: "גילך מחוץ לטווח המותר לפרסום מטלות.",
     card_required: "צריך לשמור כרטיס אשראי לפני פרסום מטלה בתשלום.",
     too_many_submissions: "שלחתם הרבה מטלות בשעה האחרונה. אפשר לנסות שוב בעוד כמה דקות.",
     too_many_pending_payment: "יש כבר 3 מטלות שממתינות לתשלום. כדאי להסדיר אותן קודם.",

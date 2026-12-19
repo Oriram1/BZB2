@@ -6,6 +6,8 @@ BEGIN;
 UPDATE public.billing_settings SET value = 'on' WHERE key = 'task_billing';
 UPDATE public.billing_settings SET value = '3.00' WHERE key = 'task_fee';
 UPDATE public.billing_settings SET value = '5.00' WHERE key = 'insurance_fee';
+-- Exercise the enabled path with a test-only approval inside the rolled-back transaction.
+INSERT INTO private.insurance_clearance VALUES(true,'fixture','test','test','test','https://example.invalid/policy','test',now(),now()+interval '1 day');
 UPDATE public.billing_settings SET value = 'on' WHERE key = 'insurance_enabled';
 UPDATE public.billing_settings SET value = 'on' WHERE key = 'charges_enabled';
 DELETE FROM public.billing_settings WHERE key = 'charges_paused_at';
@@ -135,6 +137,7 @@ BEGIN
   -- It was a day overdue when paused; ten frozen days later it still has nine to run.
   PERFORM pg_temp.expect('on again: the moved period is not billed early', NOT EXISTS (SELECT 1 FROM public.billing_claim_due_renewals(50) WHERE id = renewing));
   UPDATE public.subscriptions SET current_period_end = now() - interval '1 minute', next_attempt_at = NULL WHERE id = renewing;
+  INSERT INTO private.renewal_notices (subscription_id, period_end, kind, sent_at) VALUES (renewing, now(), 'final', now() - interval '2 days');
   PERFORM pg_temp.expect('on again: due renewals are claimed', EXISTS (SELECT 1 FROM public.billing_claim_due_renewals(50) WHERE id = renewing));
 
   PERFORM set_config('request.jwt.claims', '', true);

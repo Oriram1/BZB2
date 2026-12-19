@@ -1,3 +1,4 @@
+import { MerchantDetails } from "@/components/billing/PurchaseDocuments";
 import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/format";
 import { Link } from "react-router-dom";
@@ -51,6 +52,7 @@ const CheckoutConsentDialog = ({ open, plan, busy, overdue = false, onOpenChange
             {info ? `${formatPrice(info.price)} ₪ ${periodShort(info.periodMonths)}` : ""}
           </DialogDescription>
         </DialogHeader>
+          <MerchantDetails service="plan" />
 
         <div className="rounded-2xl bg-muted p-4 text-sm space-y-2">
           <p className="font-bold">סה״כ עכשיו: {onStartTrial ? "0" : info ? formatPrice(info.price) : "טרם נטען"} ₪</p>
@@ -64,9 +66,9 @@ const CheckoutConsentDialog = ({ open, plan, busy, overdue = false, onOpenChange
             <li>החודש הראשון חינם, פעם אחת בלבד. הכרטיס נשמר עכשיו ויחויב רק בסוף החודש.</li>
           )}
           <li>המנוי מתחדש אוטומטית בסוף כל תקופה, בכרטיס שתזינו עכשיו, עד שתבטלו.</li>
-          <li>שולחים תזכורת במייל ובהודעה לפני כל חיוב.</li>
-          <li>אפשר לבטל בכל עת מתוך האפליקציה. המנוי נשאר פעיל עד סוף התקופה ששולמה, ולא מתבצע החזר יחסי.</li>
-          <li>בתוך 14 יום מהתשלום אפשר לבטל ולקבל החזר, פעם אחת בלבד לכל משתמש.</li>
+          <li>לפני כל חיוב נשלחת תזכורת במייל ובהודעה. במנוי שנתי נשלחת גם תזכורת מוקדמת, כחודש וחצי לפני החידוש. אם תזכורת לא נשלחה בזמן, המנוי לא יתחדש ולא תחויבו.</li>
+          <li>אפשר לבטל בכל עת מתוך האפליקציה, בשתי דרכים: הפסקת החידוש, והמנוי נשאר פעיל עד סוף התקופה ששולמה; או סיום מיידי עם החזר יחסי על הימים המלאים שלא נוצלו.</li>
+          <li>כל רכישה נבדקת בנפרד. בשירות מתמשך שנרכש במכר מרחוק וחלה עליו זכות הביטול הרגילה, ניתן לבטל בתוך 14 יום מהעסקה או מקבלת מסמך פרטי העסקה, לפי המאוחר. ייתכנו זכויות נוספות לפי דין.</li>
           <li>פרטי הכרטיס המלאים מוזנים ונשמרים אצל חברת הסליקה. אצלנו נשמרים רק מזהה מאובטח לחיוב ופרטי תצוגה.</li>
         </ul>
 

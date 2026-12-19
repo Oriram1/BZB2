@@ -1,3 +1,4 @@
+import { modelEnabled } from "../../../supabase/functions/_shared/aiPolicy";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUp, Banknote, Calendar, Check, Clock, FileText, Hourglass, Image as ImageIcon, Loader2, MapPin,
@@ -214,7 +215,7 @@ export default function TaskReview({ form, imagePreview, insurance, insuranceOff
         </div>
       </article>
 
-      <form className="rounded-3xl border border-border bg-primary/5 p-4" onSubmit={(event) => { event.preventDefault(); void askBusy(); }}>
+      {modelEnabled && <form className="rounded-3xl border border-border bg-primary/5 p-4" onSubmit={(event) => { event.preventDefault(); void askBusy(); }}>
         <label htmlFor="ask-busy" className="mb-2 flex items-center gap-1.5 text-sm font-bold text-foreground">
           <Sparkles size={16} className="text-primary-ink" aria-hidden /> רוצים לשנות משהו? תגידו לביזי
         </label>
@@ -228,7 +229,7 @@ export default function TaskReview({ form, imagePreview, insurance, insuranceOff
             {asking ? <Loader2 size={18} className="animate-spin" /> : <ArrowUp size={18} />}
           </Button>
         </div>
-      </form>
+      </form>}
 
       <section className="rounded-3xl border border-border bg-card/60 p-2" aria-label="פרטי המטלה">
         <Row {...rowProps} icon={FileText} field="category" editor="category" highlighted={isHighlighted("category")} display={categoryLabel(form.category)} />

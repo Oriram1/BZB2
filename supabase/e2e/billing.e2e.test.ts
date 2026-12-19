@@ -10,6 +10,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.100.0";
 import { MOCK_API_NAME, MOCK_API_PASSWORD, MOCK_TERMINAL, startMockCardcom } from "../functions/_shared/cardcom_mock.ts";
 import { signPlan } from "../functions/_shared/planPrice.ts";
+import { RENEWAL_CONSENT_VERSION } from "../functions/_shared/renewalConsent.ts";
 
 const URL_ = Deno.env.get("LOCAL_SUPABASE_URL")!;
 const ANON = Deno.env.get("LOCAL_ANON_KEY")!;
@@ -291,7 +292,7 @@ Deno.test({
       assertEquals(noConsent.data.error, "consent_required");
 
       const before = chargeRequests().length;
-      const r = await call<{ url: string }>("billing-start-trial", trialUser.token, { plan_id: "quarterly", accept_renewal: true });
+      const r = await call<{ url: string }>("billing-start-trial", trialUser.token, { plan_id: "quarterly", accept_renewal: true, consent_version: RENEWAL_CONSENT_VERSION });
       assertEquals(r.status, 200);
       const settled = await payOnPage(r.data.url);
       assertEquals(settled.status, "paid");
@@ -305,7 +306,7 @@ Deno.test({
 
     await t.step("a second free month is refused, even after cancelling", async () => {
       await admin.from("subscriptions").update({ status: "canceled" }).eq("user_id", trialUser.id);
-      const again = await call("billing-start-trial", trialUser.token, { plan_id: "quarterly", accept_renewal: true });
+      const again = await call("billing-start-trial", trialUser.token, { plan_id: "quarterly", accept_renewal: true, consent_version: RENEWAL_CONSENT_VERSION });
       assertEquals(again.status, 409);
       assertEquals(again.data.error, "trial_already_used");
     });
@@ -354,9 +355,11 @@ Deno.test({
       assertEquals(Number(preview.data.refund_amount), 110);
 
       const before = mock.requests.filter((request) => request.path === "/Transactions/RefundByTransactionId").length;
+      const confirmBody = { action: "confirm", delete_task_ids: [], order_id: preview.data.order_id,
+        expected_refund: preview.data.refund_amount, expected_difference: 0 };
       const [first, secondRequest] = await Promise.all([
-        call("billing-cancel-refund", payer.token, { action: "confirm", delete_task_ids: [] }),
-        call("billing-cancel-refund", payer.token, { action: "confirm", delete_task_ids: [] }),
+        call("billing-cancel-refund", payer.token, confirmBody),
+        call("billing-cancel-refund", payer.token, confirmBody),
       ]);
       const result = first.status === 200 ? first : secondRequest;
       assertEquals(result.status, 200, JSON.stringify(result.data));
@@ -372,7 +375,7 @@ Deno.test({
       assertEquals(sub.data!.status, "canceled");
       assertEquals(sub.data!.pending_plan_id, null);
 
-      const second = await call("billing-cancel-refund", payer.token, { action: "confirm", delete_task_ids: [] });
+      const second = await call("billing-cancel-refund", payer.token, confirmBody);
       assertEquals(second.status, 409);
       assertEquals(mock.requests.filter((request) => request.path === "/Transactions/RefundByTransactionId").length, before + 2);
     });
@@ -380,7 +383,7 @@ Deno.test({
     // ---- 14-day cancellation with refund ---------------------------------
     const canceller = await makeUser("canceller");
     const taskIds: string[] = [];
-    await t.step("14-day refund: locked and first tasks protected, difference charged before the refund", async () => {
+    await t.step("14-day refund: never conditioned on a charge; locked and first tasks stay free", async () => {
       await admin.from("subscriptions").insert({
         user_id: canceller.id, plan_id: "quarterly", status: "active",
         current_period_start: new Date().toISOString(),
@@ -408,45 +411,41 @@ Deno.test({
       const accepted = await admin.from("task_applications").update({ status: "accepted" }).eq("id", applied.data.id);
       assert(!accepted.error, accepted.error?.message);
 
-      const preview = await call<{ tasks: { locked: boolean; is_first: boolean }[]; difference_if_keep_all: number }>("billing-cancel-refund", canceller.token, { action: "preview" });
+      await admin.from("billing_user_state").update({ refund_14d_used_at: null }).eq("user_id", canceller.id);
+      const preview = await call<{ order_id: string; refund_amount: number; tasks: { locked: boolean; is_first: boolean }[]; difference_if_keep_all: number }>("billing-cancel-refund", canceller.token, { action: "preview" });
       assertEquals(preview.status, 200);
       assertEquals(preview.data.tasks.length, 4, JSON.stringify(preview.data));
       assertEquals(preview.data.tasks.filter((x) => x.locked).length, 1, JSON.stringify(preview.data));
       assertEquals(preview.data.tasks.filter((x) => x.is_first).length, 1, JSON.stringify(preview.data));
-      assertEquals(Number(preview.data.difference_if_keep_all), 9);
+      // Only the two untouched tasks can be kept for a fee.
+      assertEquals(Number(preview.data.difference_if_keep_all), 6);
 
-      // Try to drop everything, including the first and the locked one.
+      // No consent to keep tasks for a fee: no charge at all.
       const before = chargeRequests().length;
       const refundsBefore = mock.requests.filter((r) => r.path === "/Transactions/RefundByTransactionId").length;
-      const r = await call("billing-cancel-refund", canceller.token, { action: "confirm", delete_task_ids: taskIds });
+      const r = await call("billing-cancel-refund", canceller.token, { action: "confirm", delete_task_ids: taskIds,
+        order_id: preview.data.order_id, expected_refund: preview.data.refund_amount, expected_difference: 0, reason: "regret" });
       assertEquals(r.status, 200, JSON.stringify(r.data));
       assertEquals(r.data.status, "refunded");
-      // Dropped: the two untouched. Kept: the first (free) and the locked one (3).
-      assertEquals(Number(r.data.difference_charged), 3);
+      // Removed: the two untouched. Kept free: the first and the locked one.
+      assertEquals(Number(r.data.difference_charged), 0);
       assertEquals(r.data.tasks_removed, 2);
-      assertEquals(chargeRequests().length, before + 1);
-      assertEquals(Number(chargeRequests().at(-1)!.body.Amount), 3);
+      assertEquals(chargeRequests().length, before);
       const refunds = mock.requests.filter((x) => x.path === "/Transactions/RefundByTransactionId");
       assertEquals(refunds.length, refundsBefore + 1);
       assertEquals(Number(refunds.at(-1)!.body.TransactionId), DEAL_BASE + 1);
 
-      const left = await admin.from("tasks").select("id").eq("creator_id", canceller.id);
+      const left = await admin.from("tasks").select("id").eq("creator_id", canceller.id).is("archived_at", null);
+      const archived = await admin.from("tasks").select("id").eq("creator_id", canceller.id).not("archived_at", "is", null);
+      assertEquals(archived.data!.map((x) => x.id).sort(), [taskIds[1], taskIds[2]].sort());
       assertEquals(left.data!.map((x) => x.id).sort(), [taskIds[0], taskIds[3]].sort());
       const sub = await admin.from("subscriptions").select("status").eq("user_id", canceller.id).single();
       assertEquals(sub.data!.status, "canceled");
-      const state = await admin.from("billing_user_state").select("refund_14d_used_at").eq("user_id", canceller.id).single();
-      assert(state.data!.refund_14d_used_at);
     });
 
-    await t.step("the 14-day refund cannot be used a second time", async () => {
-      await admin.from("subscriptions").update({ status: "active", current_period_end: new Date(Date.now() + 86_400_000).toISOString() }).eq("user_id", canceller.id);
-      await admin.from("payment_orders").insert({
-        user_id: canceller.id, plan_id: "quarterly", kind: "initial", amount: 30, status: "paid",
-        deal_number: DEAL_BASE + 2, paid_at: new Date().toISOString(),
-      });
+    await t.step("the same order cannot be refunded twice", async () => {
       const again = await call("billing-cancel-refund", canceller.token, { action: "preview" });
       assertEquals(again.status, 409);
-      assertEquals(again.data.error, "refund_already_used");
     });
 
     // ---- upkeep through the worker ---------------------------------------

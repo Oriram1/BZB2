@@ -3,6 +3,7 @@ DO $$
 BEGIN
   IF NOT private.role_age_allowed('bee', 14) OR NOT private.role_age_allowed('bee', 21)
      OR private.role_age_allowed('bee', 13) OR private.role_age_allowed('bee', 22)
+     OR private.role_age_allowed('tasker', 17) OR NOT private.role_age_allowed('tasker', 18)
      OR NOT private.role_age_allowed('tasker', 80) THEN
     RAISE EXCEPTION 'incorrect default age limits';
   END IF;
@@ -16,6 +17,7 @@ BEGIN
   END IF;
 END;
 $$;
+-- Exercise a custom admin policy that allows younger publishers with consent.
 UPDATE private.role_age_limits SET min_age = 14 WHERE role = 'tasker';
 
 SELECT set_config('test.guardian_admin', gen_random_uuid()::text, true);

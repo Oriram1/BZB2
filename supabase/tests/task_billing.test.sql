@@ -9,6 +9,8 @@ UPDATE public.billing_settings SET value = 'off' WHERE key = 'task_billing';
 UPDATE public.billing_settings SET value = '3.00' WHERE key = 'task_fee';
 UPDATE public.billing_settings SET value = '5.00' WHERE key = 'insurance_fee';
 -- Insurance is offered in these scenarios; the switch-off case is tested below.
+-- Exercise the enabled path with a test-only approval inside the rolled-back transaction.
+INSERT INTO private.insurance_clearance VALUES(true,'fixture','test','test','test','https://example.invalid/policy','test',now(),now()+interval '1 day');
 UPDATE public.billing_settings SET value = 'on' WHERE key = 'insurance_enabled';
 
 CREATE FUNCTION pg_temp.expect(_what TEXT, _ok BOOLEAN) RETURNS VOID LANGUAGE plpgsql AS $$
@@ -204,12 +206,15 @@ BEGIN
   UPDATE public.subscriptions SET status = 'active', current_period_end = now() + interval '30 days' WHERE user_id = u;
   PERFORM pg_temp.expect('resubscribe: hidden task is live again', (SELECT publish_state FROM public.tasks WHERE id = t2) = 'live');
 
-  -- 60 days after hiding: deleted.
+  -- 60 days after hiding: archived, never revived by a resubscription.
   UPDATE public.subscriptions SET status = 'expired' WHERE user_id = u;
   PERFORM public.task_billing_maintenance();
   UPDATE public.tasks SET hidden_at = now() - interval '61 days' WHERE id = t2;
   PERFORM public.task_billing_maintenance();
-  PERFORM pg_temp.expect('hidden 61 days: deleted', NOT EXISTS (SELECT 1 FROM public.tasks WHERE id = t2));
+  PERFORM pg_temp.expect('hidden 61 days: archived', EXISTS (SELECT 1 FROM public.tasks WHERE id=t2 AND archived_at IS NOT NULL)
+    AND EXISTS (SELECT FROM public.archived_records WHERE record_id=t2::text AND archive_reason='hidden_expired'));
+  UPDATE public.subscriptions SET status='active' WHERE user_id=u;
+  PERFORM pg_temp.expect('archived task stays hidden', EXISTS (SELECT FROM public.tasks WHERE id=t2 AND publish_state='hidden' AND archived_at IS NOT NULL));
 END $$;
 
 -- 13. The free task goes to the first task APPROVED, not the first submitted.
@@ -340,6 +345,42 @@ BEGIN
   -- Only the confirmed deal counts: a charge without a Cardcom deal is not refundable.
   PERFORM pg_temp.expect('refunds are not readable by a client',
     NOT has_table_privilege('authenticated', 'public.task_refunds', 'INSERT'));
+END $$;
+
+-- 14b. Once a worker took the task, deleting or cancelling it keeps the fee;
+-- cancelling an untaken one returns it. The owner sees which, beforehand.
+DO $$
+DECLARE u UUID; taken UUID; open_t UUID; c UUID; r JSONB;
+BEGIN
+  UPDATE public.billing_settings SET value = 'on' WHERE key = 'task_billing';
+  u := pg_temp.mk_user('kb@test.local');
+  INSERT INTO public.payment_methods (user_id, token, card_expiry, card_last4) VALUES (u, 'tok-kb', '1230', '4242');
+  INSERT INTO public.billing_user_state (user_id, free_task_used_at) VALUES (u, now());
+  taken := pg_temp.mk_task(u); open_t := pg_temp.mk_task(u);
+  r := public.task_review_decide(taken, u, true, null);
+  r := public.task_review_decide(open_t, u, true, null);
+  INSERT INTO public.billing_charges (user_id, purpose, task_id, amount) VALUES (u, 'task', taken, 3) RETURNING id INTO c;
+  PERFORM public.billing_charge_paid(c, 4243, null, null);
+  INSERT INTO public.billing_charges (user_id, purpose, task_id, amount) VALUES (u, 'task', open_t, 3) RETURNING id INTO c;
+  PERFORM public.billing_charge_paid(c, 4244, null, null);
+
+  PERFORM set_config('app.sync_accepted_count', 'on', true);
+  UPDATE public.tasks SET accepted_count = 1 WHERE id = taken;
+  PERFORM set_config('app.sync_accepted_count', 'off', true);
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', u)::text, true);
+  PERFORM pg_temp.expect('outcome: taken task keeps the fee',
+    public.task_fee_outcome(taken) = jsonb_build_object('paid', 3, 'refundable', false));
+  PERFORM pg_temp.expect('outcome: untaken task gets it back',
+    public.task_fee_outcome(open_t) = jsonb_build_object('paid', 3, 'refundable', true));
+
+  UPDATE public.tasks SET archived_at = now() WHERE id = taken;
+  PERFORM pg_temp.expect('deleting a taken task queues no refund', NOT EXISTS (SELECT 1 FROM public.task_refunds WHERE task_id = taken));
+  UPDATE public.tasks SET status = 'cancelled' WHERE id = open_t;
+  PERFORM pg_temp.expect('cancelling an untaken task queues a refund',
+    (SELECT count(*) FROM public.task_refunds WHERE task_id = open_t AND reason = 'cancelled') = 1);
+  PERFORM pg_temp.expect('outcome after the refund is queued: nothing left to return',
+    (public.task_fee_outcome(open_t)->>'paid')::numeric = 0);
 END $$;
 
 -- 15. Deleting an account keeps the payment records, without the person.

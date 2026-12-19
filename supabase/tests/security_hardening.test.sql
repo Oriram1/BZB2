@@ -19,6 +19,10 @@ INSERT INTO public.user_roles(user_id,role) VALUES
   (current_setting('test.worker')::uuid,'bee'),
   (current_setting('test.admin')::uuid,'admin');
 SELECT set_config('test.task',gen_random_uuid()::text,true);
+-- These minor fixtures already have permission to participate.
+INSERT INTO private.guardian_requests(user_id,guardian_email,expires_at,terms,terms_version,status,add_publisher)
+SELECT current_setting('test.' || fixture)::uuid,'parent@example.invalid',now(),'Test account consent',1,'approved',false
+FROM unnest(ARRAY['worker']) AS fixture;
 INSERT INTO public.tasks(id,creator_id,category,name,short_desc,payment)
 VALUES(current_setting('test.task')::uuid,current_setting('test.owner')::uuid,'housework','security fixture','test',10);
 -- The fixture must pass the safety screen before a worker can apply.
@@ -33,7 +37,7 @@ DECLARE f record; t text; q jsonb; baseline bigint; samples integer;
 BEGIN
   FOR f IN SELECT oid::regprocedure AS sig, proname, prorettype FROM pg_proc
     WHERE pronamespace='public'::regnamespace AND prosecdef LOOP
-    IF has_function_privilege('anon',f.sig,'execute') AND
+    IF has_function_privilege('anon',f.sig,'execute') AND f.sig <> 'public.purchase_terms()'::regprocedure AND
        -- The insurance switch is intentionally public and returns only a boolean.
        f.proname NOT IN ('get_public_profile','get_task_fees','get_worker_completed_task_count','task_insurance_enabled','get_role_age_limits','read_guardian_invitation','submit_guardian_invitation') THEN
       RAISE EXCEPTION 'unexpected anon RPC: %', f.sig;

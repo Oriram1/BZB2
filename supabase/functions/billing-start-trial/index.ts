@@ -3,6 +3,7 @@
  * subscription starts today, and the first charge is made by the renewal worker
  * when the month ends. One free month per user, ever (decided in SQL).
  */
+import { RENEWAL_CONSENT_VERSION } from "../_shared/renewalConsent.ts";
 import { authenticatedClients, json, readJsonObject, servePost } from "../_shared/auth.ts";
 import { siteUrl } from "../_shared/email.ts";
 import { createLowProfile } from "../_shared/cardcom.ts";
@@ -18,6 +19,8 @@ servePost(async (req) => {
   const body = await readJsonObject(req);
   // The customer must know the card will be charged when the month ends.
   if (body.accept_renewal !== true) return json({ error: "consent_required" }, 400);
+  // The page must have shown the current wording; an older open page reloads.
+  if (body.consent_version !== RENEWAL_CONSENT_VERSION) return json({ error: "consent_outdated" }, 409);
 
   const { data: state } = await admin
     .from("billing_user_state")
@@ -55,6 +58,10 @@ servePost(async (req) => {
     meta: { trial: true, trial_days: TRIAL_DAYS },
   });
   if (error) throw error;
+  const { error: consentError } = await admin.rpc("record_renewal_consent", {
+    _user_id: user.id, _plan_id: plan.id, _version: RENEWAL_CONSENT_VERSION, _source: "trial", _ref_id: id,
+  });
+  if (consentError) throw consentError;
 
   const base = siteUrl();
   const returnUrl = (result: string) => `${base}/billing/return?charge=${id}&result=${result}`;

@@ -21,8 +21,10 @@ function ConsentLayout({ title, children }: { title: string; children: React.Rea
 }
 
 export default function GuardianConsent() {
-  const { user, loading, refreshUserState, activeRole } = useAuth();
+  const { user, loading, refreshUserState } = useAuth();
   const navigate = useNavigate();
+  const participation = new URLSearchParams(useLocation().search).get("action") === "participate";
+  const [birthDate, setBirthDate] = useState("");
   const [status, setStatus] = useState<Status>();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,23 +33,41 @@ export default function GuardianConsent() {
   const reload = useCallback(async () => {
     const result = await supabase.rpc("my_guardian_status");
     if (result.error) setFailure("לא הצלחנו לטעון את הבקשה.");
+    else if (typeof result.data?.can_participate !== "boolean") setFailure("בדיקת אישור ההורה אינה זמינה כרגע.");
     else setStatus(result.data);
   }, []);
   useEffect(() => { if (user) void reload(); }, [reload, user]);
 
-  if (!loading && !user) return <Navigate to={ROUTES.login} state={{ from: ROUTES.guardianConsent }} replace />;
-  const allowInvite = status?.eligible && status.required && status.configured && !status.active && status.status !== "awaiting_admin";
+  if (!loading && !user) return <Navigate to={ROUTES.login} state={{ from: participation ? ROUTES.participationConsent : ROUTES.guardianConsent }} replace />;
+  const ready = participation ? status?.can_participate : status?.active && status.can_participate;
+  const eligible = participation ? status?.has_birth_date : status?.eligible;
+  const required = participation ? !ready : status?.required;
+  const allowInvite = eligible && required && status?.configured && !ready && status.status !== "approved" && status.status !== "awaiting_admin";
 
-  return <ConsentLayout title="אישור הורה להצעת מטלות">
+  return <ConsentLayout title="אישור הורה לפעילות בחשבון">
     {failure && <p role="alert">{failure}</p>}
-    {sent && <p role="status">הקישור נשלח לכתובת שהזנתם.</p>}
+    {sent && !ready && <p role="status">הקישור נשלח לכתובת שהזנתם.</p>}
     {!status && !failure && <p role="status">טוענים את פרטי הבקשה...</p>}
-    {status?.required && !status.active && <p>מתחת לגיל 18, הוספת תפקיד מציע המטלות דורשת אישור של הורה או אפוטרופוס. תפקיד מבצע המטלות נשאר פעיל בינתיים.</p>}
-    {status?.active && <p>אפשר להפעיל את תפקיד מציע המטלות.</p>}
-    {status && !status.active && <>
-      {!status.has_birth_date && <p>חסר תאריך לידה. אפשר להוסיף אותו ב<Link className="underline" to={registerPath("tasker")}>מסך הוספת התפקיד</Link>.</p>}
-      {status.has_birth_date && !status.eligible && <p>הגיל מחוץ לטווח להצעת מטלות.</p>}
-      {status.eligible && status.required && <>
+    {status && required && !ready && <p>במסגרת טווח הגילים המותר לתפקיד, אפשר להירשם ולצפות במטלות ללא אישור הורה. מתחת לגיל 18 נדרש אישור הורה או אפוטרופוס ולאחריו אישור צוות BZB לפני הגשת מועמדות או התכתבות בצ׳אט. אישור הורה אינו מחליף את דרישת הגיל לפרסום מטלות.</p>}
+    {ready && <p role="status">האישור הושלם. אפשר להמשיך בפעילות בחשבון.</p>}
+    {status && !ready && <>
+      {participation && !status.tasker_age_known && <form className="space-y-3" onSubmit={async (event) => {
+        event.preventDefault();
+        setBusy(true);
+        setFailure("");
+        const result = await supabase.rpc("set_my_birth_date", { _birth_date: birthDate });
+        if (result.error) setFailure("לא ניתן לשמור את תאריך הלידה. בדקו את התאריך או פנו לתמיכה.");
+        else await reload();
+        setBusy(false);
+      }}>
+        <Label>כדי לבדוק אם נדרש אישור, הזינו תאריך לידה. תיקון לאחר השמירה אפשרי רק דרך התמיכה.
+          <Input type="date" required value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
+        </Label>
+        <Button disabled={busy}>שמירת תאריך לידה</Button>
+      </form>}
+      {!participation && !status.tasker_age_known && <p>חסר תאריך לידה. אפשר להוסיף אותו ב<Link className="underline" to={registerPath("tasker")}>מסך הוספת התפקיד</Link>.</p>}
+      {!participation && status.has_birth_date && !eligible && <p>הגיל מחוץ לטווח להצעת מטלות.</p>}
+      {eligible && required && <>
         {status.status === "awaiting_admin" && <p>ההורה מסר אישור. הבקשה ממתינה להחלטת מנהל.</p>}
         {status.status === "awaiting_guardian" && <p>{status.expires_at && new Date(status.expires_at).getTime() < Date.now()
           ? "תוקף הקישור פג. אפשר לבקש קישור חדש."
@@ -56,7 +76,7 @@ export default function GuardianConsent() {
         {!status.configured && status.status !== "awaiting_admin" && <p>שליחת אישורי הורים עדיין אינה זמינה. אפשר לפנות לצוות BZB.</p>}
       </>}
     </>}
-    {(status?.active || (status?.eligible && !status.required)) && <Button disabled={busy} onClick={async () => {
+    {!participation && (ready || (eligible && (!required || status?.status === "approved"))) && <Button disabled={busy} onClick={async () => {
       setBusy(true);
       setFailure("");
       const result = await supabase.rpc("switch_my_role", { target_role: "tasker" });
@@ -74,7 +94,7 @@ export default function GuardianConsent() {
       setBusy(true);
       setFailure("");
       setSent(false);
-      const result = await supabase.functions.invoke("guardian-consent", { body: { action: "invite", email } });
+      const result = await supabase.functions.invoke("guardian-consent", { body: { action: "invite", email, publish: !participation } });
       if (result.error) {
         const response = result.error.context;
         const body = response instanceof Response ? await response.json().catch(() => null) : null;
@@ -90,8 +110,8 @@ export default function GuardianConsent() {
       <Button disabled={busy}>{status.status === "awaiting_guardian" ? "שליחת קישור חדש" : "שליחת קישור להורה"}</Button>
     </form>}
     <div className="flex flex-wrap items-center gap-4">
-      {status?.status && !status.active && <Button variant="outline" disabled={busy} onClick={() => { setFailure(""); void reload(); }}>בדיקה אם ההורה אישר</Button>}
-      <Link className="underline" to={activeRole ? homePathFor(activeRole) : HOME_PATH}>חזרה לבית</Link>
+      {status?.status && !ready && <Button variant="outline" disabled={busy} onClick={() => { setFailure(""); void reload(); }}>בדיקה אם ההורה אישר</Button>}
+      <Link className="underline" to={HOME_PATH}>לצפייה במטלות</Link>
     </div>
   </ConsentLayout>;
 }
@@ -141,7 +161,7 @@ function GuardianInvitationForm({ token }: { token: string }) {
         window.history.replaceState(window.history.state, "", window.location.pathname);
       }
     }}>
-      <p>בקשה להצעת מטלות עבור <strong>{invitation.applicant}</strong></p>
+      <p>בקשה לאישור פעילות עבור <strong>{invitation.applicant}</strong></p>
       <p className="whitespace-pre-wrap break-words rounded-xl bg-muted p-4">{invitation.terms}</p>
       <Label>שם מלא של ההורה או האפוטרופוס<Input required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></Label>
       <Label className="block">קשר למבקש
@@ -151,7 +171,8 @@ function GuardianInvitationForm({ token }: { token: string }) {
           <option value="legal_guardian">אפוטרופוס</option>
         </select>
       </Label>
-      <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" required checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />קראתי את הנוסח וברצוני לאשר את הבקשה.</label>
+      <Link className="underline" target="_blank" to={ROUTES.terms}>קריאת התקנון</Link>
+      <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" required checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />קראתי את הנוסח המוצג כאן ואני מאשר/ת את השתתפות הקטין בהתאם לתנאים אלה.</label>
       <Button disabled={busy}>שליחת האישור</Button>
     </form>}
   </ConsentLayout>;

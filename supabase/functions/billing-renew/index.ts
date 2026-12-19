@@ -6,7 +6,8 @@
  *   1. settle stale orders whose outcome we never saw (timeouts, lost webhooks)
  *   2. end subscriptions the user cancelled whose paid period is over
  *   3. charge renewals that are due
- *   4. send "renews soon" reminders
+ *   4. send "renews soon" reminders (an early one for long plans, and a final
+ *      one); a renewal whose reminders did not go out in time ends uncharged
  *
  * Every step is safe to repeat: work is claimed in SQL, charges carry an
  * idempotency key, and reminders are marked in the same statement that finds
@@ -372,6 +373,18 @@ Deno.serve(async (req) => {
     summary.ended += 1;
   }
 
+  // A renewal whose notices did not go out in time is never charged: the
+  // subscription ends at its period end and the customer is told why.
+  const { data: unnotified } = await admin.rpc("billing_end_unnotified");
+  for (const sub of (unnotified ?? []) as SubscriptionRow[]) {
+    await notifyBilling(admin, sub.user_id, "billing_subscription_ended", {
+      plan_name: await planName(admin, sub.plan_id),
+      reason: "renewal_notice_missing",
+    });
+    console.error("billing_renewal_blocked_no_notice", { subscriptionId: sub.id });
+    summary.ended += 1;
+  }
+
   const { data: due, error: claimError } = await admin.rpc("billing_claim_due_renewals", { _limit: CLAIM_LIMIT });
   if (claimError) throw claimError;
   for (const sub of (due ?? []) as SubscriptionRow[]) {
@@ -390,11 +403,12 @@ Deno.serve(async (req) => {
   }
 
   const { data: reminders } = await admin.rpc("billing_claim_reminders");
-  for (const row of (reminders ?? []) as { user_id: string; plan_name: string; amount: number; current_period_end: string }[]) {
+  for (const row of (reminders ?? []) as { user_id: string; plan_name: string; amount: number; current_period_end: string; kind: string }[]) {
     await notifyBilling(admin, row.user_id, "billing_renewal_reminder", {
       plan_name: row.plan_name,
       amount: row.amount,
       renews_at: row.current_period_end,
+      early: row.kind === "early",
     });
     summary.reminders += 1;
   }

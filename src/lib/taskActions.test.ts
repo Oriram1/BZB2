@@ -13,6 +13,12 @@ describe("completeTask", () => {
     expect(rpc).toHaveBeenCalledWith("complete_task", { _task_id: "t1" });
   });
 
+  it("sends a reported payment per worker separately from the posted rate", async () => {
+    rpc.mockResolvedValue({ error: null });
+    expect(await completeTask("t1", "73,50")).toBeNull();
+    expect(rpc).toHaveBeenCalledWith("complete_task", { _task_id: "t1", _paid_each: 73.5 });
+  });
+
   it("explains a refusal for a task nobody was picked for", async () => {
     rpc.mockResolvedValue({ error: { message: "no_accepted_worker" } });
     expect(await completeTask("t1")).toContain("נבחר לה עובד");

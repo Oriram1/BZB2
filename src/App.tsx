@@ -32,6 +32,7 @@ const TaskDetail = lazy(() => import("./pages/TaskDetail"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Help = lazy(() => import("./pages/Help"));
+const CancelTransaction = lazy(() => import("./pages/CancelTransaction"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Settings = lazy(() => import("./pages/Settings"));
@@ -48,6 +49,7 @@ import BzbIntro from "./components/BzbIntro";
 import { DelayedFallback } from "./components/DelayedFallback";
 import { startRoutePrefetch } from "./lib/routePrefetch";
 /* Not lazy: the front door only routes, so it must not wait for a chunk. */
+import ParticipationGuard from "./components/ParticipationGuard";
 import AppEntry from "./pages/AppEntry";
 
 /** A page only the roles in `ROUTE_ROLES` may open. */
@@ -135,7 +137,7 @@ const App = () => (
               <Route path={ROUTES.register} element={<Register />} />
               <Route path={ROUTES.guardianConsent} element={<GuardianConsent />} />
               <Route path={ROUTES.guardianInvitation} element={<GuardianInvitation />} />
-              {guarded(ROUTES.createTask, <CreateTask />)}
+              {guarded(ROUTES.createTask, <ParticipationGuard publishing><CreateTask /></ParticipationGuard>)}
               <Route path={ROUTES.tasks} element={<TaskList />} />
               <Route path={ROUTES.task} element={<TaskDetail />} />
               {guarded(ROUTES.myTasks, <MyTasks />)}
@@ -144,13 +146,14 @@ const App = () => (
               {guarded(ROUTES.billingReturn, <BillingReturn />)}
               <Route path={ROUTES.parentView} element={<ParentView />} />
               <Route path={ROUTES.settings} element={<Settings />} />
-              {guarded(ROUTES.chat, <Chat />)}
+              {guarded(ROUTES.chat, <ParticipationGuard><Chat /></ParticipationGuard>)}
               {guarded(ROUTES.profile, <Profile />)}
               {/* Public profile of another user, linked from a task listing. Open to guests. */}
               <Route path={ROUTES.publicProfile} element={<PublicProfile />} />
               <Route path={ROUTES.privacy} element={<PrivacyPolicy />} />
               <Route path={ROUTES.terms} element={<Terms />} />
               <Route path={ROUTES.help} element={<Help />} />
+              <Route path={ROUTES.cancelTransaction} element={<CancelTransaction />} />
               <Route path={ROUTES.admin} element={<Admin />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

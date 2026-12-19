@@ -1,3 +1,5 @@
+import { CompletionPayment, validPayment } from "@/components/CompletionPayment";
+import { rejectedTaskNotice } from "@/lib/taskPaymentCopy";
 import { ROUTES } from "@/lib/routes";
 import { completeTask as completeTaskAction } from "@/lib/taskActions";
 import { loadPausedTaskIds } from "@/lib/taskPause";
@@ -31,6 +33,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import TaskFeeNotice from "@/components/billing/TaskFeeNotice";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureAcceptedTaskConversation } from "@/lib/taskConversations";
@@ -448,6 +451,7 @@ const MyTasks = () => {
   const [confirmTask, setConfirmTask] = useState<PublishedTask | null>(null);
   const [reviewTarget, setReviewTarget] = useState<{ taskId: string; taskName: string; revieweeId: string; revieweeName: string } | null>(null);
   /** Kept apart from `confirmTask`: closing a task and deleting it are different decisions. */
+  const [paidEach, setPaidEach] = useState("");
   const [confirmComplete, setConfirmComplete] = useState<PublishedTask | null>(null);
   const touchStartRef = useRef<{ x: number; y: number; id: string } | null>(null);
 
@@ -482,7 +486,7 @@ const MyTasks = () => {
   };
 
   const completeTask = async (task: PublishedTask) => {
-    const refusal = await completeTaskAction(task.id);
+    const refusal = await completeTaskAction(task.id, paidEach);
     if (refusal) {
       toast.error(refusal);
       return;
@@ -493,7 +497,7 @@ const MyTasks = () => {
     );
     setApplications((current) => current.map((application) => application.taskId === task.id ? { ...application, taskStatus: "completed" } : application));
     logUserActivity(user?.id, "task_completed", { entityType: "task", entityId: task.id, details: { name: task.name } });
-    toast.success("המטלה סומנה כהושלמה. התשלום נרשם לעובדים שביצעו אותה");
+    toast.success("המטלה סומנה כהושלמה");
 
     const accepted = applications.filter((a) => a.taskId === task.id && a.status === "accepted");
     if (accepted.length > 0) {
@@ -675,7 +679,7 @@ const MyTasks = () => {
                           </Button>
                           <Button variant="outline" className="min-h-11 rounded-full font-bold" onClick={() => {
                             const task = publishedTasks.find((item) => item.id === application.taskId);
-                            if (task) setConfirmComplete(task);
+                            if (task) { setPaidEach(""); setConfirmComplete(task); }
                           }}>
                             <Check size={16} className="ms-1" /> הושלמה
                           </Button>
@@ -747,9 +751,9 @@ const MyTasks = () => {
                         המטלה ממתינה לאישור. {Number(task.payment_due) > 0
                           ? task.payment_mode === "one_time"
                             ? task.charged_at
-                              ? `שילמתם ${formatNis(Number(task.payment_due))}. המטלה תעלה מיד אחרי האישור, ואם לא תאושר הכסף יוחזר.`
-                              : "אפשר לשלם כבר עכשיו, או לבחור אמצעי תשלום אחרי האישור. הכרטיס השמור לא יחויב אוטומטית."
-                            : `הכרטיס יחויב ב־${formatNis(Number(task.payment_due))} רק אחרי האישור, והמטלה תעלה אחרי שהחיוב עבר.`
+                              ? `שילמתם ${formatNis(Number(task.payment_due))}. אם המטלה תידחה, נפתח בקשה להחזר מלא.`
+                              : "אפשר לשלם כבר עכשיו או לחכות לאישור. אם תשלמו מראש והמטלה תידחה, נפתח בקשה להחזר מלא. הכרטיס השמור לא יחויב אוטומטית."
+                            : `הכרטיס יחויב ב־${formatNis(Number(task.payment_due))} רק אחרי האישור. אם המטלה תידחה, לא תחויבו.`
                           : "היא תעלה לאפליקציה מיד אחרי האישור."}
                         </p>
                         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#E86E40]/25 text-primary" aria-hidden="true"><Clock size={20} /></span>
@@ -782,7 +786,7 @@ const MyTasks = () => {
                         <p className="text-foreground">
                           {task.publish_state === "draft"
                             ? "לא התקבל תשלום והמטלה חזרה לטיוטה. לא חויבתם."
-                            : "המטלה לא אושרה, ולא חויבתם."}
+                            : rejectedTaskNotice(task.payment_mode === "one_time", Boolean(task.charged_at))}
                         </p>
                         <Button size="sm" disabled={payingTask === task.id} onClick={() => sendAgain(task)} className="mt-2 rounded-full font-bold">
                           לשלוח שוב לאישור
@@ -837,7 +841,7 @@ const MyTasks = () => {
                     )}
                     {canComplete && (
                       <Button
-                        onClick={() => setConfirmComplete(task)}
+                        onClick={() => { setPaidEach(""); setConfirmComplete(task); }}
                         className="mt-4 w-full min-h-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-medium gap-1"
                       >
                         <Check size={16} /> סמן כהושלמה
@@ -955,6 +959,7 @@ const MyTasks = () => {
                     : "ביטול משנה את הסטטוס ומתריע למועמדים שהתקבלו. מחיקה מעבירה לארכיון ומסירה מהאתר."}
               </AlertDialogDescription>
             </AlertDialogHeader>
+            <TaskFeeNotice taskId={confirmTask?.id} />
             <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
               <AlertDialogCancel className="rounded-full">חזרה</AlertDialogCancel>
               {/* Completed and cancelled are both terminal — complete_task credited
@@ -982,13 +987,14 @@ const MyTasks = () => {
             <AlertDialogHeader>
               <AlertDialogTitle>לסמן את &ldquo;{confirmComplete?.name}&rdquo; כהושלמה?</AlertDialogTitle>
               <AlertDialogDescription>
-                המטלה תיסגר ותרד מרשימת המטלות הזמינות, והתשלום יירשם בפרופיל של מי שביצע אותה.
+                המטלה תיסגר ותרד מרשימת המטלות הזמינות.
                 אחרי הסימון אי אפשר לבטל את המטלה.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
+            <CompletionPayment value={paidEach} onChange={setPaidEach} />
+          <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
               <AlertDialogCancel className="rounded-full">חזרה</AlertDialogCancel>
-              <AlertDialogAction
+              <AlertDialogAction disabled={!validPayment(paidEach)}
                 onClick={() => { if (confirmComplete) completeTask(confirmComplete); setConfirmComplete(null); }}
                 className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
               >
@@ -1027,7 +1033,8 @@ const MyTasks = () => {
 
         <PaymentSummaryDialog open={!!paymentSummary} title={paymentSummary?.bit ? "סיכום תשלום ב-Bit" : "סיכום תשלום למטלה"}
           amount={Number(paymentSummary?.task.payment_due ?? 0)}
-          description={`עמלת פרסום וביטוח, אם נבחר, עבור המטלה ״${paymentSummary?.task.name ?? ""}״. זו אינה התמורה לעובד.`}
+          description={`עמלת פרסום וביטוח, אם נבחר, עבור המטלה ״${paymentSummary?.task.name ?? ""}״. זו אינה התמורה לעובד.${paymentSummary?.task.publish_state === "pending_review"
+            ? " התשלום מתבצע לפני האישור. אם המטלה תידחה לאחר התשלום, נפתח בקשה להחזר מלא." : ""}`}
           savesCard={!paymentSummary?.oneTime} busy={!!payingTask}
           onOpenChange={(open) => !open && setPaymentSummary(null)}
           onConfirm={() => { if (paymentSummary) void payWithOtherCard(paymentSummary.task, paymentSummary.oneTime, paymentSummary.bit); }} />

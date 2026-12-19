@@ -168,6 +168,10 @@ const Landing = () => {
           <Link to="/privacy" className="text-background/70 text-sm font-medium hover:text-background underline transition-colors rounded px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background focus-visible:ring-offset-2 focus-visible:ring-offset-foreground">
             מדיניות פרטיות
           </Link>
+          <span aria-hidden="true" className="text-background/60 py-1">|</span>
+          <Link to="/cancel-transaction" className="text-background/70 text-sm font-medium hover:text-background underline transition-colors rounded px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background focus-visible:ring-offset-2 focus-visible:ring-offset-foreground">
+            ביטול עסקה
+          </Link>
         </div>
         <p className="text-background/60 text-sm font-medium">
           © 2026 Busy Bee (BZB). כל הזכויות שמורות. 🐝

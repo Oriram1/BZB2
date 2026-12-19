@@ -1,3 +1,5 @@
+import { MerchantDetails, PurchaseDocuments } from "@/components/billing/PurchaseDocuments";
+import ChargeDisputeDialog from "@/components/billing/ChargeDisputeDialog";
 import { useEffect, useState } from "react";
 import { paymentErrorText } from "@/lib/paymentErrors";
 import { formatDate, formatPrice } from "@/lib/format";
@@ -30,6 +32,9 @@ import {
   cancelSubscription,
   changePlan,
   previewRefundCancellation,
+  previewProrataCancellation,
+  confirmProrataCancellation,
+  type ProrataQuote,
   isPaidPlan,
   usePlans,
   resumeSubscription,
@@ -57,31 +62,66 @@ const Subscription = () => {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [replaceCardOpen, setReplaceCardOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
+  const [reviewOrder, setReviewOrder] = useState<HistoryRow | null>(null);
+  const [disputeRow, setDisputeRow] = useState<HistoryRow | null>(null);
+  const [receipt, setReceipt] = useState<{ id: string; requested_at: string } | null>(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  async function requestReview() {
+    if (!reviewOrder || reviewBusy) return;
+    setReviewBusy(true);
+    const { data, error } = await supabase.rpc("request_refund_review", { _order_id: reviewOrder.id.slice(6) });
+    setReviewBusy(false);
+    if (error || !data) toast.error("לא התקבל אישור לפנייה. נסו שוב או פנו לתמיכה.");
+    else setReceipt(data);
+  }
   const [refundOpen, setRefundOpen] = useState(false);
   const [cancelOptionsOpen, setCancelOptionsOpen] = useState(false);
-  const [cancelChoice, setCancelChoice] = useState<"period_end" | "refund">("period_end");
+  const [cancelChoice, setCancelChoice] = useState<"period_end" | "refund" | "now">("period_end");
+  const [prorata, setProrata] = useState<ProrataQuote | null>(null);
+  const [prorataOpen, setProrataOpen] = useState(false);
   const [canRefund, setCanRefund] = useState(false);
   const [refundChecking, setRefundChecking] = useState(false);
   const [refundCheckError, setRefundCheckError] = useState<string | null>(null);
   const [switchTo, setSwitchTo] = useState<PlanId | null>(null);
 
   const openCancellation = async () => {
-    if (subscription?.is_trial || subscription?.status === "past_due") {
+    if (subscription?.status === "past_due") {
       setConfirmCancel(true);
       return;
     }
     setCancelChoice("period_end");
     setCanRefund(false);
+    setProrata(null);
     setRefundCheckError(null);
     setRefundChecking(true);
     setCancelOptionsOpen(true);
-    const result = await previewRefundCancellation();
+    const [result, quote] = await Promise.all([
+      subscription?.is_trial ? Promise.resolve({ ok: false as const, code: "no_active_subscription" }) : previewRefundCancellation(),
+      previewProrataCancellation(),
+    ]);
     setRefundChecking(false);
-    if (!result.ok && !["refund_already_used", "window_passed", "nothing_to_refund", "no_active_subscription"].includes(result.code)) {
-      setRefundCheckError(paymentErrorText(result.code));
+    // A full refund inside the cancellation window beats a pro-rata one.
+    if (result.ok) setCanRefund(true);
+    else if (quote.ok) setProrata(quote.data);
+    else if (!["window_passed", "nothing_to_refund", "no_active_subscription"].includes(result.code)) {
+      setRefundCheckError(paymentErrorText(quote.code === "refund_requires_review" ? quote.code : result.code));
+    }
+  };
+
+  const endNow = async () => {
+    if (!prorata || busy) return;
+    setBusy(true);
+    const result = await confirmProrataCancellation(prorata.refund_amount);
+    setBusy(false);
+    setProrataOpen(false);
+    if (!result.ok) {
+      toast.error(paymentErrorText(result.code));
       return;
     }
-    setCanRefund(result.ok);
+    if (result.data.refund_status === "succeeded") toast.success(`המנוי הסתיים. הוחזרו ${formatPrice(result.data.refund_amount)} ₪`);
+    else if (result.data.refund_status === "review") toast.info("המנוי הסתיים. ההחזר לא הושלם אוטומטית והועבר לצוות לטיפול.");
+    else toast.success("המנוי הסתיים");
+    await reload();
   };
 
   useEffect(() => {
@@ -368,6 +408,7 @@ const Subscription = () => {
           </CardContent>
         </Card>
 
+        {user && <PurchaseDocuments userId={user.id} />}
         {orders.length > 0 && (
           <Card className="border-border">
             <CardHeader className="pb-3">
@@ -379,7 +420,7 @@ const Subscription = () => {
             <CardContent>
               <ul className="divide-y divide-border text-sm">
                 {orders.map((order) => (
-                  <li key={order.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                     <span>
                       {formatDate(order.date)} · {order.label} · {Number(order.amount).toLocaleString("he-IL", { minimumFractionDigits: Number.isInteger(order.amount) ? 0 : 2 })} ₪
                     </span>
@@ -391,6 +432,14 @@ const Subscription = () => {
                         </a>
                       )}
                     </span>
+                    {order.status === "paid" && order.id.startsWith("order-") && (
+                      <Button variant="outline" size="sm" onClick={() => { setReviewOrder(order); setReceipt(null); }}>
+                        בקשת בדיקת החזר
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="sm" onClick={() => setDisputeRow(order)}>
+                      יש בעיה בחיוב הזה
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -398,6 +447,24 @@ const Subscription = () => {
           </Card>
         )}
       </div>
+
+      <ChargeDisputeDialog row={disputeRow} onClose={() => setDisputeRow(null)} />
+
+      <AlertDialog open={!!reviewOrder} onOpenChange={open => { if (!open && !reviewBusy) setReviewOrder(null); }}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{receipt ? "הפנייה נקלטה" : "בקשת בדיקת החזר"}</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              {receipt ? <>מספר הפנייה {receipt.id} · {formatDate(receipt.requested_at)}</> :
+                <>הצוות יבדוק את הזכאות להחזר עבור {reviewOrder?.label} מיום {reviewOrder && formatDate(reviewOrder.date)} בסך {reviewOrder?.amount} ₪. מועד הפנייה יישמר. הבקשה אינה מפסיקה את חידוש המנוי ואינה מבצעת זיכוי אוטומטי.</>}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={reviewBusy}>{receipt ? "סגירה" : "חזרה"}</AlertDialogCancel>
+            {!receipt && <Button disabled={reviewBusy} onClick={requestReview}>שליחת בקשה לצוות</Button>}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={cancelOptionsOpen} onOpenChange={setCancelOptionsOpen}>
         <AlertDialogContent dir="rtl">
@@ -410,12 +477,21 @@ const Subscription = () => {
               <input type="radio" name="cancel-choice" checked={cancelChoice === "period_end"} onChange={() => setCancelChoice("period_end")} className="mt-1" />
               <span><strong className="block">בסוף התקופה</strong>המנוי יישאר פעיל עד {formatDate(subscription?.current_period_end)} ולא יתחדש. אין החזר.</span>
             </label>
+            {prorata && (
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-3 text-sm">
+                <input type="radio" name="cancel-choice" checked={cancelChoice === "now"} onChange={() => setCancelChoice("now")} className="mt-1" />
+                <span><strong className="block">עכשיו, עם החזר יחסי</strong>{prorata.trial
+                  ? "חודש החינם יסתיים היום. לא יתבצע חיוב."
+                  : `המנוי יסתיים היום. יוחזר ${formatPrice(prorata.refund_amount)} ₪ על ${prorata.unused_days} ימים שלא נוצלו.`}</span>
+              </label>
+            )}
             {canRefund && (
               <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-3 text-sm">
                 <input type="radio" name="cancel-choice" checked={cancelChoice === "refund"} onChange={() => setCancelChoice("refund")} className="mt-1" />
                 <span><strong className="block">עכשיו, עם החזר</strong>המנוי יסתיים מיד. במסך הבא יוצגו סכום ההחזר והמטלות לבחירה.</span>
               </label>
             )}
+            <p className="text-sm text-muted-foreground">לבדיקה פרטנית של עסקה אפשר לבחור ״בקשת בדיקת החזר״ בהיסטוריית התשלומים. אפשר גם לשלוח <Link to={ROUTES.cancelTransaction} className="text-primary hover:underline">הודעת ביטול</Link>.</p>
             {refundChecking && <p className="text-sm text-muted-foreground">בודקים זכאות להחזר…</p>}
             {refundCheckError && <p role="alert" className="text-sm text-destructive">{refundCheckError} ביטול בסוף התקופה עדיין זמין.</p>}
           </div>
@@ -424,8 +500,35 @@ const Subscription = () => {
             <Button disabled={refundChecking} onClick={() => {
               setCancelOptionsOpen(false);
               if (cancelChoice === "refund") setRefundOpen(true);
+              else if (cancelChoice === "now") setProrataOpen(true);
               else setConfirmCancel(true);
             }}>המשך</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={prorataOpen} onOpenChange={(open) => { if (!busy) setProrataOpen(open); }}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>לסיים את המנוי היום?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm">
+                <p>המנוי יסתיים היום, {prorata && formatDate(prorata.ends_at)}, במקום ב-{prorata && formatDate(prorata.period_end)}. אי אפשר לחזור בזה.</p>
+                {prorata && !prorata.trial && (
+                  <ul className="list-disc ps-5 space-y-1">
+                    <li>שולם על התקופה: {formatPrice(prorata.paid_amount ?? 0)} ₪ ({prorata.period_days} ימים)</li>
+                    <li>ימים שלא נוצלו: {prorata.unused_days} (היום נחשב כיום שנוצל)</li>
+                    <li><strong>החזר: {formatPrice(prorata.refund_amount)} ₪</strong> לכרטיס שחויב, בדרך כלל בתוך כמה ימי עסקים</li>
+                  </ul>
+                )}
+                {prorata?.trial && <p>זה חודש חינם, אז אין חיוב ואין החזר.</p>}
+                <p>המטלות שכבר פורסמו נשארות. החשבון עובר למסלול החינמי, ופרסום מטלה נוספת יהיה כרוך בעמלת פרסום.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-2">
+            <AlertDialogCancel disabled={busy}>חזרה</AlertDialogCancel>
+            <Button onClick={endNow} disabled={busy}>{busy ? "מסיימים…" : "כן, לסיים היום"}</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -437,7 +540,7 @@ const Subscription = () => {
             <AlertDialogDescription>
               {subscription?.status === "past_due"
                 ? "המנוי יסתיים מיד ולא ננסה לחייב שוב."
-                : `לא תחויבו שוב. המנוי יישאר פעיל עד ${formatDate(subscription?.current_period_end)}, ואפשר לחזור בו עד אז.`}
+                : `לא תחויבו שוב. המנוי יישאר פעיל עד ${formatDate(subscription?.current_period_end)}, ואפשר לחזור בו עד אז. בבחירה זו אין החזר על יתרת התקופה.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-2">
@@ -469,6 +572,7 @@ const Subscription = () => {
                   : `המעבר ייכנס לתוקף בסוף התקופה הנוכחית (${formatDate(subscription?.current_period_end)}). לא יהיה חיוב או החזר עכשיו.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <MerchantDetails service="plan" />
           <AlertDialogFooter className="gap-2 sm:gap-2">
             <AlertDialogCancel disabled={busy}>חזרה</AlertDialogCancel>
             <AlertDialogAction onClick={switchPlan} disabled={busy}>

@@ -104,3 +104,49 @@ export const CHANNEL_DEFAULTS: Record<NotificationEvent, { email: boolean; push:
   task_returned_to_draft: { email: true, push: false },
   tasks_hidden: { email: true, push: true },
 };
+
+/**
+ * Whether each notification is a service message (about the person's own
+ * account, tasks, chats or payments) or marketing. Every event must be listed,
+ * so a new one cannot ship unclassified. Marketing is sent only when
+ * public.marketing_allowed says so: consent given and 18 or older. None of the
+ * current events is marketing.
+ */
+export const EVENT_KIND: Record<NotificationEvent, "service" | "marketing"> = {
+  application_received: "service",
+  application_decided: "service",
+  message_received: "service",
+  review_approved: "service",
+  review_reminder: "service",
+  review_rejected: "service",
+  review_response_approved: "service",
+  review_report_resolved: "service",
+  review_appeal_resolved: "service",
+  task_completed: "service",
+  parent_child_accepted: "service",
+  parent_digest: "service",
+  family_link_code: "service",
+  quiet_hours_digest: "service",
+  task_cancelled: "service",
+  task_edited: "service",
+  task_deleted: "service",
+  parent_contact_added: "service",
+  child_signed_in: "service",
+  parent_contact_requested: "service",
+  parent_child_completed: "service",
+  parent_child_cancelled: "service",
+  billing_renewal_reminder: "service",
+  billing_payment_succeeded: "service",
+  billing_payment_failed: "service",
+  billing_subscription_canceled: "service",
+  billing_subscription_ended: "service",
+  billing_refunded: "service",
+  billing_plan_changed: "service",
+  task_approved: "service",
+  task_rejected: "service",
+  task_refunded: "service",
+  task_payment_failed: "service",
+  task_payment_reminder: "service",
+  task_returned_to_draft: "service",
+  tasks_hidden: "service",
+};

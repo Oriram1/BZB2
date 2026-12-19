@@ -9,7 +9,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.100.
 import { json, type CronContext } from "../_shared/auth.ts";
 import { sendEmail } from "../_shared/email.ts";
 import { emailContent, pushPayload } from "../_shared/notificationCopy.ts";
-import { CHANNEL_DEFAULTS, type NotificationRow } from "../_shared/notificationEvents.ts";
+import { CHANNEL_DEFAULTS, EVENT_KIND, type NotificationRow } from "../_shared/notificationEvents.ts";
 import { formFor, type Form } from "../_shared/gender.ts";
 import { childName, mailParentContact } from "../_shared/people.ts";
 import { pushConfigured, sendPush } from "../_shared/push.ts";
@@ -159,6 +159,12 @@ export async function dispatchNotification({ admin, body }: CronContext) {
     data: (notification.data ?? {}) as Record<string, unknown>,
     link: notification.link,
   };
+
+  // Marketing never reaches a minor or anyone who did not opt in.
+  if (EVENT_KIND[row.event_type] === "marketing") {
+    const { data: allowed } = await admin.rpc("marketing_allowed", { _user: userId });
+    if (allowed !== true) return json({ ok: true, skipped: "marketing_not_allowed" });
+  }
 
   const defaults = CHANNEL_DEFAULTS[row.event_type];
   const { data: preference } = await admin

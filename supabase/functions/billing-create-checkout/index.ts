@@ -5,6 +5,7 @@
  * The amount comes from billing_plans, never from the request, and the card is
  * only ever typed into Cardcom's page, so no card data touches this server.
  */
+import { RENEWAL_CONSENT_VERSION } from "../_shared/renewalConsent.ts";
 import { authenticatedClients, json, readJsonObject, servePost } from "../_shared/auth.ts";
 import { siteUrl } from "../_shared/email.ts";
 import { createLowProfile } from "../_shared/cardcom.ts";
@@ -22,6 +23,8 @@ servePost(async (req) => {
   // Renewal is automatic, so the customer must have seen and accepted that
   // before any card is charged. The UI sends this only from its consent box.
   if (body.accept_renewal !== true) return json({ error: "consent_required" }, 400);
+  // The page must have shown the current wording; an older open page reloads.
+  if (body.consent_version !== RENEWAL_CONSENT_VERSION) return json({ error: "consent_outdated" }, 409);
 
   const { data: existing } = await admin
     .from("subscriptions")
@@ -61,6 +64,10 @@ servePost(async (req) => {
     .select("id")
     .single();
   if (orderError || !order) throw orderError ?? new Error("order_insert_failed");
+  const { error: consentError } = await admin.rpc("record_renewal_consent", {
+    _user_id: user.id, _plan_id: plan.id, _version: RENEWAL_CONSENT_VERSION, _source: "checkout", _ref_id: order.id,
+  });
+  if (consentError) throw consentError;
 
   const { data: profile } = await admin
     .from("profiles")

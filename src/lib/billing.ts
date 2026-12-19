@@ -61,6 +61,13 @@ export const isPaidPlan = (value: string | null | undefined): value is PlanId =>
 
 
 /**
+ * The version of the automatic-renewal wording in CheckoutConsentDialog. Keep
+ * it equal to supabase/functions/_shared/renewalConsent.ts and change both
+ * whenever that wording changes; the server records it with each purchase.
+ */
+export const RENEWAL_CONSENT_VERSION = "2026-12-18";
+
+/**
  * Opens a hosted payment page. `planId` is ignored by the server for a
  * subscription that is past due — it pays the plan they already have.
  */
@@ -68,6 +75,7 @@ export const startCheckout = (planId: PlanId | null) =>
   invokeFunction<{ url: string; order_id: string }>("billing-create-checkout", {
     plan_id: planId,
     accept_renewal: true,
+    consent_version: RENEWAL_CONSENT_VERSION,
   });
 
 /** What `billing-confirm` reports. The flags apply to a charge (a task payment or saved card), never to a subscription order. */
@@ -94,7 +102,11 @@ export const updateSubscriptionCard = () =>
 
 /** The free month: saves a card on Cardcom's page, charges nothing now. */
 export const startTrial = (planId: PlanId) =>
-  invokeFunction<{ url: string; charge_id: string }>("billing-start-trial", { plan_id: planId, accept_renewal: true });
+  invokeFunction<{ url: string; charge_id: string }>("billing-start-trial", {
+    plan_id: planId,
+    accept_renewal: true,
+    consent_version: RENEWAL_CONSENT_VERSION,
+  });
 
 export const changePlan = (planId: PlanId) =>
   invokeFunction<{ status: "upgraded" | "scheduled" | "changed" | "schedule_cleared"; charged?: number; credit?: number; effective?: string }>(
@@ -104,6 +116,7 @@ export const changePlan = (planId: PlanId) =>
 
 export type CancelPreview = {
   eligible: true;
+  order_id: string;
   refund_amount: number;
   task_fee: number;
   tasks: { id: string; name: string; locked: boolean; is_first: boolean }[];
@@ -113,10 +126,25 @@ export type CancelPreview = {
 export const previewRefundCancellation = () =>
   invokeFunction<CancelPreview>("billing-cancel-refund", { action: "preview" });
 
-export const confirmRefundCancellation = (deleteTaskIds: string[]) =>
-  invokeFunction<{ status: "refunded"; refunded: number; difference_charged: number; tasks_kept: number; tasks_removed: number }>(
+export type CancelReason = "regret" | "service_problem" | "other";
+
+/** The refund never depends on keeping tasks; `keepPaid` is a separate, optional purchase charged after it. */
+export const confirmRefundCancellation = (
+  deleteTaskIds: string[],
+  preview: CancelPreview,
+  difference: number,
+  options: { keepPaid: boolean; reason: CancelReason | null; reasonNote: string },
+) =>
+  invokeFunction<{
+    status: "refunded"; refunded: number; difference_charged: number;
+    keep_charge: "none" | "paid" | "failed" | "unknown"; tasks_kept: number; tasks_removed: number;
+  }>(
     "billing-cancel-refund",
-    { action: "confirm", delete_task_ids: deleteTaskIds },
+    {
+      action: "confirm", delete_task_ids: deleteTaskIds, order_id: preview.order_id,
+      expected_refund: preview.refund_amount, expected_difference: difference,
+      keep_paid: options.keepPaid, reason: options.reason, reason_note: options.reasonNote,
+    },
   );
 
 export const cancelSubscription = () =>
@@ -184,3 +212,33 @@ export function paymentFailureMessage(reason?: string) {
     default: return "לא התקבל אישור להשלמת הפעולה. אפשר לנסות שוב או לפנות לתמיכה אם הבעיה חוזרת.";
   }
 }
+
+/** "End now" with a pro-rata refund of the unused whole days (billing-cancel/prorata.ts). */
+export type ProrataQuote = {
+  eligible: true;
+  trial: boolean;
+  paid_amount?: number;
+  period_days?: number;
+  unused_days?: number;
+  refund_amount: number;
+  ends_at: string;
+  period_end: string;
+};
+
+export const previewProrataCancellation = () =>
+  invokeFunction<ProrataQuote>("billing-cancel", { mode: "now", action: "preview" });
+
+export const confirmProrataCancellation = (expectedRefund: number) =>
+  invokeFunction<{ status: "canceled"; ends_at: string; refund_amount: number; refund_status: "none" | "succeeded" | "review" }>(
+    "billing-cancel",
+    { mode: "now", action: "confirm", expected_refund: expectedRefund },
+  );
+
+/** Opens a dispute on a charge in the payment history (an overcharge claim). */
+export const openChargeDispute = (row: HistoryRow, details: string) => {
+  const [kind, ...rest] = row.id.split("-");
+  return invokeFunction<{ reference: string; inquiry_due: string; answer_due: string; email_sent: boolean }>(
+    "charge-dispute",
+    { action: "open", kind, id: rest.join("-"), details },
+  );
+};

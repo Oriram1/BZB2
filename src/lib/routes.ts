@@ -10,6 +10,7 @@ export const ROUTES = {
   resetPassword: "/reset-password",
   authCallback: "/auth/callback",
   appGoogleAuth: "/app-google-auth",
+  participationConsent: "/guardian-consent?action=participate",
   guardianConsent: "/guardian-consent",
   guardianInvitation: "/guardian-invitation",
   register: "/register/:role",
@@ -30,6 +31,7 @@ export const ROUTES = {
   privacy: "/privacy",
   terms: "/terms",
   help: "/help",
+  cancelTransaction: "/cancel-transaction",
   admin: "/admin",
 } as const;
 

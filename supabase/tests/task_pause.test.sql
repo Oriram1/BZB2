@@ -16,6 +16,10 @@ INSERT INTO public.user_roles(user_id,role) VALUES
   (current_setting('test.pause_owner')::uuid,'tasker'),
   (current_setting('test.pause_worker')::uuid,'bee'),
   (current_setting('test.pause_other')::uuid,'bee');
+-- These minor fixtures already have permission to participate.
+INSERT INTO private.guardian_requests(user_id,guardian_email,expires_at,terms,terms_version,status,add_publisher)
+SELECT current_setting('test.' || fixture)::uuid,'parent@example.invalid',now(),'Test account consent',1,'approved',false
+FROM unnest(ARRAY['pause_worker', 'pause_other']) AS fixture;
 INSERT INTO public.tasks(id,creator_id,category,name,short_desc,payment)
 VALUES(current_setting('test.pause_task')::uuid,current_setting('test.pause_owner')::uuid,'housework','pause fixture','test',50);
 UPDATE public.tasks SET screening='clean' WHERE id=current_setting('test.pause_task')::uuid;

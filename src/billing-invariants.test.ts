@@ -54,6 +54,16 @@ describe("billing invariants", () => {
     expect(checkout).toContain('body.accept_renewal !== true');
   });
 
+  it("records the same renewal wording version the checkout shows", () => {
+    const version = (path: string) => read(path).match(/RENEWAL_CONSENT_VERSION = "([^"]+)"/)?.[1];
+    expect(version("src/lib/billing.ts")).toBeTruthy();
+    expect(version("src/lib/billing.ts")).toBe(version("supabase/functions/_shared/renewalConsent.ts"));
+    for (const path of ["supabase/functions/billing-create-checkout/index.ts", "supabase/functions/billing-start-trial/index.ts"]) {
+      expect(read(path)).toContain("body.consent_version !== RENEWAL_CONSENT_VERSION");
+      expect(read(path)).toContain('rpc("record_renewal_consent"');
+    }
+  });
+
   it("refuses to start or renew a charge unless billing is switched on", () => {
     expect(read("supabase/functions/billing-create-checkout/index.ts")).toContain("billingGate(");
     expect(read("supabase/functions/_shared/billingGuards.ts")).toContain("billing_disabled");

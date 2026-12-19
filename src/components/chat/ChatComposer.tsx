@@ -255,6 +255,7 @@ export function ChatComposer({ onSend, disabled = false }: ChatComposerProps) {
 
   return (
     <div className="shrink-0 border-t border-border bg-card px-2 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <p className="mb-1 px-2 text-xs text-muted-foreground">הצוות בודק תמונות והקלטות לפני המסירה.</p>
       {image && (
         <div className="mb-2 flex items-center gap-2 rounded-2xl bg-muted/60 p-2">
           <img

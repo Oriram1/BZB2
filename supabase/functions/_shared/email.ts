@@ -260,6 +260,7 @@ export async function sendEmail(options: {
   content: EmailContent;
   /** Grouping label for Resend analytics, e.g. "application_received". */
   tag?: string;
+  idempotencyKey?: string;
 }) {
   const apiKey = Deno.env.get("RESEND_API_KEY");
   if (!apiKey) throw new Error("server_not_configured");
@@ -271,7 +272,8 @@ export async function sendEmail(options: {
   const response = await fetch("https://api.resend.com/emails", {
     signal: AbortSignal.timeout(10_000),
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json",
+      ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}) },
     body: JSON.stringify({
       from,
       to: [options.to],
@@ -281,7 +283,7 @@ export async function sendEmail(options: {
       ...(replyTo ? { reply_to: replyTo } : {}),
       ...(options.tag ? { tags: [{ name: "kind", value: safeTag(options.tag) }] } : {}),
       // Stops Gmail collapsing repeated notifications into one thread.
-      headers: { "X-Entity-Ref-ID": crypto.randomUUID() },
+      headers: { "X-Entity-Ref-ID": options.idempotencyKey ?? crypto.randomUUID() },
     }),
   });
 

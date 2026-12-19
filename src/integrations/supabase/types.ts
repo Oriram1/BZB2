@@ -197,6 +197,7 @@ export type Database = {
         Row: {
           active: boolean
           amount: number
+          early_reminder_days: number | null
           id: string
           name: string
           period_months: number
@@ -208,6 +209,7 @@ export type Database = {
         Insert: {
           active?: boolean
           amount: number
+          early_reminder_days?: number | null
           id: string
           name: string
           period_months: number
@@ -219,6 +221,7 @@ export type Database = {
         Update: {
           active?: boolean
           amount?: number
+          early_reminder_days?: number | null
           id?: string
           name?: string
           period_months?: number
@@ -362,6 +365,7 @@ export type Database = {
       }
       messages: {
         Row: {
+          notify_after_screening: boolean
           screening: string
           screening_reason: string | null
           attachment_duration: number | null
@@ -376,6 +380,7 @@ export type Database = {
           sender_id: string
         }
         Insert: {
+          notify_after_screening?: boolean
           screening?: string
           screening_reason?: string | null
           attachment_duration?: number | null
@@ -390,6 +395,7 @@ export type Database = {
           sender_id: string
         }
         Update: {
+          notify_after_screening?: boolean
           screening?: string
           screening_reason?: string | null
           attachment_duration?: number | null
@@ -1347,7 +1353,7 @@ export type Database = {
       admin_guardian_policy: { Args: Record<PropertyKey, never>; Returns: { required_under: number; terms: string | null; version: number } }
       save_guardian_policy: { Args: { threshold: number; consent_terms: string }; Returns: undefined }
       declare_adult: { Args: Record<PropertyKey, never>; Returns: undefined }
-      my_guardian_status: { Args: Record<PropertyKey, never>; Returns: { has_birth_date: boolean; tasker_age_known: boolean; eligible: boolean; required: boolean; active: boolean; configured: boolean; status: string | null; reason: string | null; expires_at: string | null } }
+      my_guardian_status: { Args: Record<PropertyKey, never>; Returns: { can_participate: boolean; bee_eligible: boolean; has_birth_date: boolean; tasker_age_known: boolean; eligible: boolean; required: boolean; active: boolean; configured: boolean; status: string | null; reason: string | null; expires_at: string | null } }
       read_guardian_invitation: { Args: { token: string }; Returns: { terms: string; applicant: string } | null }
       submit_guardian_invitation: { Args: { token: string; guardian: string; relation: string; accepted: boolean }; Returns: string }
       admin_guardian_requests: { Args: Record<PropertyKey, never>; Returns: { id: string; applicant: string; guardian_name: string; guardian_email: string; relationship: string; terms: string; terms_version: number; submitted_at: string; recommendation: { verdict: string; reason: string } | null }[] }
@@ -1369,6 +1375,25 @@ export type Database = {
       admin_set_task_fee: { Args: { _amount: number; _key: string }; Returns: Json }
       admin_set_charges_enabled: { Args: { _enabled: boolean }; Returns: Json }
       admin_set_insurance_enabled: { Args: { _enabled: boolean }; Returns: Json }
+      mark_dispute_overcharge: { Args: { _id: string; _manual: boolean }; Returns: undefined }
+      due_dispute_count: { Args: Record<PropertyKey, never>; Returns: number }
+      admin_charge_disputes: {
+        Args: { _include_resolved?: boolean }
+        Returns: {
+          id: string; reference: string; created_at: string; user_email: string | null; kind: string; item_id: string
+          amount: number; details: string; inquiry_due: string; answer_due: string
+          found_at: string | null; refund_due: string | null; urgent: boolean | null
+          reserved: boolean; mine: boolean | null; credit: number | null; proof: string | null
+          resolved_at: string | null; outcome: string | null; refund_amount: number | null
+          answer: string | null; answer_sent_at: string | null
+        }[]
+      }
+      my_marketing_eligible: { Args: never; Returns: boolean }
+      marketing_allowed: { Args: { _user: string }; Returns: boolean }
+      admin_set_plan_reminders: {
+        Args: { _early_days: number | null; _final_days: number; _plan_id: string }
+        Returns: undefined
+      }
       admin_set_plan_price: {
         Args: {
           _actor: string
@@ -1537,7 +1562,24 @@ export type Database = {
         Args: { _charge_id: string; _token: string; _card_last4: string; _card_expiry: string }
         Returns: undefined
       }
-      complete_task: { Args: { _task_id: string }; Returns: undefined }
+      request_refund_review: { Args: { _order_id: string }; Returns: { id: string; requested_at: string } }
+      admin_finish_notice: { Args: { _id: string; _resolution: string; _action: string; _keep_through: string | null }; Returns: undefined }
+      admin_notice_retention: { Args: { _id: string; _action: string; _keep_through: string | null }; Returns: undefined }
+      admin_cancellation_notices: { Args: { _include_handled?: boolean; _offset?: number }; Returns: {
+        id_removed_at: string | null; id_delete_after: string | null; id_legal_hold: boolean; review_due: boolean
+        id: string; reference: string; created_at: string; user_id: string | null; full_name: string
+        id_number_tail: string; email: string; phone: string | null; details: string | null
+        extended_review: boolean; confirmation_sent_at: string | null; subscription_status: string | null; plan_id: string | null
+        handled_at: string | null; resolution: string | null
+      }[] }
+      admin_close_cancellation_notice: { Args: { _id: string; _resolution: string }; Returns: undefined }
+      admin_close_refund_review: { Args: { _id: string; _resolution: string }; Returns: undefined }
+      admin_refund_reviews: { Args: never; Returns: {
+        id: string; requested_at: string; order_id: string; user_id: string | null; amount: number
+        kind: string; paid_at: string | null; received_at: string | null; status: string
+        reason: string | null; keep_charge: string | null; refund_alert: boolean; refunded_amount: number | null
+      }[] }
+      complete_task: { Args: { _task_id: string; _paid_each?: number }; Returns: undefined }
       enqueue_notification: {
         Args: {
           _data: Json
@@ -1577,6 +1619,9 @@ export type Database = {
         Args: { p_conversation_id: string }
         Returns: number
       }
+      purchase_terms: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_purchase_documents: { Args: Record<PropertyKey, never>; Returns: Json[] }
+      confirm_purchase_document: { Args: { _id: string }; Returns: undefined }
       my_publish_quote: { Args: { _insurance?: boolean }; Returns: Json }
       normalize_email: { Args: { p_email: string }; Returns: string }
       purge_expired_archives: { Args: never; Returns: number }
@@ -1625,6 +1670,10 @@ export type Database = {
       task_is_live: { Args: { _task_id: string }; Returns: boolean }
       task_publish_quote: {
         Args: { _insurance: boolean; _user_id: string }
+        Returns: Json
+      }
+      task_fee_outcome: {
+        Args: { _task_id: string }
         Returns: Json
       }
       task_review_decide: {

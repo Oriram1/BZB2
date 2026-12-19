@@ -4,7 +4,7 @@ import { Menu } from "lucide-react";
 import {
   X, User as UserCircle, Heart, CaretLeft, CheckCircle, Question, SignOut as LogOut, Bell, ArrowRight, Checks as CheckCheck,
   House, SignIn, ListMagnifyingGlass, MagicWand, FileText, ChatCircle,
-  Gear, CreditCard, ShieldCheck, Scroll, LockSimple, type Icon as PhosphorIcon,
+  Gear, CreditCard, ShieldCheck, Scroll, LockSimple, Receipt, type Icon as PhosphorIcon,
 } from "@phosphor-icons/react";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -55,6 +55,7 @@ const DRAWER_ICONS: Record<string, PhosphorIcon> = {
   [ROUTES.help]: Question,
   [ROUTES.terms]: Scroll,
   [ROUTES.privacy]: LockSimple,
+  [ROUTES.cancelTransaction]: Receipt,
 };
 
 /** Closing entries for everyone, guests included: help, then the legal pages people must be able to reach. */
@@ -62,6 +63,7 @@ const LEGAL_AND_HELP_ITEMS = [
   { label: "עזרה ותמיכה", to: ROUTES.help },
   { label: "תקנון ותנאי שימוש", to: ROUTES.terms },
   { label: "מדיניות פרטיות", to: ROUTES.privacy },
+  { label: "ביטול עסקה", to: ROUTES.cancelTransaction },
 ];
 
 const inertWhenClosed = (open: boolean) => (open ? {} : { inert: "" }) as { inert?: string };

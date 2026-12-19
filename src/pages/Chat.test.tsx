@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({
   completed: false,
   taskChanged: undefined as (() => void) | undefined,
   messageArrived: undefined as (() => void) | undefined,
+  messageChanged: undefined as ((payload: { new: { read: boolean } }) => void) | undefined,
+  messages: [] as { id: string; sender_id: string; content: string; screening: string; created_at: string }[],
   showNewChat: false,
   messageReads: [] as string[],
   reviewed: [] as { task_id: string; reviewee_id: string }[],
@@ -24,9 +26,10 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   rpc: vi.fn(async () => ({ error: null })),
   removeChannel: vi.fn(),
   channel: () => {
-    const channel = { on: (_event: string, filter: {table: string}, callback: () => void) => {
+    const channel = { on: (_event: string, filter: {table: string; event: string}, callback: () => void) => {
       if (filter.table === "tasks") state.taskChanged = callback;
-      if (filter.table === "messages" && !("filter" in filter)) state.messageArrived = callback;
+      if (filter.table === "messages" && filter.event === "INSERT" && !("filter" in filter)) state.messageArrived = callback;
+      if (filter.table === "messages" && filter.event === "UPDATE" && "filter" in filter) state.messageChanged = callback;
       return channel;
     }, subscribe: () => channel };
     return channel;
@@ -43,7 +46,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {
       if (table === "tasks") return { data: ["open-task", "closed-task"].map((taskId) => ({ id: taskId, name: taskId === "open-task" ? "משימה פעילה" : "משימה שהסתיימה", status: taskId === "closed-task" || state.completed ? "completed" : "open", archived_at: null, creator_id: state.creator })), error: null };
       if (table === "reviews") return { data: state.reviewed, error: null };
       if (table === "profiles") return { data: [{ user_id: "other", first_name: "שותף", last_name: "למשימה", phone: null }], error: null };
-      if (table === "messages") { state.messageReads.push(id); return { data: [], count: 0, error: null }; }
+      if (table === "messages") { state.messageReads.push(id); return { data: id === "open-chat" ? state.messages : [], count: 0, error: null }; }
       throw new Error(table);
     };
     const query = {
@@ -58,6 +61,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {
 } }));
 
 beforeEach(() => {
+  state.messages = []; state.messageChanged = undefined;
   state.completed = false; state.taskChanged = undefined; state.messageArrived = undefined; state.showNewChat = false; state.messageReads = [];
   state.reviewed = []; state.creator = "other"; state.reads = { tasks: 0, profiles: 0 };
   Element.prototype.scrollIntoView = vi.fn();
@@ -110,4 +114,27 @@ it("loads shared task and profile data in batches for multiple conversations", a
   render(<MemoryRouter initialEntries={["/chat"]}><Chat /></MemoryRouter>);
   await waitFor(() => expect(screen.getAllByText("משימה פעילה")).toHaveLength(2));
   expect(state.reads).toEqual({ tasks: 1, profiles: 1 });
+});
+
+it("shows the sender each pending state and removes the label on approval", async () => {
+  const message = { id: "msg", sender_id: "me", content: "שלום", created_at: new Date().toISOString() };
+  state.messages = [{ ...message, screening: "unchecked" }];
+  render(<MemoryRouter initialEntries={["/chat?conversation=open-chat"]}><Chat /></MemoryRouter>);
+  await screen.findByText("בבדיקה - ההודעה עדיין לא נמסרה");
+  state.messages = [{ ...message, screening: "flagged" }];
+  await act(async () => state.messageChanged?.({ new: { read: false } }));
+  await screen.findByText("ממתינה לבדיקת הצוות - ההודעה עדיין לא נמסרה");
+  state.messages = [{ ...message, screening: "clean" }];
+  await act(async () => state.messageChanged?.({ new: { read: false } }));
+  await waitFor(() => expect(screen.queryByText(/עדיין לא נמסרה/)).not.toBeInTheDocument());
+  expect(screen.getByText("שלום")).toBeInTheDocument();
+});
+
+it("delivers approved text to an open recipient chat on UPDATE without an INSERT event", async () => {
+  render(<MemoryRouter initialEntries={["/chat?conversation=open-chat"]}><Chat /></MemoryRouter>);
+  await screen.findByTestId("composer");
+  expect(screen.queryByText("הודעה מאושרת")).not.toBeInTheDocument();
+  state.messages = [{ id: "msg", sender_id: "other", content: "הודעה מאושרת", created_at: new Date().toISOString(), screening: "clean" }];
+  await act(async () => state.messageChanged?.({ new: { read: false } }));
+  await screen.findByText("הודעה מאושרת");
 });

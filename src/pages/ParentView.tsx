@@ -7,7 +7,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/format";
 import { CheckCircle, Clock, ClipboardList, Coins, AlertTriangle } from "lucide-react";
-import { formFor, say, SUBJECT, type Gender } from "@shared/gender.ts";
+import { type Gender } from "@shared/gender.ts";
 import { ParentNotificationPrefs, type ParentPrefs } from "@/components/parent/ParentNotificationPrefs";
 import { Button } from "@/components/ui/button";
 import {
@@ -157,11 +157,12 @@ const ParentView = () => {
             <CardContent className="py-4">
               <Coins className="mx-auto mb-1 h-5 w-5 text-amber-500" />
               <p className="text-2xl font-extrabold">{formatCurrency(stats.total_earned)}</p>
-              <p className="text-xs text-muted-foreground">{say(formFor(child.gender), SUBJECT.earned)}</p>
+              <p className="text-xs text-muted-foreground">תשלומים שדווחו</p>
             </CardContent>
           </Card>
         </div>
 
+        <p className="text-xs text-muted-foreground">הסכום כולל תשלומים שמציעי מטלות דיווחו ששילמו, גם עבור מטלות שנמחקו. התשלום מתבצע ישירות בין הצדדים ואינו מאומת על ידי BZB.</p>
         {contact && (
           <ParentNotificationPrefs
             token={token!}

@@ -63,7 +63,7 @@ describe("task fee refunds", () => {
     expect(refunded).toEqual([777]);
     expect(calls.map((c) => c.fn)).toEqual(["task_refund_claim", "task_refund_charge_done", "task_refund_finish"]);
     expect(calls[2].args).toMatchObject({ _ok: true });
-    expect(notified).toEqual([{ userId: "u1", data: { task_id: "t1", task_name: "ניקיון", amount: 3 } }]);
+    expect(notified).toEqual([{ userId: "u1", data: { task_id: "t1", task_name: "ניקיון", amount: 3, reason: null } }]);
   });
 
   it("never refunds the same request twice, even when two runs overlap", async () => {

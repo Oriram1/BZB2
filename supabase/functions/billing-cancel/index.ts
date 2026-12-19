@@ -1,17 +1,20 @@
 /**
  * Cancel (or un-cancel) a subscription, any time, from inside the app.
  *
- * Cancelling stops the renewal; the paid period stays usable until it ends and
- * nothing is refunded pro rata. A subscription already in its retry window has
- * no paid time left to honour, so it ends immediately.
+ * Two choices: stop the renewal (the paid period stays usable, no refund), or
+ * `mode: "now"`, which ends the service today with a pro-rata refund (prorata.ts).
+ * A subscription already in its retry window has no paid time left to honour,
+ * so it ends immediately.
  */
 import { authenticatedClients, json, readJsonObject, servePost } from "../_shared/auth.ts";
 import { notifyBilling, planName } from "../_shared/billing.ts";
+import { cancelNow } from "./prorata.ts";
 
 servePost(async (req) => {
   const { user, admin } = await authenticatedClients(req);
   const body = await readJsonObject(req);
   const resume = body.resume === true;
+  if (body.mode === "now") return cancelNow(admin, user.id, body);
 
   const { data: sub } = await admin
     .from("subscriptions")
@@ -49,6 +52,8 @@ servePost(async (req) => {
       ...(endsNow ? { status: "canceled", next_attempt_at: null } : {}),
     })
     .eq("id", sub.id);
+  const logged = await admin.rpc("record_period_end_choice", { _user_id: user.id });
+  if (logged.error) console.error("billing_cancel_choice_log_failed", { userId: user.id });
 
   await notifyBilling(admin, user.id, "billing_subscription_canceled", {
     plan_name: await planName(admin, sub.plan_id),

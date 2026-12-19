@@ -18,7 +18,7 @@ export type RefundResult = { ok: boolean; code?: number; description?: string };
 
 export type RefundDeps = {
   refund: (params: { transactionId: number }) => Promise<RefundResult>;
-  notify: (userId: string, data: { task_id: string; task_name: string | null; amount: number }) => Promise<void>;
+  notify: (userId: string, data: { task_id: string; task_name: string | null; amount: number; reason?: string | null }) => Promise<void>;
 };
 
 type Claimed = {
@@ -28,6 +28,8 @@ type Claimed = {
   task_id: string;
   task_name: string | null;
   amount: number | string;
+  /** deleted, cancelled or rejected. */
+  reason?: string | null;
   charges: { id: string; amount: number | string; deal_number: number | string }[];
 };
 
@@ -85,6 +87,7 @@ export async function processTaskRefunds(
         task_id: claimed.task_id,
         task_name: claimed.task_name,
         amount: Number(claimed.amount),
+        reason: claimed.reason ?? null,
       });
     }
     summary.refunded++;

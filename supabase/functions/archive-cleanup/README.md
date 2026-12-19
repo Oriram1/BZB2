@@ -1,0 +1,7 @@
+# Archive cleanup
+
+The daily 03:00 UTC database job runs independently of app traffic. Deploy this Edge function alongside migration 20261218170000. It uses the sibling URL derived from the existing task_screen_url in Vault, notify_dispatch_secret matching NOTIFY_DISPATCH_SECRET, and the existing email settings. Only the cron secret authenticates HTTP calls. No request supplies paths.
+
+Before enabling production, test in an isolated stack with sample files and sandbox email. Confirm the scheduled job, Edge response, actual Storage deletion, alert delivery and backup rotation. Monitor cron.job_run_details, pg_net failures, private.retention_runs and outstanding private.retention_files independently. If dispatch or mail is unavailable, a worker cannot email about its own outage. Review failures and any queue older than one day. Database run counts record queued files, worker runs with null task counts record confirmed removals. Failures retry on the next daily run.
+
+Authorized database operators can set private.retention_holds with the task UUID, a non-personal reason code and a finite review_until before the cutoff. Review before expiry. A hold covers the task and its applications, not previously deleted data. Billing records have a separate lifecycle. Resolve any active holds before restoring a backup and rerun retention before reopening access. Do not run the production purge for testing.

@@ -316,7 +316,9 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
         heading: "המנוי מתחדש בקרוב",
         paragraphs: [
           `מנוי ${plan} יתחדש אוטומטית${date ? ` ב־${date}` : ""}${amount ? ` ויחויב בסך ${amount}` : ""} בכרטיס השמור.`,
-          "אפשר לבטל בכל עת לפני החיוב, ישירות מההגדרות.",
+          data.early === true
+            ? "זו הודעה מוקדמת. לא צריך לעשות כלום כדי להמשיך. אם אינכם רוצים לחדש, אפשר לבטל בכל עת לפני מועד החידוש, ישירות מההגדרות, ולא תחויבו. נשלח תזכורת נוספת סמוך למועד."
+            : "אפשר לבטל בכל עת לפני החיוב, ישירות מההגדרות.",
         ],
         action: { label: "ניהול המנוי", url: `${base}/subscription` },
         manageUrl,
@@ -402,6 +404,7 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
     case "billing_subscription_ended": {
       const plan = str(data.plan_name, "המנוי");
       const failed = data.reason === "payment_failed";
+      const unnotified = data.reason === "renewal_notice_missing";
       return {
         subject: `מנוי ${plan} הסתיים`,
         preheader: "חזרתם למסלול החינמי",
@@ -409,7 +412,9 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
         paragraphs: [
           failed
             ? `לא הצלחנו לגבות את התשלום על מנוי ${plan}, ולכן המנוי הסתיים.`
-            : `מנוי ${plan} הסתיים כפי שביקשתם.`,
+            : unnotified
+              ? `מנוי ${plan} הגיע לסוף התקופה. לא שלחנו לכם תזכורת לפני החידוש בזמן, ולכן לא חידשנו אותו ולא חייבנו אתכם.`
+              : `מנוי ${plan} הסתיים כפי שביקשתם.`,
           "החשבון נשאר פעיל במסלול החינמי, ושום דבר לא נמחק. אפשר לחדש בכל עת.",
         ],
         action: { label: "לחידוש המנוי", url: `${base}/pricing` },
@@ -426,6 +431,9 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
         paragraphs: [
           `זיכינו את הכרטיס${amount ? ` בסך ${amount}` : ""}. הסכום יופיע בדף החשבון בדרך כלל תוך כמה ימי עסקים.`,
           "המנוי הסתיים והחשבון עבר למסלול החינמי.",
+          ...(Number(data.difference) > 0
+            ? [`לפי בקשתכם, בנפרד מהזיכוי חויבתם ${price(data.difference)} על השארת מטלות פתוחות (${Number(data.tasks_kept_paid) || 0}).`]
+            : []),
         ],
         action: { label: "למסלולים", url: `${base}/pricing` },
         manageUrl,
@@ -456,7 +464,9 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
         preheader: "עמלת הפרסום הוחזרה לכרטיס",
         heading: "עמלת הפרסום הוחזרה",
         paragraphs: [
-          `המטלה "${task}" הוסרה, ולכן זיכינו את הכרטיס${amount ? ` בסך ${amount}` : ""}.`,
+          data.reason === "rejected"
+            ? `המטלה "${task}" לא אושרה לפרסום, ולכן זיכינו את הכרטיס${amount ? ` בסך ${amount}` : ""}.`
+            : `המטלה "${task}" ${data.reason === "cancelled" ? "בוטלה" : "הוסרה"} לפני שמבצע לקח אותה, ולכן זיכינו את הכרטיס${amount ? ` בסך ${amount}` : ""}.`,
           "הסכום יופיע בדף החשבון בדרך כלל תוך כמה ימי עסקים.",
         ],
         action: { label: "למטלות שלי", url: `${base}${PUBLISHED_TASKS_LINK}` },
@@ -469,10 +479,10 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
       const note = str(data.note);
       return {
         subject: `המטלה "${task}" לא אושרה`,
-        preheader: "לא חויבתם",
+        preheader: "מה קורה לתשלום במקרה של דחייה",
         heading: "המטלה לא אושרה",
         paragraphs: [
-          `המטלה "${task}" לא אושרה לפרסום. לא חויבתם, והיא לא נספרה כמטלה החינמית שלכם.`,
+          `המטלה "${task}" לא אושרה לפרסום ולא נספרה כמטלה החינמית שלכם. אם שילמתם מראש, התשלום מיועד להחזר מלא. אם בחרתם בחיוב לאחר אישור, הכרטיס לא חויב.`,
           ...(note ? [`הערה מהצוות: ${note}`] : []),
         ],
         action: { label: "למטלות שלי", url: `${base}${PUBLISHED_TASKS_LINK}` },
@@ -542,7 +552,7 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
         heading: "המשימות הוסתרו",
         paragraphs: [
           `${count > 0 ? `${count} משימות פתוחות` : "משימות פתוחות"} שעדיין לא התחילו הוסתרו כי המנוי הסתיים. המשימה הראשונה שפרסמתם נשארת.`,
-          "אם תחדשו את המנוי הן יחזרו מיד. משימות שהוסתרו נמחקות לצמיתות אחרי 60 יום.",
+          "חידוש המנוי לפני הארכוב יחזיר את המטלות. אחרי 60 יום בהסתרה, מטלות שלא התקבל אליהן מבצע יועברו לארכיון.",
         ],
         action: { label: "למסלולים", url: `${base}/pricing` },
         manageUrl,
@@ -798,7 +808,11 @@ export function pushPayload(row: NotificationRow, to: Form = "plural"): PushPayl
     case "billing_subscription_ended":
       return {
         title: "המנוי הסתיים",
-        body: data.reason === "payment_failed" ? "לא הצלחנו לגבות תשלום, חזרתם למסלול החינמי" : "חזרתם למסלול החינמי",
+        body: data.reason === "payment_failed"
+          ? "לא הצלחנו לגבות תשלום, חזרתם למסלול החינמי"
+          : data.reason === "renewal_notice_missing"
+            ? "המנוי לא חודש ולא חויבתם. אפשר לחדש בכל עת"
+            : "חזרתם למסלול החינמי",
         url,
         tag: "billing-ended",
       };
@@ -818,7 +832,7 @@ export function pushPayload(row: NotificationRow, to: Form = "plural"): PushPayl
       return { title: "עמלת הפרסום הוחזרה", body: `"${str(data.task_name, "המטלה")}" הוסרה, והכרטיס זוכה`, url, tag: `task-refunded-${str(data.task_id)}` };
 
     case "task_rejected":
-      return { title: "המטלה לא אושרה", body: `"${str(data.task_name, "המטלה")}" לא אושרה. לא חויבתם`, url, tag: `task-rejected-${str(data.task_id)}` };
+      return { title: "המטלה לא אושרה", body: `"${str(data.task_name, "המטלה")}" לא אושרה. אם שילמתם מראש, התשלום מיועד להחזר מלא.`, url, tag: `task-rejected-${str(data.task_id)}` };
 
     case "task_payment_failed":
       return {

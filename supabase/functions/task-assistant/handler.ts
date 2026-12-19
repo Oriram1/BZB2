@@ -1,7 +1,8 @@
 import { ISRAEL_TZ, israelParts } from "../_shared/time.ts";
 import { CATEGORY_VALUES, SHORT_DESC_MAX, type CategoryValue } from "../_shared/taskLimits.ts";
 import { authenticatedClients, consumeQuota, json, postHandler, readJsonObject } from "../_shared/auth.ts";
-import { GeminiError, generateJson, transcribeAudio } from "../_shared/gemini.ts";
+import { modelEnabled } from "../_shared/aiPolicy.ts";
+import { AiUnavailable, ProviderError, generateJson, transcribeAudio } from "../_shared/ai.ts";
 
 /**
  * Turns a free-text task request ("window cleaning tomorrow evening, 50 shekels")
@@ -121,9 +122,9 @@ function readMessages(value: unknown): ChatMessage[] {
   return messages;
 }
 
-const extract = (messages: ChatMessage[], today: { date: string; weekday: string }) =>
+const extract = (fetcher: typeof fetch | undefined, messages: ChatMessage[], today: { date: string; weekday: string }) =>
   generateJson({
-    system: systemPrompt(today),
+    fetcher, system: systemPrompt(today),
     contents: messages.map((message) => ({ role: message.role === "user" ? "user" : "model", text: message.text })),
     schema: responseSchema,
     temperature: 0.1,
@@ -149,15 +150,17 @@ export function readAudio(value: unknown): { mimeType: string; base64: string } 
 
 /** Provider HTTP failures are passed on with their status; anything else is a 500 via postHandler. */
 function providerFailure(error: unknown): Response | null {
-  if (error instanceof GeminiError && error.status !== null) {
+  if (error instanceof AiUnavailable) return json({ error: "assistant_provider_unavailable" }, 503);
+  if (error instanceof ProviderError && error.status !== null) {
     return json({ error: "assistant_provider_unavailable", provider_status: error.status }, 502);
   }
   return null;
 }
 
-export const handleTaskAssistant = postHandler(async (request) => {
+export const createTaskAssistant = (fetcher?: typeof fetch) => postHandler(async (request) => {
   // Authenticate and validate before spending quota or calling the paid provider.
   const { user, admin } = await authenticatedClients(request);
+  if (!modelEnabled && !fetcher) return json({ error: "assistant_provider_unavailable" }, 503);
   const body = await readJsonObject(request, MAX_BODY_BYTES);
 
   // Sent when the assistant opens, so the first real message does not also
@@ -176,7 +179,7 @@ export const handleTaskAssistant = postHandler(async (request) => {
     const limited = await consumeQuota(admin, "consume_task_assistant_quota", user.id);
     if (limited) return limited;
     try {
-      const transcript = (await transcribeAudio(audio)).slice(0, MAX_MESSAGE_CHARS);
+      const transcript = (await transcribeAudio({ ...audio, fetcher })).slice(0, MAX_MESSAGE_CHARS);
       return json({ transcript });
     } catch (error) {
       const failure = providerFailure(error);
@@ -197,7 +200,7 @@ export const handleTaskAssistant = postHandler(async (request) => {
 
   const today = israelToday();
   try {
-    const fields = sanitizeFields(await extract(messages, today), today.date);
+    const fields = sanitizeFields(await extract(fetcher, messages, today), today.date);
     return json({ fields, missing: missingFields(fields) });
   } catch (error) {
     const failure = providerFailure(error);
@@ -205,3 +208,5 @@ export const handleTaskAssistant = postHandler(async (request) => {
     throw error;
   }
 });
+
+export const handleTaskAssistant = createTaskAssistant();

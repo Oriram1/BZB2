@@ -93,3 +93,17 @@ verify_jwt = true
 
 [functions.guardian-consent]
 verify_jwt = false
+
+[functions.archive-cleanup]
+verify_jwt = false
+
+[functions.charge-dispute]
+verify_jwt = true
+
+# Public: customers must be able to give cancellation notice without signing in.
+[functions.cancellation-notice]
+verify_jwt = false
+
+# Internal cron only. serveCron validates x-notify-secret.
+[functions.purchase-mail]
+verify_jwt = false

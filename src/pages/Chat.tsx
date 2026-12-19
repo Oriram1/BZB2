@@ -1,3 +1,4 @@
+import { CompletionPayment, validPayment } from "@/components/CompletionPayment";
 import { isTaskClosed } from "@/lib/taskStatus";
 import { completeTask as completeTaskAction } from "@/lib/taskActions";
 import { useState, useRef, useEffect } from "react";
@@ -21,7 +22,7 @@ import PageHeader from "@/components/PageHeader";
 import ChatComposer, { type OutgoingMessage } from "@/components/chat/ChatComposer";
 import VoiceNoteBubble from "@/components/chat/VoiceNoteBubble";
 import ReviewDialog from "@/components/reviews/ReviewDialog";
-import { imageFileToThumbHash, thumbHashToUrl } from "@/lib/thumbhash";
+import { thumbHashToUrl } from "@/lib/thumbhash";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useViewportHeight } from "@/hooks/useViewportHeight";
@@ -71,7 +72,10 @@ interface ReviewTarget {
 }
 
 /** What a conversation row shows when the last message was a photo or a voice note. */
-const previewOf = (message: { content: string; attachment_type: string | null }) => {
+const previewOf = (message: { content: string; attachment_type: string | null; screening: string }) => {
+  if (message.screening === "unchecked") return "ההודעה בבדיקה";
+  if (message.screening === "flagged") return "ממתינה לבדיקת הצוות";
+  if (message.screening === "removed") return "ההודעה לא נמסרה";
   if (message.content) return message.content;
   if (message.attachment_type === "image") return "📷 תמונה";
   if (message.attachment_type === "audio") return "🎤 הודעה קולית";
@@ -91,6 +95,7 @@ const Chat = () => {
   const [moreOpen, setMoreOpen] = useState(false);
   const [toRate, setToRate] = useState<ReviewTarget[]>([]);
   const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
+  const [paidEach, setPaidEach] = useState("");
   const [confirmComplete, setConfirmComplete] = useState(false);
   const [completing, setCompleting] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -166,10 +171,11 @@ const Chat = () => {
         }
 
         const [lastMessageResult, unreadResult] = await Promise.all([
-          supabase.from("messages").select("content, created_at, attachment_type")
+          supabase.from("messages").select("content, created_at, attachment_type, screening")
+            .or(`sender_id.eq.${user.id},screening.eq.clean`)
             .eq("conversation_id", c.id).order("created_at", { ascending: false }).limit(1),
           supabase.from("messages").select("id", { count: "exact", head: true })
-            .eq("conversation_id", c.id).eq("read", false).neq("sender_id", user.id),
+            .eq("screening", "clean").eq("conversation_id", c.id).eq("read", false).neq("sender_id", user.id),
         ]);
         const lastMsg = lastMessageResult.data;
         const count = unreadResult.count;
@@ -209,6 +215,9 @@ const Chat = () => {
     const channel = supabase.channel(`chat-tasks-${user.id}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tasks" }, () => void fetchConversations())
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, () => void fetchConversations())
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, ({ new: row }) => {
+        if (!row.read) void fetchConversations();
+      })
       .subscribe();
     const refresh = () => { if (document.visibilityState === "visible") void fetchConversations(); };
     document.addEventListener("visibilitychange", refresh);
@@ -231,14 +240,21 @@ const Chat = () => {
       return;
     }
     let cancelled = false;
+    let version = 0;
     const fetchMessages = async () => {
-      const { data } = await supabase
+      const request = ++version;
+      const { data, error } = await supabase
         .from("messages")
         .select("id, sender_id, content, created_at, attachment_path, attachment_type, attachment_duration, attachment_thumbhash, screening")
         .eq("conversation_id", activeChat)
+        .or(`sender_id.eq.${user.id},screening.eq.clean`)
         .order("created_at", { ascending: true });
-      if (cancelled) return;
-      setMessages((data as Message[]) || []);
+      if (cancelled || request !== version) return;
+      if (error) {
+        toast.error("לא הצלחנו לטעון את ההודעות. ננסה שוב.");
+        return;
+      }
+      setMessages(data as Message[]);
 
       // Goes through an RPC because messages has no UPDATE policy: a direct
       // update() here matched zero rows and the badge silently came back on reload.
@@ -267,9 +283,13 @@ const Chat = () => {
       }, (payload) => {
         if (cancelled) return;
         const incoming = payload.new as Message;
+        if (incoming.sender_id !== user.id) {
+          if (incoming.screening === "clean") void fetchMessages();
+          return;
+        }
         setMessages((prev) => (prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]));
       })
-      // The sender learns when the safety screen holds back their message.
+      // For the recipient the first visible event is usually UPDATE, not INSERT.
       .on("postgres_changes", {
         event: "UPDATE",
         schema: "public",
@@ -277,12 +297,10 @@ const Chat = () => {
         filter: `conversation_id=eq.${activeChat}`,
       }, (payload) => {
         if (cancelled) return;
-        const changed = payload.new as Message;
-        setMessages((prev) => prev.map((m) => (m.id === changed.id ? { ...m, screening: changed.screening } : m)));
+        if (!payload.new.read) void fetchMessages();
       })
       .subscribe();
-    // The other side gets no event when a message is hidden (it can no longer
-    // read the row), so refetch now and then while the chat is open.
+    // Recover missed approvals when a realtime connection drops.
     const screenTimer = window.setInterval(() => {
       if (document.visibilityState === "visible") void fetchMessages();
     }, 20000);
@@ -348,7 +366,6 @@ const Chat = () => {
     }
 
     let attachmentPath: string | null = null;
-    const thumbhash = file && kind === "image" ? await imageFileToThumbHash(file) : null;
     if (file && kind) {
       const ALLOWED_IMAGE = ["image/jpeg", "image/png", "image/gif", "image/webp"];
       const ALLOWED_AUDIO = ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg"];
@@ -358,7 +375,7 @@ const Chat = () => {
       }
       // The conversation id is the first path segment — that is what the storage
       // policy checks to decide who may read the file.
-      const extension = file.name.split(".").pop() || (kind === "image" ? "jpg" : "webm");
+      const extension = file.type.split("/")[1];
       const path = `${activeChat}/${crypto.randomUUID()}.${extension}`;
       const { error: uploadError } = await supabase.storage
         .from(MEDIA_BUCKET)
@@ -376,7 +393,6 @@ const Chat = () => {
         attachment_path: attachmentPath,
         attachment_type: attachmentPath ? kind ?? null : null,
         attachment_duration: kind === "audio" ? duration ?? null : null,
-        attachment_thumbhash: attachmentPath ? thumbhash : null,
       })
       .select()
       .single();
@@ -396,14 +412,14 @@ const Chat = () => {
   const completeTask = async () => {
     if (!activeConv?.task_id || completing) return;
     setCompleting(true);
-    const refusal = await completeTaskAction(activeConv.task_id);
+    const refusal = await completeTaskAction(activeConv.task_id, paidEach);
     setCompleting(false);
     if (refusal) {
       toast.error(refusal);
       return;
     }
     logUserActivity(user?.id, "task_completed", { entityType: "task", entityId: activeConv.task_id, details: { name: activeConv.taskName } });
-    toast.success("המטלה סומנה כהושלמה. התשלום נרשם לעובדים שביצעו אותה");
+    toast.success("המטלה סומנה כהושלמה");
 
     // The chat closes with the task; rating the worker is the natural next step.
     const target = { taskId: activeConv.task_id, taskName: activeConv.taskName, revieweeId: activeConv.otherId, revieweeName: activeConv.otherName };
@@ -514,7 +530,7 @@ const Chat = () => {
                   {canComplete && (
                     <Button
                       size="sm"
-                      onClick={() => setConfirmComplete(true)}
+                      onClick={() => { setPaidEach(""); setConfirmComplete(true); }}
                       disabled={completing}
                       className="rounded-full gradient-honey text-primary-foreground font-bold gap-1 h-8 px-3 text-xs"
                     >
@@ -618,9 +634,12 @@ const Chat = () => {
                           <VoiceNoteBubble src={mediaUrl} duration={msg.attachment_duration} outgoing={outgoing} />
                         )}
 
-                        {(msg.screening === "flagged" || msg.screening === "removed") && (
+                        {outgoing && msg.screening === "unchecked" && (
+                          <p role="status" className="mb-1 text-xs font-bold">בבדיקה - ההודעה עדיין לא נמסרה</p>
+                        )}
+                        {outgoing && (msg.screening === "flagged" || msg.screening === "removed") && (
                           <p role="status" className="mb-1 text-xs font-bold opacity-80">
-                            {msg.screening === "flagged" ? "ההודעה הוסתרה מהצד השני ונבדקת על ידי הצוות" : "ההודעה הוסרה על ידי הצוות"}
+                            {msg.screening === "flagged" ? "ממתינה לבדיקת הצוות - ההודעה עדיין לא נמסרה" : "הצוות לא אישר את ההודעה והיא לא נמסרה"}
                           </p>
                         )}
                         {msg.content && (
@@ -668,12 +687,13 @@ const Chat = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>לסמן את &ldquo;{activeConv?.taskName}&rdquo; כהושלמה?</AlertDialogTitle>
             <AlertDialogDescription>
-              הצ׳אט ייסגר, התשלום יירשם לעובד ותוכלו לדרג אחד את השני.
+              הצ׳אט ייסגר ותוכלו לדרג אחד את השני.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <CompletionPayment value={paidEach} onChange={setPaidEach} />
           <AlertDialogFooter className="gap-2">
             <AlertDialogCancel>ביטול</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { setConfirmComplete(false); void completeTask(); }}>
+            <AlertDialogAction disabled={!validPayment(paidEach)} onClick={() => { setConfirmComplete(false); void completeTask(); }}>
               כן, המטלה הושלמה
             </AlertDialogAction>
           </AlertDialogFooter>

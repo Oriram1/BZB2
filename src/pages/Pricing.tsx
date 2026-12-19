@@ -252,6 +252,9 @@ const Pricing = () => {
           ))}
         </div>
 
+        <p className="text-center text-muted-foreground text-sm max-w-lg mx-auto">
+          מנוי הוא אפשרות ולא חובה. המחיר של כל מסלול הוא הסכום שייגבה בפועל לכל תקופה. עמלת פרסום מוחזרת אם המטלה לא אושרה, או נמחקה או בוטלה לפני שמבצע לקח אותה.
+        </p>
         {fees?.insurance_enabled && (
           <p className="text-center text-muted-foreground text-sm max-w-lg mx-auto">
             🛡️ אפשר להוסיף ביטוח מטלות ב־{feeText(fees.insurance_fee)} למשימה, בעת פרסום המטלה. זמין בכל מסלול.

@@ -1,16 +1,11 @@
+import { extendedCancellation } from "@/lib/extendedCancellation";
+import { publicationPaymentTiming } from "@/lib/taskPaymentCopy";
 import { Link } from "react-router-dom";
 import PageHeader from "@/components/PageHeader";
 import { Mail } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
 import { feeText, useTaskFees } from "@/lib/taskFees";
-
-/**
- * TODO(itay): confirm the real support address. No support mailbox is defined
- * anywhere in the project, so until then this uses the only address that is
- * already published to users (the privacy policy). Replace with the real one
- * and drop the privacy-only line below if it becomes the same mailbox.
- */
-const SUPPORT_EMAIL = "privacy@bzb.co.il";
+import { SUPPORT_EMAIL } from "@/lib/businessContact";
 
 /**
  * Help and support. There is no frame for this screen in the redesign file yet,
@@ -21,12 +16,16 @@ const Help = () => {
   
   const faq: { question: string; answer: React.ReactNode }[] = [
     {
+      question: "איפה מוצאים את מסמך העסקה?",
+      answer: "במסך המנוי שלי, תחת מסמכי העסקאות שלי, אפשר לפתוח ולהוריד מסמך לרכישה או לתקופת ניסיון. העתק נשלח גם למייל שבחשבון. אם המסמך חסר, אפשר לפנות לתמיכה. אין צורך לאשר קבלה כדי לצפות בו.",
+    },
+    {
       question: "איך מוצאים מטלה?",
       answer: "במסך המטלות אפשר לסנן לפי קטגוריה, לחפש לפי שם או כתובת, למיין, ולעבור בין רשימה למפה. לחיצה על כרטיס פותחת את כל פרטי המטלה.",
     },
     {
       question: "איך מגישים מועמדות למטלה?",
-      answer: "נכנסים לפרטי המטלה ושולחים מועמדות משם. מפרסם המטלה רואה את המועמדים ובוחר. את המצב של כל מועמדות אפשר לראות ב״המטלות שלי״.",
+      answer: "נכנסים לפרטי המטלה ושולחים מועמדות משם. מתחת לגיל 18 צריך קודם להשלים אישור הורה וצוות. מפרסם המטלה רואה את המועמדים ובוחר. את המצב של כל מועמדות אפשר לראות ב״המטלות שלי״.",
     },
     {
       question: "איך שומרים מטלה לאחר כך?",
@@ -37,20 +36,40 @@ const Help = () => {
       answer: "המרחק מחושב לפי המיקום של המכשיר. אם הגישה למיקום חסומה, צריך לאפשר אותה בהגדרות הדפדפן או המכשיר.",
     },
     {
+      question: "חויבתי בסכום לא נכון. מה עושים?",
+      answer: "ב״המנוי שלי״, בהיסטוריית התשלומים, לוחצים ״יש בעיה בחיוב הזה״ ליד החיוב ומתארים את הבעיה. מקבלים מספר פנייה במייל. נברר תוך 10 ימי עסקים ונשיב בכתב תוך 21 ימי עסקים. אם חויבתם ביותר מדי, נחזיר את ההפרש.",
+    },
+    {
       question: "כמה עולה לפרסם מטלה?",
       answer: (
         <>
-          המטלה הראשונה חינם, פעם אחת לכל משתמש. בחשבון חינמי כל מטלה נוספת כרוכה בעמלה של {feeText(fees?.task_fee)}. מנוי בתשלום פועל ללא עמלת פרסום. הפירוט המלא נמצא ב<Link to={ROUTES.pricing} className="text-primary-ink font-bold hover:underline">עמוד המנויים</Link>.
+          המטלה הראשונה חינם, פעם אחת לכל משתמש. בחשבון חינמי כל מטלה נוספת כרוכה בעמלה של {feeText(fees?.task_fee)}. מנוי בתשלום פועל ללא עמלת פרסום, והוא אפשרות ולא חובה. העמלה מוחזרת אם המטלה לא אושרה, או אם מחקתם או ביטלתם אותה לפני שמבצע לקח אותה. אחרי שמבצע לקח אותה, העמלה לא מוחזרת. לפני מחיקה או ביטול תראו מה יקרה לעמלה. לבדיקת החזר על מנוי, פתחו את ״המנוי שלי״ ובחרו ״בקשת בדיקת החזר״ ליד העסקה בהיסטוריית התשלומים. כל רכישה נבחנת בנפרד. הפירוט המלא נמצא ב<Link to={ROUTES.pricing} className="text-primary-ink font-bold hover:underline">עמוד המנויים</Link>.
         </>
       ),
     },
     {
+      question: "איך מבטלים עסקה?",
+      answer: (
+        <>
+          ממלאים את <Link to={ROUTES.cancelTransaction} className="text-primary-ink font-bold hover:underline">טופס ביטול עסקה</Link>, גם בלי להתחבר. מקבלים מיד מספר פנייה ומועד קבלה, ואישור בדוא״ל. אפשר גם לשלוח הודעה בדוא״ל עם שם מלא ומספר תעודת זהות. מנוי פעיל אפשר לבטל גם ב״המנוי שלי״, בשתי דרכים: הפסקת החידוש בסוף התקופה, או סיום היום עם החזר יחסי על הימים שלא נוצלו. לפני האישור מוצגים החישוב וסכום ההחזר.
+        </>
+      ),
+    },
+    {
+      question: "מי יכול לבקש ביטול בתוך ארבעה חודשים?",
+      answer: <>{extendedCancellation} <Link className="underline" to={ROUTES.cancelTransaction}>לטופס ביטול עסקה</Link></>,
+    },
+    {
+      question: "מתי משלמים ומה קורה אם המטלה לא אושרה?",
+      answer: publicationPaymentTiming,
+    },
+    {
       question: "פרסמתי מטלה והיא לא מופיעה. למה?",
-      answer: "כל מטלה נשלחת לאישור לפני הפרסום. החיוב מתבצע רק אחרי האישור, והמטלה עולה רק אחרי שהחיוב עבר. מטלה שלא אושרה אינה מחויבת.",
+      answer: "גם אם שילמתם מראש, המטלה תופיע רק לאחר אישור ובדיקת בטיחות. ב״המטלות שלי״ אפשר לבדוק אם היא ממתינה לאישור או לתשלום. אם נדרש תשלום, הפרסום יתאפשר רק לאחר קבלתו.",
     },
     {
       question: "אני הורה. צריך להירשם?",
-      answer: "לא. הילד/ה מוסיף/ה את כתובת המייל שלכם מהפרופיל, ותקבלו עדכונים למייל.",
+      answer: "לא. במסגרת טווח הגילים המותר לתפקיד, אפשר להירשם ולצפות במטלות ללא אישור הורה. מתחת לגיל 18 נדרש אישור הורה או אפוטרופוס ולאחריו אישור צוות BZB לפני הגשת מועמדות או התכתבות בצ׳אט. אישור הורה אינו מחליף את דרישת הגיל לפרסום מטלות. את האישור נותנים בקישור אישי שנשלח למייל. אפשר להצטרף בנפרד לעדכונים דרך הפרופיל של הילד או הילדה.",
     },
   ];
 
@@ -94,6 +113,7 @@ const Help = () => {
         <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-6 text-sm">
           <Link to={ROUTES.terms} className="font-medium text-primary hover:underline">תקנון ותנאי שימוש</Link>
           <Link to={ROUTES.privacy} className="font-medium text-primary hover:underline">מדיניות פרטיות</Link>
+          <Link to={ROUTES.cancelTransaction} className="font-medium text-primary hover:underline">ביטול עסקה</Link>
         </div>
       </div>
     </div>

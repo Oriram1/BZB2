@@ -1,3 +1,4 @@
+import { parentActivity } from "../_shared/parentActivity.ts";
 /**
  * Public endpoint: returns a child's recent tasks and stats given a valid
  * parent_contacts.view_token. No auth required — the token IS the auth.
@@ -30,24 +31,7 @@ servePost(async (req) => {
     .eq("user_id", childId)
     .maybeSingle();
 
-  const { data: tasks } = await admin
-    .from("task_applications")
-    .select(`
-      status,
-      applied_at,
-      task:tasks!inner(name, short_desc, status, payment, payment_type, category, created_at)
-    `)
-    .eq("applicant_id", childId)
-    .order("applied_at", { ascending: false })
-    .limit(20);
-
-  const completedCount = tasks?.filter((t) => t.status === "completed").length ?? 0;
-  const totalEarned = tasks
-    ?.filter((t) => t.status === "completed")
-    .reduce((sum, t) => {
-      const task = t.task as { payment?: unknown } | null;
-      return sum + (Number(task?.payment) || 0);
-    }, 0) ?? 0;
+  const { tasks, ...stats } = await parentActivity(admin, childId);
 
   return json({
     // Only this token's own row. A parent sees the switches for their own
@@ -63,23 +47,10 @@ servePost(async (req) => {
       age: profile?.age ?? null,
       gender: profile?.gender ?? null,
     },
-    stats: {
-      total_tasks: tasks?.length ?? 0,
-      completed: completedCount,
-      total_earned: totalEarned,
-    },
-    tasks: (tasks ?? []).map((t) => {
-      const task = t.task as { name?: unknown; short_desc?: unknown; status?: unknown; payment?: unknown; payment_type?: unknown; category?: unknown } | null;
-      return {
-        name: task?.name ?? "",
-        short_desc: task?.short_desc ?? "",
-        status: t.status,
-        task_status: task?.status ?? "",
-        payment: task?.payment ?? 0,
-        payment_type: task?.payment_type ?? "",
-        category: task?.category ?? "",
-        applied_at: t.applied_at,
-      };
-    }),
+    stats,
+    tasks: tasks.map(({ name, short_desc, status, task_status, payment, payment_type, category, applied_at }) => ({
+      name, short_desc, status: status === "accepted" && task_status === "completed" ? "completed" : status,
+      task_status, payment, payment_type, category, applied_at,
+    })),
   });
 });

@@ -33,3 +33,8 @@ Deno.test("keeping secrets from parents is flagged without the model", async () 
   assertEquals((await judgeMessage("אל תספר להורים שלך", () => { calls++; return gemini("ok")(); })).verdict, "flagged");
   assertEquals(calls, 0);
 });
+
+Deno.test("a clean prefix never releases an unreviewed message suffix", async () => {
+  assertEquals((await judgeMessage("a".repeat(2000), gemini("ok"))).verdict, "clean");
+  assertEquals((await judgeMessage("a".repeat(2001), gemini("ok"))).verdict, "flagged");
+});

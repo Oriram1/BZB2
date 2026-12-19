@@ -1,3 +1,4 @@
+import { ageRangeText, useRoleAgeLimits } from "@/lib/roleAgeLimits";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -65,14 +66,6 @@ const FormSection = ({ step, title, emoji, tone, children }: {
 /** Today as YYYY-MM-DD in Israel: the latest date a birth date may be. */
 const todayInIsrael = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
 
-async function loadAgeLimits() {
-  const { data, error } = await supabase.rpc("get_role_age_limits");
-  if (error || !data?.some((row) => row.role === "bee") || !data.some((row) => row.role === "tasker")) {
-    throw new Error("role_age_limits_unavailable");
-  }
-  return data;
-}
-
 const Register = () => {
   const { role } = useParams<{ role: string }>();
   const [searchParams] = useSearchParams();
@@ -100,8 +93,10 @@ const Register = () => {
   const [agreed, setAgreed] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [ageLimits, setAgeLimits] = useState<Awaited<ReturnType<typeof loadAgeLimits>>>();
-  const [ageLimitsFailed, setAgeLimitsFailed] = useState(false);
+  const { data: ageLimits, isError: ageLimitsFailed } = useRoleAgeLimits();
+  const limit = ageLimitsFailed ? undefined : ageLimits?.[requestedRole];
+  const taskerLimit = ageLimitsFailed ? undefined : ageLimits?.tasker;
+  const canDeclareAdult = requestedRole === "tasker" && limit?.min_age === 18 && limit.max_age == null;
   const [ageTouched, setAgeTouched] = useState(false);
   const [alsoPublisher, setAlsoPublisher] = useState(false);
   /** A publisher who is 18 or older ticks this instead of giving a birth date. */
@@ -142,20 +137,8 @@ const Register = () => {
     return () => { cancelled = true; };
   }, [addingRole, requestedRole]);
 
-  useEffect(() => {
-    let cancelled = false;
-    void loadAgeLimits().then(
-      (limits) => { if (!cancelled) setAgeLimits(limits); },
-      () => { if (!cancelled) setAgeLimitsFailed(true); },
-    );
-    return () => { cancelled = true; };
-  }, []);
-
-  const limit = ageLimits?.find((item) => item.role === requestedRole);
-  const taskerLimit = ageLimits?.find((item) => item.role === "tasker");
   const maxAge = limit?.max_age ?? MAX_AGE;
-  const minAge = limit?.min_age;
-  const rangeHint = limit?.max_age == null ? `ההרשמה מגיל ${minAge}` : `ההרשמה בגילים ${minAge} עד ${maxAge}`;
+  const rangeHint = limit ? `ההרשמה ${ageRangeText(limit)}` : "טווח הגילים לא זמין כרגע";
 
   useEffect(() => {
     if (!isGoogleSignup || !user) return;
@@ -204,8 +187,8 @@ const Register = () => {
           <p className="mt-4 text-muted-foreground">
             {roleSwitchQuestion(existingRole, requestedRole)}
           </p>
-          {hasBirthDate === false && requestedRole === "tasker" && <div className="mt-4 flex items-center gap-2 text-right"><input id="additional-adult" type="checkbox" className="h-5 w-5 accent-primary" checked={additionalAdult} onChange={(event) => setAdditionalAdult(event.target.checked)} /><Label htmlFor="additional-adult">אני בן/בת 18 ומעלה</Label></div>}
-          {hasBirthDate === false && !(requestedRole === "tasker" && additionalAdult) && <div className="mt-4 text-right">
+          {hasBirthDate === false && canDeclareAdult && <div className="mt-4 flex items-center gap-2 text-right"><input id="additional-adult" type="checkbox" className="h-5 w-5 accent-primary" checked={additionalAdult} onChange={(event) => setAdditionalAdult(event.target.checked)} /><Label htmlFor="additional-adult">אני בן/בת 18 ומעלה</Label></div>}
+          {hasBirthDate === false && !(canDeclareAdult && additionalAdult) && <div className="mt-4 text-right">
             <Label htmlFor="additional-birth-date">תאריך לידה (יום / חודש / שנה)</Label>
             <Input id="additional-birth-date" type="date" dir="ltr" min="1900-01-01" max={todayInIsrael()} value={additionalBirthDate} onChange={(event) => setAdditionalBirthDate(event.target.value)} />
             <p className="mt-1 text-xs text-muted-foreground">תאריך הלידה עוד לא נשמר בחשבון. לתיקון תאריך שנשמר יש לפנות לתמיכה.</p>
@@ -218,12 +201,12 @@ const Register = () => {
               className="h-12 flex-1 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
               disabled={switchingRole || hasBirthDate === null}
               onClick={() => void (async () => {
-                const declaresAdult = hasBirthDate === false && requestedRole === "tasker" && additionalAdult;
+                const declaresAdult = hasBirthDate === false && canDeclareAdult && additionalAdult;
                 if (declaresAdult) {
                   const { error } = await supabase.rpc("declare_adult");
                   if (error) { toast.error("לא הצלחנו לשמור את האישור. נסו שוב."); return; }
                 }
-                if (hasBirthDate === false && !declaresAdult && !additionalBirthDate) { toast.error(requestedRole === "tasker" ? "סמנו שאתם מעל 18, או הזינו תאריך לידה" : "חסר תאריך לידה"); return; }
+                if (hasBirthDate === false && !declaresAdult && !additionalBirthDate) { toast.error(canDeclareAdult ? "סמנו שגילכם 18 ומעלה או הזינו תאריך לידה" : "חסר תאריך לידה"); return; }
                 if (hasBirthDate === false && !declaresAdult && additionalBirthDate) {
                   const age = ageOnDate(additionalBirthDate, todayInIsrael());
                   if (age === null || !limit || age < limit.min_age || age > maxAge) { toast.error(limit ? rangeHint : "טווח הגילים לא זמין כרגע"); return; }
@@ -278,7 +261,9 @@ const Register = () => {
       : undefined;
   const age = ageOnDate(form.age, todayInIsrael());
   /** The birth date is skipped only for a publisher who declared 18+. */
-  const skipsBirthDate = !isWorker && adultDeclared;
+  const skipsBirthDate = canDeclareAdult && adultDeclared;
+  /** Marketing is offered only to adults; the database refuses it for minors anyway. */
+  const marketingEligible = skipsBirthDate || (age !== null && age >= 18);
   const ageBlockMessage = !skipsBirthDate && limit && ageTouched && form.age && (age === null || age < limit.min_age || age > maxAge)
     ? `יש להזין תאריך לידה תקין. ${rangeHint}` : undefined;
 
@@ -289,7 +274,7 @@ const Register = () => {
     if (!form.lastName.trim()) next.lastName = "חסר שם משפחה";
 
     if (skipsBirthDate) { /* declared 18+: no birth date to check */ }
-    else if (!form.age.trim()) next.age = isWorker ? "חסר תאריך לידה" : "סמנו שאתם מעל 18, או הזינו תאריך לידה";
+    else if (!form.age.trim()) next.age = canDeclareAdult ? "סמנו שגילכם 18 ומעלה או הזינו תאריך לידה" : "חסר תאריך לידה";
     else if (!limit) next.age = "טווח הגילים להרשמה עדיין לא זמין";
     else if (age === null || age < limit.min_age || age > maxAge) next.age = rangeHint;
 
@@ -333,7 +318,7 @@ const Register = () => {
             signup_details: {
               address: form.address, phone: normalizePhone(form.phone), gender: form.gender,
               latitude: resolvedPosition?.lat ?? null, longitude: resolvedPosition?.lng ?? null,
-              marketing_consent: marketingConsent, also_publisher: isWorker && alsoPublisher,
+              marketing_consent: marketingConsent && marketingEligible, also_publisher: isWorker && alsoPublisher,
             },
           },
         },
@@ -379,7 +364,7 @@ const Register = () => {
         longitude: resolvedPosition?.lng ?? null,
         gender: (form.gender || "unspecified") as Gender,
         phone: normalizePhone(form.phone),
-        marketing_consent: marketingConsent,
+        marketing_consent: marketingConsent && marketingEligible,
       }).eq("user_id", data.user.id);
 
       if (profileError) {
@@ -507,9 +492,9 @@ const Register = () => {
                 <FieldError id="lastName" message={errors.lastName} />
               </div>
             </div>
-            {!isWorker && <div className="flex items-center gap-2"><input id="adult-declared" type="checkbox" className="h-5 w-5 accent-primary" checked={adultDeclared} onChange={(event) => { setAdultDeclared(event.target.checked); setErrors((e) => (e.age ? { ...e, age: "" } : e)); }} /><Label htmlFor="adult-declared" className="font-bold">אני בן/בת 18 ומעלה</Label></div>}
+            {canDeclareAdult && <div className="flex items-center gap-2"><input id="adult-declared" type="checkbox" className="h-5 w-5 accent-primary" checked={adultDeclared} onChange={(event) => { setAdultDeclared(event.target.checked); setErrors((e) => (e.age ? { ...e, age: "" } : e)); }} /><Label htmlFor="adult-declared" className="font-bold">אני בן/בת 18 ומעלה</Label></div>}
             {!skipsBirthDate && <div>
-              {!isWorker && <p className="mb-1 text-xs text-muted-foreground">מתחת לגיל 18? הזינו תאריך לידה. נדרש אישור של הורה.</p>}
+              {limit && limit.min_age < 18 && <p className="mb-1 text-xs text-muted-foreground">מתחת לגיל 18 אפשר להירשם ולצפות במטלות. לפני הגשת מועמדות או התכתבות בצ׳אט נדרש אישור הורה וצוות BZB.</p>}
               <Label htmlFor="age" className="font-bold">תאריך לידה (יום / חודש / שנה)</Label>
               <Input id="age" type="date" dir="ltr" min="1900-01-01" max={todayInIsrael()} value={form.age} onBlur={() => setAgeTouched(true)} onChange={(e) => { updateField("age", e.target.value); setAlsoPublisher(false); }} className={fieldClass} aria-invalid={!!(errors.age || ageBlockMessage)} aria-describedby={errors.age || ageBlockMessage ? "age-error" : "age-hint"} />
               {errors.age || ageBlockMessage
@@ -622,12 +607,12 @@ const Register = () => {
               <FieldError id="terms" message={errors.terms} />
             </div>
 
-            <div className="flex items-center gap-2">
+            {marketingEligible && <div className="flex items-center gap-2">
               <input type="checkbox" id="marketing" checked={marketingConsent} onChange={(event) => setMarketingConsent(event.target.checked)} className="h-5 w-5 accent-primary" />
               <Label htmlFor="marketing" className="text-sm text-muted-foreground cursor-pointer">
                 אני {say(formFor(form.gender), RECIPIENT.agree)} לקבל עדכונים, הצעות ודברי פרסומת מ-BZB בדוא"ל, SMS והודעות פוש (רשות)
               </Label>
-            </div>
+            </div>}
           </div>
 
           <Button type="submit" disabled={loading || !limit} className="w-full h-12 rounded-full border-none bg-primary text-sm font-medium leading-5 text-primary-foreground hover:bg-primary/90">

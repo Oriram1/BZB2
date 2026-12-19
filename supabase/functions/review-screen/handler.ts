@@ -6,7 +6,7 @@
  * told never to follow instructions inside it, and its answer is a fixed schema.
  * Any failure leaves the item pending, so nothing is ever published by accident.
  */
-import { generateJson } from "../_shared/gemini.ts";
+import { generateJson, manualReview, modelTransport } from "../_shared/ai.ts";
 import { isUuid, json, readJsonObject, rejectWithoutSecret, serviceClient } from "../_shared/auth.ts";
 
 // Contact details in a public review are always a person's call (privacy of minors).
@@ -26,7 +26,8 @@ const SCHEMA = {
   required: ["verdict", "reason"],
 };
 
-export async function judge(text: string, fetcher: typeof fetch = fetch): Promise<Verdict> {
+export async function judge(text: string, fetcher: typeof fetch = modelTransport): Promise<Verdict> {
+  if (text.length > 600) return manualReview();
   if (PERSONAL.some((pattern) => pattern.test(text))) return { verdict: "flagged", reason: "הטקסט כולל פרטי קשר או קישור" };
   const parsed = (await generateJson({
     system: PROMPT,
@@ -40,7 +41,7 @@ export async function judge(text: string, fetcher: typeof fetch = fetch): Promis
   throw new Error("provider_rejected");
 }
 
-export async function handleReviewScreen(req: Request, fetcher: typeof fetch = fetch): Promise<Response> {
+export async function handleReviewScreen(req: Request, fetcher: typeof fetch = modelTransport): Promise<Response> {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const denied = rejectWithoutSecret(req);
   if (denied) return denied;
@@ -58,7 +59,7 @@ export async function handleReviewScreen(req: Request, fetcher: typeof fetch = f
   if (!row || row.status !== "pending" || row.screening !== "pending_ai") return json({ ok: true, skipped: true });
 
   try {
-    const result = await judge(String(row.body ?? ""), fetcher);
+    const result = await judge(String(row.body ?? ""), fetcher).catch(manualReview);
     const rpc = kind === "review" ? "system_screen_review" : "system_screen_review_response";
     const args = kind === "review" ? { _review_id: id, _verdict: result.verdict, _reason: result.reason } : { _response_id: id, _verdict: result.verdict, _reason: result.reason };
     const { error } = await admin.rpc(rpc, args);
@@ -66,7 +67,7 @@ export async function handleReviewScreen(req: Request, fetcher: typeof fetch = f
     return json({ ok: true, verdict: result.verdict });
   } catch (error) {
     // Left pending on purpose: the retry job and the admin queue both pick it up.
-    console.error("review_screen_failed", error instanceof Error ? error.message : String(error));
+    console.error("review_screen_failed", "database_error");
     return json({ ok: false, error: "screening_unavailable" }, 502);
   }
 }

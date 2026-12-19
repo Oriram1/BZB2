@@ -52,6 +52,9 @@ const Auth = () => {
             <p className="text-sm font-semibold leading-[18px] text-foreground">הורה? אין צורך להירשם</p>
             <p className="text-xs leading-[18px] text-[#565658]">הילד/ה מוסיף/ה את כתובת המייל שלכם מהפרופיל, ותקבלו עדכון כשהוא/היא מתחבר/ת.</p>
           </div>
+        <Link to="/cancel-transaction" className="flex min-h-11 items-center justify-center text-xs font-medium leading-5 text-[#565658] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          ביטול עסקה
+        </Link>
         </div>
       </div>
     </div>

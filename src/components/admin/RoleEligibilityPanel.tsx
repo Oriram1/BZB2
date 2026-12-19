@@ -1,3 +1,4 @@
+import { modelEnabled } from "../../../supabase/functions/_shared/aiPolicy";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ export function RoleAgePanel() {
 
   return <section className="space-y-4" aria-label="טווחי גיל לפי תפקיד">
     <h2 className="text-xl font-bold">טווחי גיל לפי תפקיד</h2>
-    <p>הטווחים חלים על תפקידים חדשים. שני קצות הטווח כלולים.</p>
+    <p>הטווחים מופיעים במדיניות הפרטיות וחלים גם על מועמדויות ופרסומים חדשים בחשבונות קיימים. שני קצות הטווח כלולים.</p>
     {loadFailed && <p role="alert">לא הצלחנו לטעון את טווחי הגילים.</p>}
     {!limits && !loadFailed && <p role="status">טוענים טווחי גילים...</p>}
     <div className="grid gap-4 sm:grid-cols-2">
@@ -81,6 +82,7 @@ function GuardianReview({ request, onChange }: { request: Request; onChange: () 
       <summary className="cursor-pointer">נוסח האישור שנחתם (גרסה {request.terms_version})</summary>
       <p className="mt-2 whitespace-pre-wrap break-words">{request.terms}</p>
     </details>
+    {modelEnabled && <>
     <p aria-live="polite">{unavailable ? "המלצת AI אינה זמינה כרגע. אפשר להמשיך לבדיקה ידנית." : request.recommendation
       ? `המלצת AI: ${recommendationLabels[request.recommendation.verdict]} - ${request.recommendation.reason}`
       : "אין עדיין המלצת AI. אפשר לבדוק ידנית."}</p>
@@ -91,6 +93,7 @@ function GuardianReview({ request, onChange }: { request: Request; onChange: () 
       if (!error) await onChange();
       setBusy(false);
     }}>{request.recommendation ? "בדיקה חוזרת עם AI" : "קבלת המלצת AI"}</Button>
+    </> }
     <Label className="block">סיבה לדחייה<Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></Label>
     <div className="flex flex-wrap gap-2">
       <Button disabled={busy} onClick={() => void decide(true)}>אישור הבקשה</Button>

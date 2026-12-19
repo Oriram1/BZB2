@@ -1,3 +1,4 @@
+import { parentActivity } from "../_shared/parentActivity.ts";
 /**
  * Daily parent digest.
  *
@@ -18,51 +19,26 @@ const DEFAULT_DIGEST_HOUR = 20;
 
 type ChildCard = { title: string; lines: string[]; events: number; earned: number };
 
-async function buildChildCard(admin: SupabaseClient, childId: string, since: Date): Promise<ChildCard | null> {
+export async function buildChildCard(admin: SupabaseClient, childId: string, since: Date): Promise<ChildCard | null> {
   const child = await childName(admin, childId);
   const kid = formFor(child.gender);
   const name = child.name || say(kid, SUBJECT.child);
 
-  const { data: applications } = await admin
-    .from("task_applications")
-    .select("id, status, created_at, updated_at, task_id")
-    .eq("applicant_id", childId)
-    .gte("updated_at", since.toISOString());
-
-  if (!applications?.length) return null;
-
-  const taskIds = [...new Set(applications.map((row) => row.task_id))];
-  const { data: tasks } = await admin
-    .from("tasks")
-    .select("id, name, status, payment, payment_type, location")
-    .in("id", taskIds);
-
-  const taskById = new Map((tasks ?? []).map((task) => [task.id, task]));
+  const { tasks, total_earned: earned } = await parentActivity(admin, childId, since);
   const lines: string[] = [];
-  let earned = 0;
-
-  for (const application of applications) {
-    const task = taskById.get(application.task_id);
-    if (!task) continue;
-
-    const submittedToday = new Date(application.created_at) >= since;
+  for (const task of tasks) {
+    const submittedToday = new Date(task.applied_at) >= since;
     if (submittedToday) lines.push(`${say(kid, SUBJECT.submitted)} מועמדות ל"${task.name}"`);
-
-    if (application.status === "accepted") {
-      lines.push(`${say(kid, SUBJECT.accepted)} למטלה "${task.name}"${task.location ? ` — ${task.location}` : ""}`);
-    } else if (application.status === "rejected" && !submittedToday) {
+    if (task.status === "accepted" && task.task_status === "completed") {
+      lines.push(`${say(kid, SUBJECT.finished)} את "${task.name}"`);
+    } else if (task.status === "accepted") {
+      lines.push(`${say(kid, SUBJECT.accepted)} למטלה "${task.name}"${task.location ? " - " + task.location : ""}`);
+    } else if (task.status === "rejected" && !submittedToday) {
       lines.push(`המועמדות ל"${task.name}" לא התקבלה`);
     }
-
-    if (task.status === "completed" && application.status === "accepted") {
-      const amount = Number(task.payment) || 0;
-      earned += amount;
-      lines.push(`${say(kid, SUBJECT.finished)} את "${task.name}"${amount ? ` — ₪${amount.toLocaleString("he-IL")}` : ""}`);
-    }
   }
-
+  if (earned > 0) lines.push(`תשלומים שמציעי מטלות דיווחו עליהם היום בסך ₪${earned.toLocaleString("he-IL")}`);
   if (!lines.length) return null;
-  if (earned > 0) lines.push(`סה״כ היום: ₪${earned.toLocaleString("he-IL")}`);
 
   return { title: name, lines, events: lines.length, earned };
 }

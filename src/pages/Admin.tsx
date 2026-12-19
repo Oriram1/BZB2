@@ -1,3 +1,5 @@
+import RefundReviews from "@/components/admin/RefundReviews";
+import CancellationNotices from "@/components/admin/CancellationNotices";
 import { GuardianAdminPanel, RoleAgePanel } from "@/components/admin/RoleEligibilityPanel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AdminPublishedReviews from "@/components/reviews/AdminPublishedReviews";
@@ -24,6 +26,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import PlanPricing from "@/components/admin/PlanPricing";
+import PlanReminders from "@/components/admin/PlanReminders";
+import ChargeDisputes, { RefundDeadlineAlert } from "@/components/admin/ChargeDisputes";
 import TaskFeePricing from "@/components/admin/TaskFeePricing";
 import ChargesSwitch from "@/components/admin/ChargesSwitch";
 import {
@@ -67,7 +71,7 @@ import { ActivityPanel } from "@/components/admin/ActivityPanel";
 import { AdminLogPanel } from "@/components/admin/AdminLogPanel";
 import { AuditRow, ActivityRow, ProfileOption, ParentLinkRow, DashboardStats, DrilldownKind, DrilldownItem, AdminUserRow, AdminUsersResponse, UserAdminAction, DuplicatePhoneGroup, drilldownCopy, EMPTY_STATS, usersSelectedLabel, usersCountLabel, toUserItem } from "@/lib/adminData";
 
-const TAB_VALUES = ["overview", "users", "family", "activity", "log", "tasks", "reviews", "pricing", "trials", "role-age", "guardian"] as const;
+const TAB_VALUES = ["overview", "users", "family", "activity", "log", "tasks", "reviews", "cancellations", "pricing", "trials", "role-age", "guardian"] as const;
 
 export default function Admin() {
   const { user, loading } = useAuth();
@@ -568,8 +572,9 @@ export default function Admin() {
       </header>
 
       <div className="relative z-[1] max-w-5xl mx-auto px-4 py-6">
+        <RefundDeadlineAlert open={() => setActiveTab("cancellations")} />
         <Tabs dir="rtl" value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="mb-6 grid h-auto w-full grid-cols-4 sm:grid-cols-9 rounded-xl p-1">
+          <TabsList className="mb-6 grid h-auto w-full grid-cols-4 sm:grid-cols-6 rounded-xl p-1">
             {[
               { value: "overview", label: "סקירה" },
               { value: "users", label: "משתמשים" },
@@ -578,6 +583,7 @@ export default function Admin() {
               { value: "log", label: "לוג אדמין" },
               { value: "tasks", label: "אישור משימות" },
               { value: "reviews", label: "ביקורות" },
+              { value: "cancellations", label: "ביטולים" },
               { value: "pricing", label: "מחירים" },
               { value: "trials", label: "חודש חינם" },
               { value: "role-age", label: "טווחי גיל" },
@@ -992,9 +998,15 @@ export default function Admin() {
             <AdminReviewQueues />
             <AdminPublishedReviews />
           </TabsContent>
+          <TabsContent value="cancellations" className="space-y-6">
+            <CancellationNotices />
+            <ChargeDisputes />
+            <RefundReviews />
+          </TabsContent>
           <TabsContent value="pricing" className="space-y-6">
             <ChargesSwitch />
             <PlanPricing />
+            <PlanReminders />
             <TaskFeePricing />
           </TabsContent>
 
@@ -1146,7 +1158,7 @@ export default function Admin() {
           <AlertDialogHeader className="text-start sm:text-start">
             <AlertDialogTitle>מחיקת מטלה</AlertDialogTitle>
             <AlertDialogDescription>
-              {`המטלה "${pendingTaskDeletion?.title}" והמועמדויות שהוגשו אליה יימחקו. הפעולה תירשם ביומן האדמין.`}
+              {`המטלה "${pendingTaskDeletion?.title}" והמועמדויות שהוגשו אליה יועברו לארכיון. הפעולה תירשם ביומן האדמין.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:space-x-0">

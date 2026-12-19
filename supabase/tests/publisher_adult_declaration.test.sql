@@ -68,7 +68,20 @@ DO $$ BEGIN
   RAISE NOTICE 'ok: publisher without birth date or declaration is refused';
 END $$;
 
--- 4. A minor's birth date wins over a declaration: the parent flow still applies.
+-- A recorded birth date outranks an adult declaration.
+DO $$ BEGIN
+  BEGIN
+    PERFORM pg_temp.signup('minor-declared@testing.invalid', jsonb_build_object(
+      'app_role','tasker','adult_declared',true,'birth_date',(CURRENT_DATE - interval '17 years')::date,
+      'signup_details',pg_temp.details()));
+    RAISE EXCEPTION 'minor bypassed publisher age limit';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'role_age_restricted' THEN RAISE; END IF;
+  END;
+END $$;
+
+-- Also exercise the original guardian flow under a custom lower minimum.
+UPDATE private.role_age_limits SET min_age=14 WHERE role='tasker';
 DO $$ DECLARE u UUID; BEGIN
   u := pg_temp.signup('minor@testing.invalid', jsonb_build_object(
     'app_role', 'tasker', 'adult_declared', true,
@@ -77,6 +90,8 @@ DO $$ DECLARE u UUID; BEGIN
     NOT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = u AND role = 'tasker')
     AND (SELECT raw_user_meta_data->>'requested_guardian_flow' FROM auth.users WHERE id = u) = 'true');
 END $$;
+
+UPDATE private.role_age_limits SET min_age=18 WHERE role='tasker';
 
 -- 5. A performer with a birth date adds the publisher role without being asked again.
 DO $$ DECLARE u UUID; status JSONB; BEGIN

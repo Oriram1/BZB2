@@ -14,6 +14,10 @@ VALUES (current_setting('test.other_worker')::uuid, 'other-worker@testing.invali
   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated');
 INSERT INTO private.user_birth_dates(user_id,birth_date) VALUES (current_setting('test.other_worker')::uuid,(CURRENT_DATE - interval '16 years')::date);
 INSERT INTO public.user_roles(user_id,role) VALUES (current_setting('test.other_worker')::uuid,'bee');
+-- These minor fixtures already have permission to participate.
+INSERT INTO private.guardian_requests(user_id,guardian_email,expires_at,terms,terms_version,status,add_publisher)
+SELECT current_setting('test.' || fixture)::uuid,'parent@example.invalid',now(),'Test account consent',1,'approved',false
+FROM unnest(ARRAY['other_worker']) AS fixture;
 INSERT INTO public.tasks(id,creator_id,category,name,short_desc,payment)
 VALUES(current_setting('test.dual_task')::uuid,current_setting('test.dual_user')::uuid,'housework','fixture','fixture',10);
 -- Publish the fixture after a successful safety screen.

@@ -236,9 +236,11 @@ export async function getTransactionByExternalId(externalUniqTranId: string): Pr
   });
 }
 
-/** Refunds the whole transaction. */
+/** Refunds a transaction, whole or (with partialSum) in part. */
 export async function refundTransaction(params: {
   transactionId: number;
+  /** Refund only this much (pro-rata). Omit for a full refund. */
+  partialSum?: number;
 }): Promise<{ ok: boolean; code?: number; description?: string }> {
   const config = cardcomConfig();
   const result = await post<{ ResponseCode?: number; Description?: string }>(
@@ -247,6 +249,7 @@ export async function refundTransaction(params: {
       ApiName: config.apiName,
       ApiPassword: config.apiPassword,
       TransactionId: params.transactionId,
+      ...(params.partialSum !== undefined ? { PartialSum: params.partialSum } : {}),
     },
   );
   return { ok: result.ResponseCode === 0, code: result.ResponseCode, description: result.Description };

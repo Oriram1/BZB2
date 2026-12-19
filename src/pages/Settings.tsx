@@ -1,3 +1,4 @@
+import MarketingConsentSetting from "@/components/MarketingConsentSetting";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, BellOff, Mail, MoonStar, Share, Smartphone } from "lucide-react";
@@ -314,6 +315,13 @@ const Settings = () => {
               </Select>
             </div>
           </SettingsSection>
+        )}
+
+        {user && (
+          <MarketingConsentSetting
+            userId={user.id}
+            wrap={(content) => <SettingsSection title="דיוור שיווקי">{content}</SettingsSection>}
+          />
         )}
 
         <SettingsSection title="שעות שקטות" icon={<MoonStar size={18} className="text-primary" aria-hidden="true" />}>

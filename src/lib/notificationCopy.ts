@@ -166,7 +166,11 @@ export function notificationLine(
       return {
         emoji: "🐝",
         title: "המנוי הסתיים",
-        body: data.reason === "payment_failed" ? "לא הצלחנו לגבות תשלום, חזרתם למסלול החינמי" : "חזרתם למסלול החינמי",
+        body: data.reason === "payment_failed"
+          ? "לא הצלחנו לגבות תשלום, חזרתם למסלול החינמי"
+          : data.reason === "renewal_notice_missing"
+            ? "המנוי לא חודש ולא חויבתם. אפשר לחדש בכל עת"
+            : "חזרתם למסלול החינמי",
       };
 
     case "billing_refunded":
@@ -176,7 +180,7 @@ export function notificationLine(
       return { emoji: "✅", title: "המטלה פורסמה", body: `"${str(data.task_name, "המטלה")}" אושרה וגלויה לעוזרים` };
 
     case "task_rejected":
-      return { emoji: "🚫", title: "המטלה לא אושרה", body: `"${str(data.task_name, "המטלה")}" לא אושרה. לא חויבתם` };
+      return { emoji: "🚫", title: "המטלה לא אושרה", body: `"${str(data.task_name, "המטלה")}" לא אושרה. אם שילמתם מראש, התשלום מיועד להחזר מלא.` };
 
     case "task_payment_failed":
       if (data.reason === "manual_payment_required") return { emoji: "💳", title: "המטלה אושרה - נדרש תשלום", body: "הכרטיס השמור לא חויב. אפשר לבחור אמצעי תשלום ולהשלים את הפרסום" };

@@ -9,7 +9,8 @@ import {
   withCors,
 } from "../_shared/auth.ts";
 import { sendEmail, siteUrl } from "../_shared/email.ts";
-import { generateJson } from "../_shared/gemini.ts";
+import { modelEnabled } from "../_shared/aiPolicy.ts";
+import { generateJson } from "../_shared/ai.ts";
 
 const verdicts = ["complete", "needs_review", "missing_information"] as const;
 
@@ -69,6 +70,7 @@ Deno.serve(withCors(async (req) => {
       ).join("");
       const issued = await admin.rpc("issue_guardian_request", {
         account: user.id,
+        publish: body.publish !== false,
         email,
         token,
       });
@@ -82,7 +84,7 @@ Deno.serve(withCors(async (req) => {
             preheader: "קישור אישי לקריאת הבקשה ולמסירת אישור",
             heading: "בקשה לאישור הורה",
             paragraphs: [
-              "התקבלה בקשה לאישור הורה או אפוטרופוס להצעת מטלות ב־BZB. הקישור בתוקף ל־48 שעות.",
+              "התקבלה בקשה לאישור הורה או אפוטרופוס לפעילות בחשבון BZB. הקישור בתוקף ל־48 שעות.",
             ],
             action: {
               label: "לצפייה בבקשה",
@@ -126,6 +128,7 @@ Deno.serve(withCors(async (req) => {
       if (submission.error) {
         return json({ error: submission.error.message }, 400);
       }
+      if (!modelEnabled) return json({ ok: true });
       const review = recommend(serviceClient(), submission.data).catch(() => {
         console.error("guardian_recommendation_unavailable");
       });
@@ -138,6 +141,7 @@ Deno.serve(withCors(async (req) => {
       isUuid(body.id)
     ) {
       const { admin } = await adminClients(req);
+      if (!modelEnabled) return json({ error: "recommendation_unavailable" }, 503);
       await recommend(admin, body.id);
       return json({ ok: true });
     }
