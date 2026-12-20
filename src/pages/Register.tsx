@@ -96,11 +96,8 @@ const Register = () => {
   const { data: ageLimits, isError: ageLimitsFailed } = useRoleAgeLimits();
   const limit = ageLimitsFailed ? undefined : ageLimits?.[requestedRole];
   const taskerLimit = ageLimitsFailed ? undefined : ageLimits?.tasker;
-  const canDeclareAdult = requestedRole === "tasker" && limit?.min_age === 18 && limit.max_age == null;
   const [ageTouched, setAgeTouched] = useState(false);
   const [alsoPublisher, setAlsoPublisher] = useState(false);
-  /** A publisher who is 18 or older ticks this instead of giving a birth date. */
-  const [adultDeclared, setAdultDeclared] = useState(false);
   const [additionalBirthDate, setAdditionalBirthDate] = useState("");
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [form, setForm] = useState({
@@ -114,25 +111,20 @@ const Register = () => {
   const [phoneTaken, setPhoneTaken] = useState(false);
   const { switching: switchingRole, switchTo: switchRole } = useRoleSwitch();
 
-  /**
-   * An existing account adding a second role already gave its age at signup,
-   * so it is asked again only when nothing usable is on file: the publisher
-   * role takes a birth date or the "18+" declaration, the performer role a
-   * birth date. null while unknown.
-   */
+  /** Check the saved birth date before adding another role. */
   const [hasBirthDate, setHasBirthDate] = useState<boolean | null>(null);
-  /** Adding the publisher role without a birth date: "I am 18 or older". */
-  const [additionalAdult, setAdditionalAdult] = useState(false);
+  const [ageEligible, setAgeEligible] = useState<boolean | null>(null);
+  const [ageCheckFailed, setAgeCheckFailed] = useState(false);
   const addingRole = Boolean(user && existingRole && !roles.includes(requestedRole));
   useEffect(() => {
     if (!addingRole) return;
     let cancelled = false;
     void supabase.rpc("my_guardian_status").then(({ data, error }) => {
       if (cancelled) return;
-      const status = data as { has_birth_date?: boolean; tasker_age_known?: boolean } | null;
-      const known = requestedRole === "tasker" ? status?.tasker_age_known ?? status?.has_birth_date : status?.has_birth_date;
-      // On a failed read, offer the field: the server still enforces the rule.
-      setHasBirthDate(!error && known === true);
+      if (error || !data) { setAgeCheckFailed(true); return; }
+      setAgeCheckFailed(false);
+      setHasBirthDate(data.has_birth_date);
+      setAgeEligible(requestedRole === "tasker" ? data.eligible : data.bee_eligible);
     });
     return () => { cancelled = true; };
   }, [addingRole, requestedRole]);
@@ -187,8 +179,9 @@ const Register = () => {
           <p className="mt-4 text-muted-foreground">
             {roleSwitchQuestion(existingRole, requestedRole)}
           </p>
-          {hasBirthDate === false && canDeclareAdult && <div className="mt-4 flex items-center gap-2 text-right"><input id="additional-adult" type="checkbox" className="h-5 w-5 accent-primary" checked={additionalAdult} onChange={(event) => setAdditionalAdult(event.target.checked)} /><Label htmlFor="additional-adult">אני בן/בת 18 ומעלה</Label></div>}
-          {hasBirthDate === false && !(canDeclareAdult && additionalAdult) && <div className="mt-4 text-right">
+          {ageCheckFailed && <p role="alert" className="mt-4 text-destructive">לא הצלחנו לבדוק את תאריך הלידה. יש לרענן ולנסות שוב.</p>}
+          {hasBirthDate && ageEligible === false && <p role="alert" className="mt-4 text-destructive">הגיל השמור בחשבון מחוץ לטווח המותר לתפקיד. {rangeHint}. לתיקון תאריך הלידה יש לפנות לתמיכה.</p>}
+          {hasBirthDate === false && <div className="mt-4 text-right">
             <Label htmlFor="additional-birth-date">תאריך לידה (יום / חודש / שנה)</Label>
             <Input id="additional-birth-date" type="date" dir="ltr" min="1900-01-01" max={todayInIsrael()} value={additionalBirthDate} onChange={(event) => setAdditionalBirthDate(event.target.value)} />
             <p className="mt-1 text-xs text-muted-foreground">תאריך הלידה עוד לא נשמר בחשבון. לתיקון תאריך שנשמר יש לפנות לתמיכה.</p>
@@ -199,15 +192,10 @@ const Register = () => {
             </Button>
             <Button
               className="h-12 flex-1 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
-              disabled={switchingRole || hasBirthDate === null}
+              disabled={switchingRole || hasBirthDate === null || (hasBirthDate && ageEligible === false)}
               onClick={() => void (async () => {
-                const declaresAdult = hasBirthDate === false && canDeclareAdult && additionalAdult;
-                if (declaresAdult) {
-                  const { error } = await supabase.rpc("declare_adult");
-                  if (error) { toast.error("לא הצלחנו לשמור את האישור. נסו שוב."); return; }
-                }
-                if (hasBirthDate === false && !declaresAdult && !additionalBirthDate) { toast.error(canDeclareAdult ? "סמנו שגילכם 18 ומעלה או הזינו תאריך לידה" : "חסר תאריך לידה"); return; }
-                if (hasBirthDate === false && !declaresAdult && additionalBirthDate) {
+                if (hasBirthDate === false && !additionalBirthDate) { toast.error("חסר תאריך לידה"); return; }
+                if (hasBirthDate === false && additionalBirthDate) {
                   const age = ageOnDate(additionalBirthDate, todayInIsrael());
                   if (age === null || !limit || age < limit.min_age || age > maxAge) { toast.error(limit ? rangeHint : "טווח הגילים לא זמין כרגע"); return; }
                   const { error } = await supabase.rpc("set_my_birth_date", { _birth_date: additionalBirthDate });
@@ -260,11 +248,9 @@ const Register = () => {
       ? "מספר הטלפון לא תקין. לדוגמה: 050-000-0000"
       : undefined;
   const age = ageOnDate(form.age, todayInIsrael());
-  /** The birth date is skipped only for a publisher who declared 18+. */
-  const skipsBirthDate = canDeclareAdult && adultDeclared;
   /** Marketing is offered only to adults; the database refuses it for minors anyway. */
-  const marketingEligible = skipsBirthDate || (age !== null && age >= 18);
-  const ageBlockMessage = !skipsBirthDate && limit && ageTouched && form.age && (age === null || age < limit.min_age || age > maxAge)
+  const marketingEligible = age !== null && age >= 18;
+  const ageBlockMessage = limit && ageTouched && form.age && (age === null || age < limit.min_age || age > maxAge)
     ? `יש להזין תאריך לידה תקין. ${rangeHint}` : undefined;
 
   /** Every rule in one place. Returns a message per invalid field. */
@@ -273,8 +259,7 @@ const Register = () => {
     if (!form.firstName.trim()) next.firstName = "חסר שם פרטי";
     if (!form.lastName.trim()) next.lastName = "חסר שם משפחה";
 
-    if (skipsBirthDate) { /* declared 18+: no birth date to check */ }
-    else if (!form.age.trim()) next.age = canDeclareAdult ? "סמנו שגילכם 18 ומעלה או הזינו תאריך לידה" : "חסר תאריך לידה";
+    if (!form.age.trim()) next.age = "חסר תאריך לידה";
     else if (!limit) next.age = "טווח הגילים להרשמה עדיין לא זמין";
     else if (age === null || age < limit.min_age || age > maxAge) next.age = rangeHint;
 
@@ -314,7 +299,7 @@ const Register = () => {
           emailRedirectTo: window.location.origin,
           data: {
             first_name: form.firstName, last_name: form.lastName, app_role: appRole,
-            ...(skipsBirthDate ? { adult_declared: true } : { birth_date: form.age }),
+            birth_date: form.age,
             signup_details: {
               address: form.address, phone: normalizePhone(form.phone), gender: form.gender,
               latitude: resolvedPosition?.lat ?? null, longitude: resolvedPosition?.lng ?? null,
@@ -344,16 +329,14 @@ const Register = () => {
     let pendingGuardian = false;
     if (data.user) {
       if (data.session || isGoogleSignup) {
-        const { error: birthError } = skipsBirthDate
-          ? await supabase.rpc("declare_adult")
-          : await supabase.rpc("set_my_birth_date", { _birth_date: form.age });
-        if (birthError) { toast.error(skipsBirthDate ? "החשבון נוצר, אבל אישור הגיל לא נשמר. יש לפנות לתמיכה." : "החשבון נוצר, אבל תאריך הלידה לא נשמר. יש לפנות לתמיכה."); setLoading(false); return; }
+        const { error: birthError } = await supabase.rpc("set_my_birth_date", { _birth_date: form.age });
+        if (birthError) { toast.error("החשבון נוצר, אבל תאריך הלידה לא נשמר. יש לפנות לתמיכה."); setLoading(false); return; }
       }
       if (isGoogleSignup) {
         await supabase.auth.updateUser({
           data: {
             first_name: form.firstName, last_name: form.lastName, app_role: appRole,
-            requested_guardian_flow: (appRole === "tasker" && !skipsBirthDate) || alsoPublisher,
+            requested_guardian_flow: appRole === "tasker" || alsoPublisher,
           },
         });
       }
@@ -492,8 +475,7 @@ const Register = () => {
                 <FieldError id="lastName" message={errors.lastName} />
               </div>
             </div>
-            {canDeclareAdult && <div className="flex items-center gap-2"><input id="adult-declared" type="checkbox" className="h-5 w-5 accent-primary" checked={adultDeclared} onChange={(event) => { setAdultDeclared(event.target.checked); setErrors((e) => (e.age ? { ...e, age: "" } : e)); }} /><Label htmlFor="adult-declared" className="font-bold">אני בן/בת 18 ומעלה</Label></div>}
-            {!skipsBirthDate && <div>
+            <div>
               {limit && limit.min_age < 18 && <p className="mb-1 text-xs text-muted-foreground">מתחת לגיל 18 אפשר להירשם ולצפות במטלות. לפני הגשת מועמדות או התכתבות בצ׳אט נדרש אישור הורה וצוות BZB.</p>}
               <Label htmlFor="age" className="font-bold">תאריך לידה (יום / חודש / שנה)</Label>
               <Input id="age" type="date" dir="ltr" min="1900-01-01" max={todayInIsrael()} value={form.age} onBlur={() => setAgeTouched(true)} onChange={(e) => { updateField("age", e.target.value); setAlsoPublisher(false); }} className={fieldClass} aria-invalid={!!(errors.age || ageBlockMessage)} aria-describedby={errors.age || ageBlockMessage ? "age-error" : "age-hint"} />
@@ -501,7 +483,7 @@ const Register = () => {
                 ? <FieldError id="age" message={errors.age || ageBlockMessage} />
                 : <p id="age-hint" className="text-xs text-muted-foreground mt-1">{limit ? `${rangeHint}. לתיקון תאריך הלידה לאחר ההרשמה יש לפנות לתמיכה.` : ageLimitsFailed ? "טווח הגילים לא זמין. רעננו את המסך ונסו שוב." : "טוענים את טווח הגילים..."}</p>}
               {isWorker && age !== null && taskerLimit && age >= taskerLimit.min_age && age <= (taskerLimit.max_age ?? MAX_AGE) && <div className="mt-3 flex items-center gap-2"><input id="also-publisher" type="checkbox" className="h-5 w-5 accent-primary" checked={alsoPublisher} onChange={(event) => setAlsoPublisher(event.target.checked)} /><Label htmlFor="also-publisher">ארצה גם להציע מטלות</Label></div>}
-            </div>}
+            </div>
             <div>
               <Label htmlFor="gender" className="font-bold">מין</Label>
               {/* Asked at signup because Hebrew inflects every message the app

@@ -50,6 +50,7 @@ import { DelayedFallback } from "./components/DelayedFallback";
 import { startRoutePrefetch } from "./lib/routePrefetch";
 /* Not lazy: the front door only routes, so it must not wait for a chunk. */
 import ParticipationGuard from "./components/ParticipationGuard";
+import BirthDatePrompt from "./components/BirthDatePrompt";
 import AppEntry from "./pages/AppEntry";
 
 /** A page only the roles in `ROUTE_ROLES` may open. */
@@ -122,6 +123,7 @@ const App = () => (
           <ScrollToTop />
           <RoutePrefetch />
           <SkipToContent />
+          <BirthDatePrompt />
           <MobileNav />
           <PresenceTracker />
           <RouteViewport>

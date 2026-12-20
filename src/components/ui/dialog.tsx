@@ -85,8 +85,8 @@ function useSwipeToClose(el: HTMLElement | null, closeButton: React.RefObject<HT
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { overlayClassName?: string }
+>(({ className, overlayClassName, children, ...props }, ref) => {
   const [node, setNode] = React.useState<HTMLDivElement | null>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
   useSwipeToClose(node, closeRef);
@@ -97,7 +97,7 @@ const DialogContent = React.forwardRef<
   }, [ref]);
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         ref={setRefs}
         className={cn(
