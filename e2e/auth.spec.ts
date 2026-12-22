@@ -12,7 +12,7 @@ test.describe('Authentication & Profile Flows', () => {
 
   test('Welcome screen offers one account for both roles, and the form asks where to start', async ({ page }) => {
     await page.goto('/auth');
-    await expect(page.getByText('אפשר לעבור בין שני התפקידים בכל שלב.')).toBeVisible();
+    await expect(page.getByText('אפשר להוסיף תפקיד נוסף בהמשך, בהתאם לגיל.')).toBeVisible();
     await page.getByRole('link', { name: 'יצירת חשבון', exact: true }).click();
     await expect(page).toHaveURL(/\/register$/);
     await expect(page.getByRole('radio', { name: 'פרסום מטלות' })).toBeVisible();

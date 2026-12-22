@@ -26,7 +26,7 @@ const Auth = () => (
         <Button asChild className={FIGMA_PRIMARY_BUTTON}>
           <Link to={ROUTES.createAccount} aria-describedby="both-roles">יצירת חשבון</Link>
         </Button>
-        <p id="both-roles" className="text-center text-xs leading-[18px] text-muted-foreground">אפשר לעבור בין שני התפקידים בכל שלב.</p>
+        <p id="both-roles" className="text-center text-xs leading-[18px] text-muted-foreground">אפשר להוסיף תפקיד נוסף בהמשך, בהתאם לגיל.</p>
         <Button asChild variant="outline" className={FIGMA_SECONDARY_BUTTON}>
           <Link to={ROUTES.login}>התחברות</Link>
         </Button>

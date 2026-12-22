@@ -19,7 +19,7 @@ import { formatRelativeTime } from "@/lib/format";
 import { formFor } from "@shared/gender.ts";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useRoleSwitch } from "@/hooks/useRoleSwitch";
-import { roleLabel } from "@/lib/roles";
+import { RoleToggle } from "@/components/RoleToggle";
 import { AddRoleDialog } from "@/components/AddRoleDialog";
 
 /**
@@ -267,16 +267,17 @@ export function MobileNav() {
               </div>
             </div>
           )}
-          {user && activeRole && <div className="mt-3 rounded-lg bg-muted px-3 py-2">
-            <p className="text-xs text-muted-foreground">מצב נוכחי: {roleLabel(activeRole)}</p>
-            <button type="button" disabled={switching} className="mt-1 min-h-11 text-sm font-bold text-primary-ink underline" onClick={() => {
-              const target = activeRole === "bee" ? "tasker" : "bee";
-              if (roles.includes(target)) void switchTo(target).then((success) => { if (success) setOpen(false); });
-              else { setOpen(false); setRoleToAdd(target); }
-            }}>
-              {roles.includes(activeRole === "bee" ? "tasker" : "bee") ? "מעבר למצב" : "הפעלת אפשרות"} {roleLabel(activeRole === "bee" ? "tasker" : "bee")}
-            </button>
-          </div>}
+          {user && activeRole && (
+            <RoleToggle
+              className="mt-3 w-full"
+              activeRole={activeRole}
+              disabled={switching}
+              onSelect={(role) => {
+                if (roles.includes(role)) void switchTo(role).then((success) => { if (success) setOpen(false); });
+                else { setOpen(false); setRoleToAdd(role); }
+              }}
+            />
+          )}
           {user && activeRoleError && <p role="alert" className="mt-3 text-sm text-destructive">לא הצלחנו לטעון את המצב הנוכחי. אפשר לרענן ולנסות שוב.</p>}
         </div>
 

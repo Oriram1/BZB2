@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AddRoleDialog } from "@/components/AddRoleDialog";
+import { RoleToggle } from "@/components/RoleToggle";
 import { AvatarPicker } from "@/components/profile/AvatarPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { logUserActivity } from "@/lib/activityLog";
@@ -28,7 +29,7 @@ import {
 } from "lucide-react";
 import {
   ArrowLeft, Briefcase, CaretLeft, ChatCircle, CheckCircle, ClipboardText, Clock, Coins, DotsThreeVertical, Eye,
-  Handshake, Info, Note, Plus, Star as StarIcon, Trophy, Users, Wallet, type Icon as PhosphorIcon,
+  Handshake, Info, Plus, Star as StarIcon, Trophy, Users, Wallet, type Icon as PhosphorIcon,
 } from "@phosphor-icons/react";
 import { displayName, formatCurrency, formatDate } from "@/lib/format";
 import { GENDER_LABEL, GENDER_OPTIONS, type Gender } from "@shared/gender.ts";
@@ -555,31 +556,12 @@ const Profile = () => {
           <AvatarPicker userId={user.id} currentAvatarUrl={avatarUrl} onAvatarChange={setAvatarUrl} />
           <p className="mt-2 text-[22px] font-semibold leading-6 text-foreground">שלום {form.first_name || name} 👋</p>
           <p className="mt-1 text-[13px] leading-[18px] text-[#565658]/65">כאן אפשר לנהל את המטלות והפעילות שלך</p>
-          <div role="group" aria-label="מצב עבודה" className="mt-[22px] grid h-11 w-[259px] grid-cols-2 rounded-full border border-[#E3E3E3] bg-[#F3F2F1] p-[3px]">
-            {([
-              { role: "tasker" as const, label: "פרסום מטלות", Icon: Note },
-              { role: "bee" as const, label: "ביצוע מטלות", Icon: Briefcase },
-            ]).map(({ role, label, Icon }) => {
-              const on = activeRole === role;
-              return (
-                <button
-                  key={role}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={switching}
-                  onClick={() => {
-                    if (on) return;
-                    if (roles.includes(role)) void switchTo(role);
-                    else setRoleToAdd(role);
-                  }}
-                  className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "bg-card font-medium text-[#242129] shadow-card" : "text-[#85838C]"}`}
-                >
-                  <Icon size={18} aria-hidden="true" />
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          <RoleToggle
+            className="mt-[22px] w-[259px]"
+            activeRole={activeRole}
+            disabled={switching}
+            onSelect={(role) => (roles.includes(role) ? void switchTo(role) : setRoleToAdd(role))}
+          />
           {isTasker && (
             <Button className="mt-3.5 h-12 w-full max-w-[328px] rounded-full bg-primary text-sm text-primary-foreground font-medium hover:bg-primary/90 gap-2 sm:max-w-none [&_svg]:size-[18px]" asChild>
               <Link to="/create-task">פרסום מטלה חדשה<Plus size={18} aria-hidden="true" /></Link>
