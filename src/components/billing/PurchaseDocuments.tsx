@@ -20,7 +20,7 @@ export function MerchantDetails({ service, contact = false }: { service?: "plan"
     staleTime: 0,
   });
   if (isPending) return <p role="status">טוענים את פרטי העסק…</p>;
-  if (!data?.merchant) return <p role="alert">פרטי העסק לא נטענו. לבירור פנו אל {SUPPORT_EMAIL}</p>;
+  if (!data?.merchant) return <p role="alert">פרטי העסק לא נטענו. לבירור אפשר לפנות אל {SUPPORT_EMAIL}</p>;
   return <div className="space-y-1 rounded-xl border border-border p-3 text-start text-sm [overflow-wrap:anywhere]">
     <p className="font-bold">פרטי העסק</p>
     <p>{data.merchant}</p>

@@ -165,7 +165,7 @@ test.describe('UX upgrade reels', () => {
       { say: 'במסך המטלה, למעלה, רואים את התשלום ומי פרסם, כולל הדירוג שלו.', act: async () => { await expect(page.getByText('אודות המפרסם')).toBeVisible({ timeout: 20000 }); await pause(page, 1500); } },
       { say: 'ממשיכים לגלול לתיאור, למפה ולמועד.', act: async () => { await page.getByRole('heading', { name: 'תיאור המשימה' }).scrollIntoViewIfNeeded(); await pause(page, 1500); } },
       { say: 'מתאים לכם? לוחצים על הכפתור הצף בתחתית.', act: async () => { await page.getByRole('button', { name: /לבצע/ }).click(); } },
-      { say: 'עכשיו אפשר לכתוב כמה מילים למפרסם, למה אתם מתאימים. זה לא חובה, אבל זה עוזר להתבלט.', act: async () => { await page.getByLabel(/למה אתם מתאימים/).pressSequentially('גר קרוב, יש לי ניסיון בניקיון, זמין מחר', { delay: 45 }); } },
+      { say: 'עכשיו אפשר לכתוב כמה מילים למפרסם, למה אתם מתאימים. זה לא חובה, אבל זה עוזר להתבלט.', act: async () => { await page.getByLabel(/מה הופך אותך להתאמה טובה/).pressSequentially('גר קרוב, יש לי ניסיון בניקיון, זמין מחר', { delay: 45 }); } },
       { say: 'שולחים, ומיד רואים מה קורה אחר כך.', act: async () => { await page.getByRole('button', { name: 'שליחת מועמדות' }).click(); await expect(page.getByText('המועמדות נשלחה')).toBeVisible(); } },
       { say: 'המפרסם מקבל התראה, ואתם עוקבים אחרי הסטטוס בפעילות שלכם.', act: async () => { await pause(page, 2000); } },
     ], async (p) => { page = p; await p.goto(`/task/${id}`); });

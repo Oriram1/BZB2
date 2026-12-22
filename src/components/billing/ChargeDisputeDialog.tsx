@@ -49,8 +49,8 @@ export default function ChargeDisputeDialog({ row, onClose }: { row: HistoryRow 
           <AlertDialogTitle>{receipt ? "הפנייה נקלטה" : "יש בעיה בחיוב הזה"}</AlertDialogTitle>
           <AlertDialogDescription>
             {receipt
-              ? <>מספר הפנייה: <strong>{receipt.reference}</strong>. נברר את החיוב עד {formatDate(receipt.inquiry_due)}, ותשובה בכתב תישלח אליכם עד {formatDate(receipt.answer_due)}. אם יתברר שחויבתם ביותר מדי, נחזיר את ההפרש.{receipt.email_sent ? " אישור נשלח למייל." : ""}</>
-              : <>{row?.label} מיום {row && formatDate(row.date)} בסך {row?.amount} ₪. ספרו מה לא תקין בחיוב. נברר תוך 10 ימי עסקים ונשיב בכתב תוך 21 ימי עסקים.</>}
+              ? <>מספר הפנייה: <strong>{receipt.reference}</strong>. נברר את החיוב עד {formatDate(receipt.inquiry_due)}, ותשובה בכתב תישלח אליך עד {formatDate(receipt.answer_due)}. אם יתברר שחויבת ביותר מדי, נחזיר את ההפרש.{receipt.email_sent ? " אישור נשלח למייל." : ""}</>
+              : <>{row?.label} מיום {row && formatDate(row.date)} בסך {row?.amount} ₪. יש לפרט מה לא תקין בחיוב. נברר תוך 10 ימי עסקים ונשיב בכתב תוך 21 ימי עסקים.</>}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {!receipt && (

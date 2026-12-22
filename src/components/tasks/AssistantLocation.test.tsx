@@ -17,7 +17,7 @@ it("requires selecting an exact point for a city result", async () => {
   search.mockResolvedValue([{ name: "תל אביב", formattedAddress: "תל אביב, ישראל", lat: 32.08, lng: 34.78, precise: false }]);
   const onConfirm = vi.fn();
   render(<AssistantLocation query="תל אביב" onConfirm={onConfirm} />);
-  await screen.findByText("זהו אזור כללי. הזינו כתובת מדויקת או סמנו את נקודת המפגש במפה.");
+  await screen.findByText("זהו אזור כללי. כדאי להזין כתובת מדויקת או לסמן את נקודת המפגש במפה.");
   expect(screen.getByRole("button", { name: "אישור נקודת המפגש" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "סימון נקודה במפה" }));
   fireEvent.click(screen.getByRole("button", { name: "אישור נקודת המפגש" }));

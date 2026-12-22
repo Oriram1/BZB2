@@ -276,7 +276,7 @@ const Profile = () => {
       return new Set(result.ids);
     } catch {
       setPauseSupport("error");
-      toast.error("לא הצלחנו לטעון את מצב הפרסום. נסו שוב.");
+      toast.error("לא הצלחנו לטעון את מצב הפרסום. אפשר לנסות שוב.");
       return null;
     }
   }, []);
@@ -294,7 +294,7 @@ const Profile = () => {
       .range(from, to));
     if (error) {
       setTaskerStatsError(true);
-      toast.error("לא הצלחנו לטעון את נתוני המטלות שפרסמתם");
+      toast.error("לא הצלחנו לטעון את נתוני המטלות שפרסמת");
       return;
     }
 
@@ -326,7 +326,7 @@ const Profile = () => {
       setTaskerStats({ ...totals, open: countVisibleOpenTasks(tasks, pausedIds), totalApplicants: applications.length });
     } catch {
       setTaskerStatsError(true);
-      toast.error("לא הצלחנו לטעון את נתוני המטלות שפרסמתם");
+      toast.error("לא הצלחנו לטעון את נתוני המטלות שפרסמת");
     }
   }, [user, refreshPauseState]);
 
@@ -363,7 +363,7 @@ const Profile = () => {
       setActionsTask(null);
       navigate("/create-task", { state: { duplicateDraft: duplicateTaskDraft(data) } });
     } catch {
-      toast.error(action === "pause" ? "לא הצלחנו לשנות את מצב הפרסום. נסו שוב." : "לא הצלחנו להעתיק את פרטי המטלה. נסו שוב.");
+      toast.error(action === "pause" ? "לא הצלחנו לשנות את מצב הפרסום. אפשר לנסות שוב." : "לא הצלחנו להעתיק את פרטי המטלה. אפשר לנסות שוב.");
     } finally {
       setActionBusy(false);
     }
@@ -470,6 +470,55 @@ const Profile = () => {
     );
   }
 
+  /* "מבט מהיר" of someone performing tasks is their own numbers with the rating
+     under them; in publishing mode the same cards sit lower, rating first. */
+  const isBeeMode = activeRole === "bee";
+  const showPerformance = isBee || isTasker || beeStats.applied > 0 || beeStatsError;
+  const ratings = receivedReviews.map((review) => review.rating);
+  const average = ratings.length ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length : null;
+  const ratingCard = (
+    <div className="flex flex-col gap-2.5 rounded-[8px] border border-[#E86E40]/[.14] bg-[#FFF2EE] p-3.5 text-start">
+      <div className="flex items-center justify-between gap-3.5">
+        <div>
+          <p className="flex items-center gap-1 text-[15px] font-semibold leading-5 text-foreground">הדירוג שלך<Info size={16} className="text-foreground/80" aria-hidden="true" /></p>
+          <p className="mt-px flex items-baseline gap-2 text-xl font-semibold leading-[23px] text-primary tabular-nums">
+            {loadingData ? "…" : average === null ? "-" : average.toFixed(1)}
+            {average !== null && <span className="text-xs font-normal leading-none text-[#63636B]">מתוך 5</span>}
+          </p>
+        </div>
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#E86E40]/25 text-primary"><Trophy size={20} aria-hidden="true" /></span>
+      </div>
+      <hr className="border-t-[0.8px] border-[#151515]/10" />
+      <p className="text-xs leading-[18px] text-foreground">הדירוג שלך משקף את שביעות הרצון מהעבודה איתך</p>
+    </div>
+  );
+  const performanceTiles = (
+    <div className="grid grid-cols-2 gap-2">
+      <StatCard icon={Handshake} iconColor="text-[#8874BA]" label="מועמדויות" value={loadingData ? "…" : beeStatsError ? "-" : beeStats.applied} to="/my-tasks?tab=performing" />
+      <StatCard icon={CheckCircle} iconColor="text-[#4C996E]" label="מטלות שהושלמו" value={loadingData ? "…" : beeStatsError ? "-" : beeStats.completed} to={ROUTES.myCompletedTasks} />
+      <StatCard icon={Wallet} iconColor="text-[#5586C6]" label="הכנסות" value={loadingData ? "…" : beeStatsError ? "-" : tightCurrency(beeStats.totalEarnings)} />
+      <StatCard icon={StarIcon} iconColor="text-[#E88058]" label="דירוג ממוצע" value={loadingData || average === null ? "-" : average.toFixed(1)} suffix={average === null ? undefined : "מתוך 5"} />
+    </div>
+  );
+  const performanceSection = (
+    <section aria-labelledby="performance-heading" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <h2 id="performance-heading" className="text-lg font-semibold leading-6 text-foreground">{isBeeMode ? "במבט מהיר" : "הביצועים שלי"}</h2>
+        <Link to="/my-tasks?tab=performing" className="flex items-center gap-2 text-xs font-medium leading-4 text-primary">לכל הפעילות<ArrowLeft size={16} aria-hidden="true" /></Link>
+      </div>
+      <div className="flex flex-col gap-6 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
+        {isBeeMode ? <>{performanceTiles}{ratingCard}</> : <>{ratingCard}{performanceTiles}</>}
+      </div>
+      {beeStatsError && <p role="alert" className="text-sm text-destructive">נתוני הביצוע וההכנסות לא נטענו. יש לרענן ולנסות שוב.</p>}
+      {!beeStatsError && (beeStats.estimatedEarnings || beeStats.missingHours) && (
+        <p className="text-xs text-muted-foreground">
+          הסכום כולל רק משימות שהושלמו. תשלום שעתי מחושב לפי משך המשימה המשוער.
+          {beeStats.missingHours && " משימות שעתיות ללא משך אינן כלולות בסכום."}
+        </p>
+      )}
+    </section>
+  );
+
   const name = displayName(form, user.email || "משתמש");
   const roleLabel = primaryRoleLabel(roles);
 
@@ -539,18 +588,22 @@ const Profile = () => {
           <hr className="mt-6 w-full border-t-[0.8px] border-[#E9E9EB]" />
         </section>
 
+        {isBeeMode && showPerformance && performanceSection}
+
         {(isTasker || taskerStats.total > 0 || taskerStatsError) && (
           <>
-            <section aria-labelledby="overview-heading" className="flex flex-col gap-3">
-              <h2 id="overview-heading" className="text-lg font-semibold leading-6 text-foreground">במבט מהיר</h2>
-              <div className="grid grid-cols-2 gap-2 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
-                <StatCard icon={ClipboardText} iconColor="text-[#5586C6]" label="סה״כ מטלות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.total} to="/my-tasks?tab=published" />
-                <StatCard icon={Clock} iconColor="text-[#4C996E]" label="מטלות פתוחות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.open} to="/my-tasks?tab=published" />
-                <StatCard icon={Users} iconColor="text-[#8874BA]" label="נרשמים" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.totalApplicants} to="/my-tasks?tab=published" />
-                <StatCard icon={CheckCircle} iconColor="text-[#E88058]" label="מטלות שהושלמו" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.completed} to="/my-tasks?tab=published" />
-              </div>
-              {taskerStatsError && <p role="alert" className="text-sm text-destructive">נתוני המטלות לא נטענו. יש לרענן ולנסות שוב.</p>}
-            </section>
+            {!isBeeMode && (
+              <section aria-labelledby="overview-heading" className="flex flex-col gap-3">
+                <h2 id="overview-heading" className="text-lg font-semibold leading-6 text-foreground">במבט מהיר</h2>
+                <div className="grid grid-cols-2 gap-2 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
+                  <StatCard icon={ClipboardText} iconColor="text-[#5586C6]" label="סה״כ מטלות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.total} to="/my-tasks?tab=published" />
+                  <StatCard icon={Clock} iconColor="text-[#4C996E]" label="מטלות פתוחות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.open} to="/my-tasks?tab=published" />
+                  <StatCard icon={Users} iconColor="text-[#8874BA]" label="נרשמים" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.totalApplicants} to="/my-tasks?tab=published" />
+                  <StatCard icon={CheckCircle} iconColor="text-[#E88058]" label="מטלות שהושלמו" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.completed} to="/my-tasks?tab=published" />
+                </div>
+                {taskerStatsError && <p role="alert" className="text-sm text-destructive">נתוני המטלות לא נטענו. יש לרענן ולנסות שוב.</p>}
+              </section>
+            )}
 
             <section aria-labelledby="published-heading" className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
@@ -607,66 +660,28 @@ const Profile = () => {
           </>
         )}
 
-        {(isBee || isTasker || beeStats.applied > 0 || beeStatsError) && (() => {
-          const ratings = receivedReviews.map((review) => review.rating);
-          const average = ratings.length ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length : null;
-          return (
-            <>
-              <section aria-labelledby="performance-heading" className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <h2 id="performance-heading" className="text-lg font-semibold leading-6 text-foreground">הביצועים שלי</h2>
-                <Link to="/my-tasks?tab=performing" className="flex items-center gap-2 text-xs font-medium leading-4 text-primary">לכל הפעילות<ArrowLeft size={16} aria-hidden="true" /></Link>
-              </div>
-              <div className="flex flex-col gap-6 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
-                <div className="flex flex-col gap-2.5 rounded-[8px] border border-[#E86E40]/[.14] bg-[#FFF2EE] p-3.5 text-start">
-                  <div className="flex items-center justify-between gap-3.5">
-                    <div>
-                      <p className="flex items-center gap-1 text-[15px] font-semibold leading-5 text-foreground">הדירוג שלך<Info size={16} className="text-foreground/80" aria-hidden="true" /></p>
-                      <p className="mt-px flex items-baseline gap-2 text-xl font-semibold leading-[23px] text-primary tabular-nums">
-                        {loadingData ? "…" : average === null ? "-" : average.toFixed(1)}
-                        {average !== null && <span className="text-xs font-normal leading-none text-[#63636B]">מתוך 5</span>}
-                      </p>
-                    </div>
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#E86E40]/25 text-primary"><Trophy size={20} aria-hidden="true" /></span>
-                  </div>
-                  <hr className="border-t-[0.8px] border-[#151515]/10" />
-                  <p className="text-xs leading-[18px] text-foreground">הדירוג שלך משקף את שביעות הרצון מהעבודה איתך</p>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <StatCard icon={Handshake} iconColor="text-[#8874BA]" label="מועמדויות" value={loadingData ? "…" : beeStatsError ? "-" : beeStats.applied} to="/my-tasks?tab=performing" />
-                  <StatCard icon={CheckCircle} iconColor="text-[#4C996E]" label="מטלות שהושלמו" value={loadingData ? "…" : beeStatsError ? "-" : beeStats.completed} to={ROUTES.myCompletedTasks} />
-                  <StatCard icon={Wallet} iconColor="text-[#5586C6]" label="הכנסות" value={loadingData ? "…" : beeStatsError ? "-" : tightCurrency(beeStats.totalEarnings)} />
-                  <StatCard icon={StarIcon} iconColor="text-[#E88058]" label="דירוג ממוצע" value={loadingData || average === null ? "-" : average.toFixed(1)} suffix={average === null ? undefined : "מתוך 5"} />
-                </div>
-              </div>
-              {beeStatsError && <p role="alert" className="text-sm text-destructive">נתוני הביצוע וההכנסות לא נטענו. יש לרענן ולנסות שוב.</p>}
-              {!beeStatsError && (beeStats.estimatedEarnings || beeStats.missingHours) && (
-                <p className="text-xs text-muted-foreground">
-                  הסכום כולל רק משימות שהושלמו. תשלום שעתי מחושב לפי משך המשימה המשוער.
-                  {beeStats.missingHours && " משימות שעתיות ללא משך אינן כלולות בסכום."}
-                </p>
-              )}
-              </section>
+        {showPerformance && (
+          <>
+            {!isBeeMode && performanceSection}
 
-              <div className="flex flex-col gap-3.5 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
-                <h2 className="text-[15px] font-semibold leading-6 text-foreground">המטלות שלי</h2>
-                <nav aria-label="המטלות שלי" className="flex flex-col gap-2">
-                  {[
-                    { to: "/my-tasks?tab=applications", label: "מועמדויות" },
-                    { to: "/my-tasks?tab=published", label: "מטלות פתוחות" },
-                    { to: ROUTES.myCompletedTasks, label: "מטלות שביצעתי" },
-                    { to: "/tasks", label: "חיפוש מטלות", filled: true },
-                  ].map((row) => (
-                    <Link key={row.label} to={row.to} className={`flex h-9 items-center justify-between rounded-[4px] border px-2.5 text-xs leading-6 text-foreground transition-colors hover:bg-[#F0EFF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${row.filled ? "border-transparent bg-[#F0EFF5]" : "border-[#F0EFF5]"}`}>
-                      <span>{row.label}</span>
-                      <CaretLeft size={14} aria-hidden="true" />
-                    </Link>
-                  ))}
-                </nav>
-              </div>
-            </>
-          );
-        })()}
+            <div className="flex flex-col gap-3.5 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
+              <h2 className="text-[15px] font-semibold leading-6 text-foreground">המטלות שלי</h2>
+              <nav aria-label="המטלות שלי" className="flex flex-col gap-2">
+                {[
+                  { to: "/my-tasks?tab=applications", label: "מועמדויות" },
+                  { to: "/my-tasks?tab=published", label: "מטלות פתוחות" },
+                  { to: ROUTES.myCompletedTasks, label: "מטלות שביצעתי" },
+                  { to: "/tasks", label: "חיפוש מטלות", filled: true },
+                ].map((row) => (
+                  <Link key={row.label} to={row.to} className={`flex h-9 items-center justify-between rounded-[4px] border px-2.5 text-xs leading-6 text-foreground transition-colors hover:bg-[#F0EFF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${row.filled ? "border-transparent bg-[#F0EFF5]" : "border-[#F0EFF5]"}`}>
+                    <span>{row.label}</span>
+                    <CaretLeft size={14} aria-hidden="true" />
+                  </Link>
+                ))}
+              </nav>
+            </div>
+          </>
+        )}
 
         <Card className="rounded-[10px] border-[1.2px] border-[#E6E6E8] shadow-card">
           <div className="flex items-center gap-2.5 p-3.5">
@@ -813,7 +828,7 @@ const Profile = () => {
                 עדכונים להורה
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                מוסיפים את המייל של ההורה, והוא/היא יקבלו עדכון כשאתם מתחברים. ההורה לא צריך/ה
+                מוסיפים את המייל של ההורה, והוא/היא יקבלו עדכון בכל התחברות שלך. ההורה לא צריך/ה
                 להירשם או לפתוח חשבון. אפשר עד 3 כתובות, ולהסיר בכל רגע.
               </p>
             </CardHeader>
@@ -898,7 +913,7 @@ const Profile = () => {
                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  הגעתם למקסימום של 3 כתובות. כדי להוסיף אחרת, צריך להסיר אחת קודם.
+                  הגעת למקסימום של 3 כתובות. כדי להוסיף אחרת, צריך להסיר אחת קודם.
                 </p>
               )}
             </CardContent>

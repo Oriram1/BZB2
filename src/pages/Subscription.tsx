@@ -71,7 +71,7 @@ const Subscription = () => {
     setReviewBusy(true);
     const { data, error } = await supabase.rpc("request_refund_review", { _order_id: reviewOrder.id.slice(6) });
     setReviewBusy(false);
-    if (error || !data) toast.error("לא התקבל אישור לפנייה. נסו שוב או פנו לתמיכה.");
+    if (error || !data) toast.error("לא התקבל אישור לפנייה. אפשר לנסות שוב או לפנות לתמיכה.");
     else setReceipt(data);
   }
   const [refundOpen, setRefundOpen] = useState(false);
@@ -164,7 +164,7 @@ const Subscription = () => {
     const result = await reload();
     if (!result) return;
     if (result.failed) toast.error("לא הצלחנו לבדוק את מצב המנוי. אפשר לנסות שוב.");
-    else if (hasAccess(result.subscription)) toast.success("המנוי שלכם זמין בחשבון הזה");
+    else if (hasAccess(result.subscription)) toast.success("המנוי שלך זמין בחשבון הזה");
     else toast.info("לא נמצא מנוי פעיל בחשבון הזה");
   };
 
@@ -270,7 +270,7 @@ const Subscription = () => {
               <CardTitle className="text-lg">אין מנוי פעיל</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-muted-foreground">
-              <p>אתם במסלול החינמי. מנוי מבטל את העמלה על משימות.</p>
+              <p>החשבון שלך במסלול החינמי. מנוי מבטל את העמלה על משימות.</p>
               <Button asChild className="gradient-honey text-primary-foreground border-none rounded-2xl font-extrabold">
                 <Link to={ROUTES.pricing}>למסלולים</Link>
               </Button>
@@ -294,7 +294,7 @@ const Subscription = () => {
             <CardContent className="space-y-4 text-sm">
               {subscription.status === "active" && subscription.is_trial && (
                 <p className="rounded-2xl bg-primary/10 p-3 font-bold text-primary-ink">
-                  החודש החינם שלכם פעיל עד {formatDate(subscription.current_period_end)}.
+                  החודש החינם שלך פעיל עד {formatDate(subscription.current_period_end)}.
                   {subscription.cancel_at_period_end
                     ? " המנוי לא יתחדש ולא יהיה חיוב בסיום החודש החינם."
                     : plan ? ` אחריו הכרטיס יחויב ב־${formatPrice(plan.price)} ₪, ואפשר לבטל עד אז.` : ""}
@@ -306,7 +306,7 @@ const Subscription = () => {
                   {subscription.cancel_at_period_end
                     ? `המנוי פעיל עד ${formatDate(subscription.current_period_end)} ולא יתחדש.`
                     : pendingPlan
-                      ? `ב־${formatDate(subscription.current_period_end)} תעברו למסלול ${pendingPlan.name} ותחויבו ב־${formatPrice(pendingPlan.price)} ₪.`
+                      ? `ב־${formatDate(subscription.current_period_end)} יתבצע מעבר למסלול ${pendingPlan.name} וחיוב של ${formatPrice(pendingPlan.price)} ₪.`
                       : `המנוי מתחדש ב־${formatDate(subscription.current_period_end)}${plan ? ` בסך ${formatPrice(plan.price)} ₪` : ""}.`}
                 </p>
               )}
@@ -395,9 +395,9 @@ const Subscription = () => {
 
         <Card className="border-border">
           <CardContent className="p-5 space-y-3 text-sm">
-            <p className="font-bold">כבר רכשתם מנוי?</p>
+            <p className="font-bold">כבר רכשת מנוי?</p>
             <p className="text-muted-foreground">
-              המנוי משויך לחשבון שלכם וזמין גם במכשיר חדש. צריך להתחבר לחשבון שבו בוצעה הרכישה.
+              המנוי משויך לחשבון שלך וזמין גם במכשיר חדש. צריך להתחבר לחשבון שבו בוצעה הרכישה.
             </p>
             <Button variant="outline" onClick={() => void refreshSubscription()} disabled={loading || busy}
               aria-busy={loading} className="min-h-11 rounded-2xl font-bold">
@@ -470,7 +470,7 @@ const Subscription = () => {
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
             <AlertDialogTitle>איך לבטל את המנוי?</AlertDialogTitle>
-            <AlertDialogDescription>בחרו מתי המנוי יסתיים. שום שינוי לא יבוצע לפני האישור הבא.</AlertDialogDescription>
+            <AlertDialogDescription>יש לבחור מתי המנוי יסתיים. שום שינוי לא יבוצע לפני האישור הבא.</AlertDialogDescription>
           </AlertDialogHeader>
           <div role="radiogroup" aria-label="מועד ביטול המנוי" className="space-y-2">
             <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-3 text-sm">
@@ -540,7 +540,7 @@ const Subscription = () => {
             <AlertDialogDescription>
               {subscription?.status === "past_due"
                 ? "המנוי יסתיים מיד ולא ננסה לחייב שוב."
-                : `לא תחויבו שוב. המנוי יישאר פעיל עד ${formatDate(subscription?.current_period_end)}, ואפשר לחזור בו עד אז. בבחירה זו אין החזר על יתרת התקופה.`}
+                : `לא יבוצע חיוב נוסף. המנוי יישאר פעיל עד ${formatDate(subscription?.current_period_end)}, ואפשר לחזור בו עד אז. בבחירה זו אין החזר על יתרת התקופה.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-2">
@@ -568,7 +568,7 @@ const Subscription = () => {
               {switchTo === "annual" && !subscription?.is_trial
                 ? "המעבר מיידי. הזמן שנשאר במסלול הנוכחי יקוזז ממחיר המסלול השנתי, ויחויב רק ההפרש."
                 : switchTo === "annual"
-                  ? "המסלול ישתנה עכשיו. עדיין לא חויבתם, והכרטיס יחויב בסוף החודש החינם."
+                  ? "המסלול ישתנה עכשיו. עדיין לא בוצע חיוב, והכרטיס יחויב בסוף החודש החינם."
                   : `המעבר ייכנס לתוקף בסוף התקופה הנוכחית (${formatDate(subscription?.current_period_end)}). לא יהיה חיוב או החזר עכשיו.`}
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -4,9 +4,9 @@ import TaskReview from "./TaskReview";
 import { assistantChanges, fieldError, type ReviewForm } from "@/lib/taskForm";
 
 const state = vi.hoisted(() => ({ response: null as unknown, bodies: [] as unknown[] }));
-const policy = vi.hoisted(() => ({ modelEnabled: false }));
+const policy = vi.hoisted(() => ({ assistantEnabled: false }));
 vi.mock("../../../supabase/functions/_shared/aiPolicy", () => policy);
-afterEach(() => { policy.modelEnabled = false; });
+afterEach(() => { policy.assistantEnabled = false; });
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: {
   invoke: (_name: string, { body }: { body: unknown }) => { state.bodies.push(body); return Promise.resolve(state.response); },
 } } }));
@@ -59,15 +59,15 @@ it("refuses to save an invalid value", () => {
 
 it("hides assistant editing while paused", () => {
   render(<TaskReview form={form} imagePreview={null} insurance={false} onChange={vi.fn()} onOpenExtras={vi.fn()} />);
-  expect(screen.queryByLabelText(/תגידו לביזי/)).toBeNull();
+  expect(screen.queryByLabelText(/אפשר לומר לביזי/)).toBeNull();
 });
 
 it("applies a change asked of Busy", async () => {
-  policy.modelEnabled = true;
+  policy.assistantEnabled = true;
   const onChange = vi.fn();
   state.response = { data: { fields: { ...form, payment: 60, workers: 1, duration: null, fullDesc: null } }, error: null };
   render(<TaskReview form={form} imagePreview={null} insurance={false} onChange={onChange} onOpenExtras={vi.fn()} />);
-  fireEvent.change(screen.getByLabelText(/תגידו לביזי/), { target: { value: "תעלה ל-60" } });
+  fireEvent.change(screen.getByLabelText(/אפשר לומר לביזי/), { target: { value: "תעלה ל-60" } });
   fireEvent.click(screen.getByRole("button", { name: "שליחה לביזי" }));
   await waitFor(() => expect(onChange).toHaveBeenCalledWith({ payment: "60" }));
   // The assistant sees the current task, not just the request.

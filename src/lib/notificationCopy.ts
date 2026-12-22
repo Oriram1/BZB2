@@ -65,11 +65,11 @@ export function notificationLine(
     case "review_reminder":
       return { emoji: "⭐", title: data.kind === "last" ? "הזמן לדרג עומד להסתיים" : "איך היה לעבוד יחד?", body: `דירוג קצר על "${str(data.task_name, "המטלה")}" יעזור לאחרים לבחור בביטחון` };
     case "review_rejected":
-      return { emoji: "📝", title: "עדכון על הביקורת שכתבתם", body: data.removed ? "ביקורת שפרסמתם הוסרה לאחר בדיקה" : "הביקורת לא אושרה. אפשר לבדוק את הסיבה בפרופיל" };
+      return { emoji: "📝", title: "עדכון על הביקורת שכתבת", body: data.removed ? "ביקורת שפרסמת הוסרה לאחר בדיקה" : "הביקורת לא אושרה. אפשר לבדוק את הסיבה בפרופיל" };
     case "review_response_approved":
-      return { emoji: "💬", title: "תגובה לביקורת שכתבתם", body: "התקבלה תגובה לביקורת שלכם" };
+      return { emoji: "💬", title: "תגובה לביקורת שכתבת", body: "התקבלה תגובה לביקורת שלך" };
     case "review_approved":
-      return { emoji: "⭐", title: "קיבלתם דירוג חדש", body: `הדירוג על "${str(data.task_name, "המטלה")}" אושר ומופיע בפרופיל שלכם` };
+      return { emoji: "⭐", title: "קיבלת דירוג חדש", body: `הדירוג על "${str(data.task_name, "המטלה")}" אושר ומופיע בפרופיל שלך` };
 
     case "task_completed":
       return {
@@ -167,10 +167,10 @@ export function notificationLine(
         emoji: "🐝",
         title: "המנוי הסתיים",
         body: data.reason === "payment_failed"
-          ? "לא הצלחנו לגבות תשלום, חזרתם למסלול החינמי"
+          ? "לא הצלחנו לגבות תשלום, החשבון חזר למסלול החינמי"
           : data.reason === "renewal_notice_missing"
-            ? "המנוי לא חודש ולא חויבתם. אפשר לחדש בכל עת"
-            : "חזרתם למסלול החינמי",
+            ? "המנוי לא חודש ולא בוצע חיוב. אפשר לחדש בכל עת"
+            : "החשבון חזר למסלול החינמי",
       };
 
     case "billing_refunded":
@@ -180,7 +180,7 @@ export function notificationLine(
       return { emoji: "✅", title: "המטלה פורסמה", body: `"${str(data.task_name, "המטלה")}" אושרה וגלויה לעוזרים` };
 
     case "task_rejected":
-      return { emoji: "🚫", title: "המטלה לא אושרה", body: `"${str(data.task_name, "המטלה")}" לא אושרה. אם שילמתם מראש, התשלום מיועד להחזר מלא.` };
+      return { emoji: "🚫", title: "המטלה לא אושרה", body: `"${str(data.task_name, "המטלה")}" לא אושרה. אם שילמת מראש, התשלום מיועד להחזר מלא.` };
 
     case "task_payment_failed":
       if (data.reason === "manual_payment_required") return { emoji: "💳", title: "המטלה אושרה - נדרש תשלום", body: "הכרטיס השמור לא חויב. אפשר לבחור אמצעי תשלום ולהשלים את הפרסום" };
@@ -190,7 +190,7 @@ export function notificationLine(
       return { emoji: "⏳", title: "המטלה ממתינה לתשלום", body: `"${str(data.task_name, "המטלה")}" תחזור לטיוטה בעוד כמה ימים` };
 
     case "task_returned_to_draft":
-      return { emoji: "📝", title: "המטלה חזרה לטיוטה", body: `"${str(data.task_name, "המטלה")}" לא שולמה, ולא חויבתם` };
+      return { emoji: "📝", title: "המטלה חזרה לטיוטה", body: `"${str(data.task_name, "המטלה")}" לא שולמה, ולא בוצע חיוב` };
 
     case "tasks_hidden":
       return { emoji: "🙈", title: "משימות הוסתרו", body: "המנוי הסתיים. חידוש יחזיר אותן מיד" };
@@ -221,13 +221,13 @@ const SETTINGS_ROWS: {
   {
     event: "application_received",
     label: "מועמדות חדשה למטלה שלי",
-    description: "כשמישהו מגיש מועמדות לאחת המטלות שפרסמתם",
+    description: "כשמישהו מגיש מועמדות לאחת המטלות שפרסמת",
     roles: ["tasker"],
   },
   {
     event: "application_decided",
     label: "תשובה על מועמדות שהגשתי",
-    description: "כשבעל המטלה מאשר או דוחה את המועמדות שלכם",
+    description: "כשבעל המטלה מאשר או דוחה את המועמדות שלך",
     roles: ["bee"],
   },
   {
@@ -236,19 +236,19 @@ const SETTINGS_ROWS: {
     description: "מייל על ההודעה הראשונה, ועד מייל אחד לשעה בכל שיחה",
     roles: ["tasker", "bee"],
   },
-  { event: "review_report_resolved", label: "עדכון על דיווח ביקורת", description: "כשהתקבלה החלטה על דיווח שלכם", roles: ["tasker", "bee"] },
-  { event: "review_appeal_resolved", label: "עדכון על ערעור ביקורת", description: "כשהתקבלה החלטה על הערעור שלכם", roles: ["tasker", "bee"] },
+  { event: "review_report_resolved", label: "עדכון על דיווח ביקורת", description: "כשהתקבלה החלטה על דיווח שלך", roles: ["tasker", "bee"] },
+  { event: "review_appeal_resolved", label: "עדכון על ערעור ביקורת", description: "כשהתקבלה החלטה על הערעור שלך", roles: ["tasker", "bee"] },
   {
     event: "review_rejected", label: "עדכון על ביקורת שכתבתי", description: "כשהביקורת לא אושרה או הוסרה לאחר בדיקה", roles: ["tasker", "bee"],
   },
   {
-    event: "review_response_approved", label: "תגובה לביקורת שכתבתי", description: "כשמאושרת תגובה לביקורת שלכם", roles: ["tasker", "bee"],
+    event: "review_response_approved", label: "תגובה לביקורת שכתבתי", description: "כשמאושרת תגובה לביקורת שלך", roles: ["tasker", "bee"],
   },
   { event: "review_reminder", label: "תזכורת לדרג", description: "תזכורת אחרי השלמת מטלה, ועוד אחת לפני שזמן הדירוג מסתיים", roles: ["tasker", "bee"] },
   {
     event: "review_approved",
     label: "דירוג חדש שהתקבל",
-    description: "כשהדירוג עליכם אושר ומופיע בפרופיל",
+    description: "כשהדירוג עליך אושר ומופיע בפרופיל",
     roles: ["tasker", "bee"],
   },
   {
@@ -266,25 +266,25 @@ const SETTINGS_ROWS: {
   {
     event: "parent_digest",
     label: "דוח יומי",
-    description: "סיכום יומי של פעילות הילדים שלכם",
+    description: "סיכום יומי של פעילות הילדים שלך",
     roles: ["parent"],
   },
   {
     event: "task_edited",
     label: "מטלה שנרשמתי אליה עודכנה",
-    description: "כשבעל המטלה משנה פרטים במטלה שנרשמתם אליה, עם מה שהשתנה",
+    description: "כשבעל המטלה משנה פרטים במטלה שנרשמת אליה, עם מה שהשתנה",
     roles: ["bee"],
   },
   {
     event: "task_deleted",
     label: "מטלה שנרשמתי אליה נמחקה",
-    description: "כשבעל המטלה מוחק מטלה שנרשמתם אליה",
+    description: "כשבעל המטלה מוחק מטלה שנרשמת אליה",
     roles: ["bee"],
   },
   {
     event: "task_cancelled",
     label: "מטלה שהתקבלתי אליה בוטלה",
-    description: "כשבעל המטלה מבטל מטלה שכבר התקבלתם אליה",
+    description: "כשבעל המטלה מבטל מטלה שכבר התקבלת אליה",
     roles: ["bee"],
   },
 ];

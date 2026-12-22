@@ -29,7 +29,7 @@ export default function MarketingConsentSetting({ userId, wrap }: { userId: stri
     const { error } = await supabase.from("profiles").update({ marketing_consent: value }).eq("user_id", userId);
     if (error) {
       setConsent(!value);
-      toast.error("השמירה נכשלה. נסו שוב");
+      toast.error("השמירה נכשלה. אפשר לנסות שוב");
     }
   };
 
@@ -37,7 +37,7 @@ export default function MarketingConsentSetting({ userId, wrap }: { userId: stri
     <div id="marketing" className="flex items-center justify-between gap-3">
       <div>
         <p className="font-bold text-foreground">עדכונים והצעות מ-BZB</p>
-        <p className="text-sm text-muted-foreground">דברי פרסומת במייל, ב-SMS ובהתראות. הודעות על המטלות, הצ׳אט והתשלומים שלכם נשלחות בכל מקרה.</p>
+        <p className="text-sm text-muted-foreground">דברי פרסומת במייל, ב-SMS ובהתראות. הודעות על המטלות, הצ׳אט והתשלומים שלך נשלחות בכל מקרה.</p>
       </div>
       <Switch checked={consent} onCheckedChange={(value) => void change(value)} aria-label="קבלת עדכונים והצעות" />
     </div>,

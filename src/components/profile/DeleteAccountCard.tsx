@@ -26,7 +26,7 @@ export function DeleteAccountCard() {
         body: { action: "delete_self" },
       });
       if (error) {
-        toast.error("לא הצלחנו למחוק את החשבון. נסו שוב או פנו אלינו ב-privacy@bzb.co.il");
+        toast.error("לא הצלחנו למחוק את החשבון. אפשר לנסות שוב או לפנות אלינו ב-privacy@bzb.co.il");
         setDeleting(false);
         return;
       }
@@ -73,7 +73,7 @@ export function DeleteAccountCard() {
           </DialogDescription>
         </DialogHeader>
         <div className="mt-2">
-          <Label htmlFor="delete-confirm" className="text-sm font-semibold">הקלידו &laquo;מחק את החשבון&raquo; לאישור:</Label>
+          <Label htmlFor="delete-confirm" className="text-sm font-semibold">יש להקליד &laquo;מחק את החשבון&raquo; לאישור:</Label>
           <Input
             id="delete-confirm"
             dir="rtl"

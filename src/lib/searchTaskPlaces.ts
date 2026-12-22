@@ -66,7 +66,7 @@ function geocodePlaces(address: string): Promise<TaskPlace[] | null> {
 }
 
 export async function searchTaskPlaces(query: string): Promise<TaskPlace[]> {
-  if (!window.google?.maps) throw new Error("המפה עדיין לא זמינה. נסו שוב בעוד רגע.");
+  if (!window.google?.maps) throw new Error("המפה עדיין לא זמינה. אפשר לנסות שוב בעוד רגע.");
   const textQuery = query.replace(/(^|\s)(?:ליד|בסמוך ל|בקרבת)\s+/g, "$1").trim();
 
   if (!placesUnavailable) {

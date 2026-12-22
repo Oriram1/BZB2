@@ -240,7 +240,7 @@ const PublicProfile = () => {
                         <p className="text-xs text-muted-foreground truncate">{task.short_desc}</p>
                       </div>
                       <div className="text-end shrink-0">
-                        <p className="font-bold text-foreground tabular">{formatCurrency(task.payment)}</p>
+                        <p className="font-bold text-foreground tabular-nums">{formatCurrency(task.payment)}</p>
                         <p className="text-[11px] text-muted-foreground">{categoryLabel(task.category)}</p>
                       </div>
                     </Link>

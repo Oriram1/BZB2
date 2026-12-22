@@ -29,7 +29,7 @@ const questionFor: Record<MissingField, string> = {
   time: "באיזו שעה?",
 };
 
-const GREETING = "ספרו לי בהרחבה מה צריך לעשות, איפה ומתי, ומה התקציב למטלה. אפשר גם לציין כמה עובדים צריך ולכמה זמן. אשאל על מה שחסר.";
+const GREETING = "אפשר לספר לי בהרחבה מה צריך לעשות, איפה ומתי, ומה התקציב למטלה. אפשר גם לציין כמה עובדים צריך ולכמה זמן. אשאל על מה שחסר.";
 const MAX_CHARS = 1_000;
 
 const askAbout = (missing: MissingField[]) => questionFor[missing[0]];
@@ -136,7 +136,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
 
     if (error || !data?.fields || !Array.isArray(data.missing)) {
       const status = (error as { context?: Response } | null)?.context?.status;
-      toast.error(status === 429 ? "הגעתם למגבלת השימוש בעוזר. אפשר להמשיך בטופס" : "העוזר לא זמין כרגע. אפשר למלא את הטופס ידנית");
+      toast.error(status === 429 ? "הגעת למגבלת השימוש בעוזר. אפשר להמשיך בטופס" : "העוזר לא זמין כרגע. אפשר למלא את הטופס ידנית");
       // Keep what they typed: the next attempt resends the whole conversation.
       setMessages(messages);
       setInput(text);
@@ -165,10 +165,10 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
       });
       const status = (error as { context?: Response } | null)?.context?.status;
       if (error || typeof reply?.transcript !== "string") {
-        toast.error(status === 429 ? "הגעתם למגבלת השימוש בעוזר. אפשר להמשיך בטופס" : "לא הצלחתי לתמלל את ההקלטה. אפשר לכתוב במקום");
+        toast.error(status === 429 ? "הגעת למגבלת השימוש בעוזר. אפשר להמשיך בטופס" : "לא הצלחתי לתמלל את ההקלטה. אפשר לכתוב במקום");
       } else {
         transcript = reply.transcript.trim();
-        if (!transcript) toast.error("לא זיהיתי דיבור בהקלטה. נסו שוב או כתבו");
+        if (!transcript) toast.error("לא זיהיתי דיבור בהקלטה. אפשר לנסות שוב או לכתוב");
       }
     } catch {
       toast.error("לא הצלחתי לתמלל את ההקלטה. אפשר לכתוב במקום");
@@ -223,11 +223,11 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
         /* First screen, as drawn: the bee large and centred over the title and the brief. */
         <div className="flex flex-col items-center gap-3 text-center">
           <img src={figmaBee} alt="" aria-hidden="true" className="size-[71px] object-contain" />
-          <h2 className="text-xl font-semibold leading-6 text-[#151515]">ספרו לביזי מה צריך</h2>
+          <h2 className="text-xl font-semibold leading-6 text-[#151515]">לספר לביזי מה צריך</h2>
           <p className="text-[13px] leading-[18px] text-[#565658]/65">{GREETING}</p>
         </div>
       ) : (<>
-      <h2 className="text-xl font-bold text-foreground">ספרו לביזי מה צריך</h2>
+      <h2 className="text-xl font-bold text-foreground">לספר לביזי מה צריך</h2>
 
       <div className="flex max-h-[45vh] flex-col gap-5 overflow-y-auto overscroll-contain pe-1" role="log" aria-label="השיחה עם ביזי" aria-live="polite" aria-busy={loading}>
         <BusyReply text={GREETING} />
@@ -300,7 +300,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
               void send(input);
             }
           }}
-          placeholder={userTurns === 0 ? "למשל: היי, צריך שניים שינקו לי את הדירה מחר בבוקר ברמת גן, כ-3 שעות, 300 שקל..." : "התשובה שלכם…"}
+          placeholder={userTurns === 0 ? "למשל: היי, צריך שניים שינקו לי את הדירה מחר בבוקר ברמת גן, כ-3 שעות, 300 שקל..." : "התשובה שלך…"}
           className={`min-h-[48px] min-w-0 flex-1 py-3 resize-none placeholder:text-[13px] placeholder:text-[#151515]/50 ${userTurns === 0 ? "max-sm:min-h-[66px]" : ""} border-0 bg-transparent text-[13px] leading-5 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0`}
           rows={userTurns === 0 ? 2 : 1}
           disabled={loading}
@@ -310,7 +310,7 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
           aria-pressed={recording}
           disabled={busy && !recording}
           onClick={() => (recording ? stopRecording() : void startRecording())}
-          className={`h-12 w-12 shrink-0 rounded-full ${recording ? "bg-destructive/15 text-destructive hover:bg-destructive/20" : "text-muted-foreground"}`}>
+          className={`h-12 w-12 shrink-0 rounded-full ${recording ? "bg-destructive/15 text-destructive hover:bg-destructive/20" : "text-[#655FB6]"}`}>
           {recording ? <Square size={18} fill="currentColor" /> : <Mic size={20} />}
         </Button>
         <Button type="submit" size="icon" aria-label="שליחה" disabled={busy || !input.trim()}

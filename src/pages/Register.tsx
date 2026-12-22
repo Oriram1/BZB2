@@ -497,7 +497,7 @@ const Register = () => {
             </div>
           </FormSection>
 
-          <FormSection title="איפה גרים?">
+          <FormSection title="כתובת מגורים">
             <div>
               <Label htmlFor="address" className={FIGMA_LABEL}>כתובת</Label>
               <p id="address-hint" className={HINT}>הכתובת משמשת להצגת מטלות באזור שלך.</p>

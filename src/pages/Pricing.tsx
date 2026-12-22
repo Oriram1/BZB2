@@ -21,7 +21,7 @@ import { hasPreviousAppScreen } from "@/lib/appHistory";
 const basePlans = [
   {
     id: "free", name: "חינם", price: "0 ₪", period: "", description: "המטלה הראשונה חינם, ואחריה {fee} למשימה",
-    features: ["הרשמה חינם, בלי כרטיס אשראי", "המטלה הראשונה שלכם חינם", "{fee} על כל משימה נוספת", "גישה לכל המטלות"], popular: false,
+    features: ["הרשמה חינם, בלי כרטיס אשראי", "המטלה הראשונה שלך חינם", "{fee} על כל משימה נוספת", "גישה לכל המטלות"], popular: false,
   },
   {
     id: "quarterly", name: "רבעוני", price: "", period: "", description: "ללא עמלה על משימות",
@@ -119,7 +119,7 @@ const Pricing = () => {
     if (!user) {
       navigate(`/register/proposer?plan=${planId}`);
     } else if (planId === "free") {
-      toast.info("אתם כבר רשומים בתוכנית החינמית");
+      toast.info("החשבון שלך כבר בתוכנית החינמית");
     } else if (!isPaidPlan(planId)) {
       return;
     } else if (subscribed) {
@@ -180,14 +180,14 @@ const Pricing = () => {
       <div className="max-w-5xl mx-auto py-12 px-4 relative z-10">
         <div className="text-center mb-14">
           <h1 className="text-5xl font-extrabold text-foreground mb-3">תוכניות מנוי 🐝</h1>
-          <p className="text-muted-foreground text-lg font-medium">בחרו את התוכנית שמתאימה לכם</p>
+          <p className="text-muted-foreground text-lg font-medium">התוכנית שמתאימה לך</p>
           {freeTaskAvailable && (
             <>
               <p
                 className="mx-auto mt-6 max-w-xl rounded-3xl gradient-honey px-6 py-4 text-2xl font-black text-primary-foreground shadow-glow"
                 data-testid="first-task-free"
               >
-                🎁 המשימה הראשונה שלכם חינם
+                🎁 המשימה הראשונה שלך חינם
               </p>
               <p className="mt-2 text-sm text-muted-foreground">פעם אחת לכל משתמש, ובלי כרטיס אשראי.</p>
             </>
@@ -197,7 +197,7 @@ const Pricing = () => {
 
         {subscribed && (
           <p className="text-center mb-8 text-sm">
-            יש לכם מנוי פעיל.{" "}
+            יש לך מנוי פעיל.{" "}
             <Link to={ROUTES.subscription} className="font-bold underline text-primary-ink">
               לניהול המנוי
             </Link>
@@ -243,10 +243,10 @@ const Pricing = () => {
                 }`}
               >
                 {plan.id === "free"
-                  ? "התחילו בחינם"
+                  ? "להתחלה בחינם"
                   : subscribed && subscription?.plan_id === plan.id
-                    ? "המנוי שלכם"
-                    : "הירשמו עכשיו"}
+                    ? "המנוי שלך"
+                    : "להרשמה עכשיו"}
               </Button>
             </div>
           ))}

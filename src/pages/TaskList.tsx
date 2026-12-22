@@ -239,9 +239,9 @@ const TaskList = () => {
           <DialogContent dir="rtl" className="figma w-[calc(100%-2rem)] gap-0 rounded-[20px] border-0 bg-card p-6 shadow-card sm:max-w-sm">
             <DialogHeader className="items-center text-center">
               <span className="mb-4 flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary" aria-hidden="true"><MapPin size={28} weight="fill" /></span>
-              <DialogTitle className="text-xl font-bold">{locationState === "denied" ? "המיקום חסום" : "מטלות קרובות אליכם"}</DialogTitle>
+              <DialogTitle className="text-xl font-bold">{locationState === "denied" ? "המיקום חסום" : "מטלות קרובות אליך"}</DialogTitle>
               <DialogDescription className="pt-1 text-sm leading-relaxed text-muted-foreground">
-                {locationState === "denied" ? "כדי לראות מרחק למטלות, אפשרו גישה למיקום בהגדרות הדפדפן או המכשיר." : "נשתמש במיקום כדי להציג כמה רחוקה כל מטלה. אפשר לשנות את זה בכל רגע."}
+                {locationState === "denied" ? "כדי לראות מרחק למטלות, יש לאפשר גישה למיקום בהגדרות הדפדפן או המכשיר." : "נשתמש במיקום כדי להציג כמה רחוקה כל מטלה. אפשר לשנות את זה בכל רגע."}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-2 pt-6">

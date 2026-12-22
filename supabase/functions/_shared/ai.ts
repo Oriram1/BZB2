@@ -1,5 +1,5 @@
 import { serviceClient } from "./auth.ts";
-import { modelEnabled, mediaEnabled } from "./aiPolicy.ts";
+import { modelEnabled, mediaEnabled, assistantEnabled } from "./aiPolicy.ts";
 import * as gemini from "./gemini.ts";
 
 // Only the adapter knows the wire format. No automatic failover to another processor.
@@ -19,8 +19,8 @@ export function guardedTransport(
   };
 }
 
-function transport(channel: Channel) {
-  return guardedTransport(channel === "media" ? mediaEnabled : modelEnabled, async () => {
+function transport(channel: Channel, approved: boolean) {
+  return guardedTransport(approved, async () => {
     // Reserve a configured upper estimate for every HTTP attempt, including retries.
     const calls = Number(Deno.env.get("AI_DAILY_CALLS"));
     const budget = Number(Deno.env.get("AI_DAILY_MICRO_USD"));
@@ -32,8 +32,10 @@ function transport(channel: Channel) {
     return !error && data === true;
   }, fetch);
 }
-export const mediaTransport = transport("media");
-export const modelTransport = transport("model");
+export const mediaTransport = transport("media", mediaEnabled);
+export const modelTransport = transport("model", modelEnabled);
+/** Same provider and daily budget as "model", behind its own switch. */
+export const assistantTransport = transport("model", assistantEnabled);
 
 export function generateJson(options: Omit<Parameters<typeof adapter.generateJson>[0], "fetcher"> & { fetcher?: typeof fetch }) {
   return adapter.generateJson({

@@ -149,7 +149,7 @@ const TaskCard = ({ task, index, saved = false, onToggleSave, variant = "list" }
       )}
 
       <div className={cn("border-t-[0.8px] border-[#E9E9EB]", isPopup ? "pt-5" : "pt-6", isPopup && "flex items-center justify-between gap-3")}>
-        <p className="text-[22px] font-medium leading-7 text-[#151515] tabular text-right">{formatCurrency(task.payment)}</p>
+        <p className="text-[22px] font-medium leading-7 text-[#151515] tabular-nums text-right">{formatCurrency(task.payment)}</p>
         <p className="text-xs leading-[18px] text-[#565658]/65">
           {task.paymentType === "hour" ? "לשעת עבודה" : isPopup ? "עבור המשימה" : "למשימה זו"}
         </p>

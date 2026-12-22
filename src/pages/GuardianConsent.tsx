@@ -46,7 +46,7 @@ export default function GuardianConsent() {
 
   return <ConsentLayout title="אישור הורה לפעילות בחשבון">
     {failure && <p role="alert">{failure}</p>}
-    {sent && !ready && <p role="status">הקישור נשלח לכתובת שהזנתם.</p>}
+    {sent && !ready && <p role="status">הקישור נשלח לכתובת שהזנת.</p>}
     {!status && !failure && <p role="status">טוענים את פרטי הבקשה...</p>}
     {status && required && !ready && <p>במסגרת טווח הגילים המותר לתפקיד, אפשר להירשם ולצפות במטלות ללא אישור הורה. מתחת לגיל 18 נדרש אישור הורה או אפוטרופוס ולאחריו אישור צוות BZB לפני הגשת מועמדות או התכתבות בצ׳אט. אישור הורה אינו מחליף את דרישת הגיל לפרסום מטלות.</p>}
     {ready && <p role="status">האישור הושלם. אפשר להמשיך בפעילות בחשבון.</p>}
@@ -56,11 +56,11 @@ export default function GuardianConsent() {
         setBusy(true);
         setFailure("");
         const result = await supabase.rpc("set_my_birth_date", { _birth_date: birthDate });
-        if (result.error) setFailure("לא ניתן לשמור את תאריך הלידה. בדקו את התאריך או פנו לתמיכה.");
+        if (result.error) setFailure("לא ניתן לשמור את תאריך הלידה. כדאי לבדוק את התאריך או לפנות לתמיכה.");
         else await reload();
         setBusy(false);
       }}>
-        <Label>כדי לבדוק אם נדרש אישור, הזינו תאריך לידה. תיקון לאחר השמירה אפשרי רק דרך התמיכה.
+        <Label>כדי לבדוק אם נדרש אישור, יש להזין תאריך לידה. תיקון לאחר השמירה אפשרי רק דרך התמיכה.
           <Input type="date" required value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
         </Label>
         <Button disabled={busy}>שמירת תאריך לידה</Button>
@@ -81,7 +81,7 @@ export default function GuardianConsent() {
       setFailure("");
       const result = await supabase.rpc("switch_my_role", { target_role: "tasker" });
       if (result.error) {
-        setFailure("לא הצלחנו להפעיל את התפקיד. בדקו את סטטוס הבקשה ונסו שוב.");
+        setFailure("לא הצלחנו להפעיל את התפקיד. כדאי לבדוק את סטטוס הבקשה ולנסות שוב.");
         await reload();
         setBusy(false);
       } else {
@@ -98,9 +98,9 @@ export default function GuardianConsent() {
       if (result.error) {
         const response = result.error.context;
         const body = response instanceof Response ? await response.json().catch(() => null) : null;
-        setFailure(body?.error === "guardian_request_already_pending" ? "כבר ביקשתם קישור לאחרונה. נסו שוב בעוד שתי דקות."
-          : body?.error === "invalid_guardian_contact" ? "הזינו כתובת אימייל תקינה של ההורה, שונה מכתובת החשבון שלכם."
-          : "שליחת הקישור לא הושלמה. בדקו את הכתובת ונסו שוב.");
+        setFailure(body?.error === "guardian_request_already_pending" ? "כבר ביקשת קישור לאחרונה. אפשר לנסות שוב בעוד שתי דקות."
+          : body?.error === "invalid_guardian_contact" ? "יש להזין כתובת אימייל תקינה של ההורה, שונה מכתובת החשבון שלך."
+          : "שליחת הקישור לא הושלמה. כדאי לבדוק את הכתובת ולנסות שוב.");
       } else setSent(true);
       await reload();
       setBusy(false);
@@ -155,7 +155,7 @@ function GuardianInvitationForm({ token }: { token: string }) {
       const error = edge.error ? (await supabase.rpc("submit_guardian_invitation", declaration)).error : null;
       setBusy(false);
       if (error) setFailure(error.message === "guardian_invitation_invalid"
-        ? "הקישור פג או שכבר נשלח באמצעותו אישור." : "לא הצלחנו לשלוח את האישור. בדקו את הפרטים ונסו שוב.");
+        ? "הקישור פג או שכבר נשלח באמצעותו אישור." : "לא הצלחנו לשלוח את האישור. כדאי לבדוק את הפרטים ולנסות שוב.");
       else {
         setSubmitted(true);
         window.history.replaceState(window.history.state, "", window.location.pathname);
@@ -166,7 +166,7 @@ function GuardianInvitationForm({ token }: { token: string }) {
       <Label>שם מלא של ההורה או האפוטרופוס<Input required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></Label>
       <Label className="block">קשר למבקש
         <select className="mt-1 block min-h-10 w-full rounded-md border bg-background px-2" required value={relation} onChange={(event) => setRelation(event.target.value)}>
-          <option value="">בחרו אפשרות</option>
+          <option value="">בחירת אפשרות</option>
           <option value="parent">הורה</option>
           <option value="legal_guardian">אפוטרופוס</option>
         </select>

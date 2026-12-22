@@ -23,7 +23,7 @@ export default function PaymentSummaryDialog({ open, title, amount, description,
       </DialogHeader>
           {amount > 0 ? <MerchantDetails service="task" /> : <MerchantDetails />}
       <dl className="space-y-3 rounded-2xl bg-muted p-4 text-sm">
-        <div className="flex justify-between gap-3"><dt>סה״כ לתשלום עכשיו</dt><dd className="font-bold tabular">{formatCurrency(amount)}</dd></div>
+        <div className="flex justify-between gap-3"><dt>סה״כ לתשלום עכשיו</dt><dd className="font-bold tabular-nums">{formatCurrency(amount)}</dd></div>
         <div><dt className="font-bold">שמירת הכרטיס</dt><dd>{savesCard ? "הכרטיס יישמר אצל חברת הסליקה לחיובים עתידיים." : "הכרטיס לא יישמר. זהו תשלום חד-פעמי."}</dd></div>
       </dl>
       {savesCard && <p className="text-sm text-muted-foreground">שמירת כרטיס מחייבת כרטיס אשראי רגיל. Apple Pay, Google Pay ו-Bit זמינים לתשלום חד-פעמי בלבד.</p>}

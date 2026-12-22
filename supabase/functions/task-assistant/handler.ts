@@ -1,8 +1,8 @@
 import { ISRAEL_TZ, israelParts } from "../_shared/time.ts";
 import { CATEGORY_VALUES, SHORT_DESC_MAX, type CategoryValue } from "../_shared/taskLimits.ts";
 import { authenticatedClients, consumeQuota, json, postHandler, readJsonObject } from "../_shared/auth.ts";
-import { modelEnabled } from "../_shared/aiPolicy.ts";
-import { AiUnavailable, ProviderError, generateJson, transcribeAudio } from "../_shared/ai.ts";
+import { assistantEnabled } from "../_shared/aiPolicy.ts";
+import { AiUnavailable, ProviderError, assistantTransport, generateJson, transcribeAudio } from "../_shared/ai.ts";
 
 /**
  * Turns a free-text task request ("window cleaning tomorrow evening, 50 shekels")
@@ -159,13 +159,21 @@ function providerFailure(error: unknown): Response | null {
 
 export const createTaskAssistant = (fetcher?: typeof fetch) => postHandler(async (request) => {
   // Authenticate and validate before spending quota or calling the paid provider.
-  const { user, admin } = await authenticatedClients(request);
-  if (!modelEnabled && !fetcher) return json({ error: "assistant_provider_unavailable" }, 503);
+  const { user, admin, asUser } = await authenticatedClients(request);
+  if (!assistantEnabled && !fetcher) return json({ error: "assistant_provider_unavailable" }, 503);
   const body = await readJsonObject(request, MAX_BODY_BYTES);
 
   // Sent when the assistant opens, so the first real message does not also
   // pay for a cold start. Costs no quota and never reaches the provider.
   if (body.warmup === true) return json({ ready: true });
+
+  // Adult publishers only: nothing a minor types or records may reach the
+  // provider. "required" means under 18, or under a higher guardian age.
+  const { data: status, error: statusError } = await asUser.rpc("my_guardian_status");
+  if (statusError) throw statusError;
+  if (!(status?.active === true && status.eligible === true && status.required === false)) {
+    return json({ error: "assistant_adults_only" }, 403);
+  }
 
   // A voice note is transcribed to text only. The client then sends that text
   // through the normal conversation path, so extraction stays in one place.
@@ -179,7 +187,7 @@ export const createTaskAssistant = (fetcher?: typeof fetch) => postHandler(async
     const limited = await consumeQuota(admin, "consume_task_assistant_quota", user.id);
     if (limited) return limited;
     try {
-      const transcript = (await transcribeAudio({ ...audio, fetcher })).slice(0, MAX_MESSAGE_CHARS);
+      const transcript = (await transcribeAudio({ ...audio, fetcher: fetcher ?? assistantTransport })).slice(0, MAX_MESSAGE_CHARS);
       return json({ transcript });
     } catch (error) {
       const failure = providerFailure(error);
@@ -200,7 +208,7 @@ export const createTaskAssistant = (fetcher?: typeof fetch) => postHandler(async
 
   const today = israelToday();
   try {
-    const fields = sanitizeFields(await extract(fetcher, messages, today), today.date);
+    const fields = sanitizeFields(await extract(fetcher ?? assistantTransport, messages, today), today.date);
     return json({ fields, missing: missingFields(fields) });
   } catch (error) {
     const failure = providerFailure(error);

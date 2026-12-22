@@ -19,7 +19,7 @@ export default function ParticipationGuard({ children, publishing = false }: { c
 
   if (!result || result.id !== id) return <p role="status" dir="rtl">בודקים הרשאה לפעילות...</p>;
   if (result.allowed === null) return <p dir="rtl" role="alert" className="p-6 text-center">
-    לא הצלחנו לבדוק את אישור ההורה. נסו לרענן את העמוד. <Link className="underline" to={ROUTES.tasks}>לצפייה במטלות</Link>
+    לא הצלחנו לבדוק את אישור ההורה. כדאי לרענן את העמוד. <Link className="underline" to={ROUTES.tasks}>לצפייה במטלות</Link>
   </p>;
   if (result.outsideRange) return <p dir="rtl" role="alert" className="p-6 text-center">
     גילך מחוץ לטווח המותר לפרסום מטלות. <Link className="underline" to={ROUTES.tasks}>לצפייה במטלות</Link>

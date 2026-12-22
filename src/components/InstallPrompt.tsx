@@ -150,11 +150,11 @@ const InstallPrompt = () => {
       <div className="flex items-start gap-3">
         <span className="text-2xl leading-none shrink-0" aria-hidden="true">🐝</span>
         <div className="flex-1 min-w-0">
-          <p className="font-extrabold text-foreground text-sm">התקינו את BZB</p>
+          <p className="font-extrabold text-foreground text-sm">התקנת BZB</p>
           {isIos() ? (
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              לחצו על <Share size={12} className="inline mx-0.5" aria-label="כפתור השיתוף" /> בסרגל
-              של ספארי ובחרו "הוספה למסך הבית". רק כך אפשר לקבל התראות באייפון.
+              יש ללחוץ על <Share size={12} className="inline mx-0.5" aria-label="כפתור השיתוף" /> בסרגל
+              של ספארי ולבחור "הוספה למסך הבית". רק כך אפשר לקבל התראות באייפון.
             </p>
           ) : (
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">

@@ -688,7 +688,7 @@ const Chat = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>לסמן את &ldquo;{activeConv?.taskName}&rdquo; כהושלמה?</AlertDialogTitle>
             <AlertDialogDescription>
-              הצ׳אט ייסגר ותוכלו לדרג אחד את השני.
+              הצ׳אט ייסגר ואפשר יהיה לדרג אחד את השני.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <CompletionPayment value={paidEach} onChange={setPaidEach} />

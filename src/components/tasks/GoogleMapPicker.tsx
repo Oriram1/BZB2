@@ -119,7 +119,7 @@ const GoogleMapPicker = ({ lat, lng, onLocationSelect, onAddressFound }: GoogleM
         className="rounded-full self-start font-bold gap-2"
       >
         <Navigation size={16} />
-        {locating ? "מאתר..." : "השתמש במיקום שלי"}
+        {locating ? "מאתר..." : "שימוש במיקום שלי"}
       </Button>
 
       {lat !== null && lng !== null && (

@@ -52,8 +52,8 @@ const ApplyDialog = ({ open, onOpenChange, taskName, onSubmit }: ApplyDialogProp
             </DialogHeader>
             <ol className="text-sm text-start space-y-2 rounded-2xl bg-muted/60 p-4 list-decimal list-inside">
               <li>מפרסם המטלה מקבל התראה ובודק את המועמדות.</li>
-              <li>אם תיבחרו, תקבלו התראה ואפשר יהיה לדבר בצ׳אט.</li>
-              <li>את הסטטוס אפשר לראות בכל רגע בפעילות שלכם.</li>
+              <li>אם הבחירה תהיה בך, תגיע התראה ואפשר יהיה לדבר בצ׳אט.</li>
+              <li>את הסטטוס אפשר לראות בכל רגע בפעילות שלך.</li>
             </ol>
             <div className="flex flex-col gap-2">
               <Button asChild className="h-12 rounded-2xl font-extrabold gradient-honey text-primary-foreground">
@@ -72,7 +72,7 @@ const ApplyDialog = ({ open, onOpenChange, taskName, onSubmit }: ApplyDialogProp
             </DialogHeader>
             <div className="space-y-2">
               <label htmlFor="application-message" className="text-sm font-bold">
-                למה אתם מתאימים? <span className="font-medium text-muted-foreground">(לא חובה)</span>
+                מה הופך אותך להתאמה טובה? <span className="font-medium text-muted-foreground">(לא חובה)</span>
               </label>
               <Textarea
                 id="application-message"

@@ -78,6 +78,8 @@ export function serviceClient(): SupabaseClient {
 export async function authenticatedClients(req: Request): Promise<{
   user: User;
   admin: SupabaseClient;
+  /** Runs as the caller, for checks that read auth.uid(). */
+  asUser: SupabaseClient;
 }> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
@@ -96,6 +98,7 @@ export async function authenticatedClients(req: Request): Promise<{
   return {
     user: data.user,
     admin: createClient(supabaseUrl, serviceKey),
+    asUser: userClient,
   };
 }
 

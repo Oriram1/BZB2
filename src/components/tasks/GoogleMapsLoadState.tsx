@@ -12,7 +12,7 @@ const GoogleMapsLoadState = ({ error, retry, className }: GoogleMapsLoadStatePro
       <p className="text-sm text-muted-foreground">{error || "טוען מפה..."}</p>
       {error && (
         <Button type="button" variant="outline" size="sm" onClick={retry} className="rounded-full font-bold">
-          נסו שוב
+          ניסיון נוסף
         </Button>
       )}
     </div>

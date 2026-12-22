@@ -39,7 +39,7 @@ test('subscription survives a fresh login and refresh recovers from a network er
     await page.screenshot({ path: testInfo.outputPath('subscription-refresh-error.png'), fullPage: true });
     await page.unroute('**/rest/v1/subscriptions?*');
     await page.getByRole('button', { name: 'רענון מצב המנוי', exact: true }).click();
-    await expect(page.getByText('המנוי שלכם זמין בחשבון הזה')).toBeVisible();
+    await expect(page.getByText('המנוי שלך זמין בחשבון הזה')).toBeVisible();
     await expect(page.getByText('פעיל', { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('subscription-refresh-active.png'), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

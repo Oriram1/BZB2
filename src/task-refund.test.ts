@@ -176,7 +176,7 @@ describe("charge confirmation before publishing", () => {
 
   it("states the amount and the card, and that a rejected task costs nothing", () => {
     expect(page).toContain("card_last4");
-    expect(page).toContain("אם המטלה לא תאושר, לא תחויבו בכלום");
+    expect(page).toContain("אם המטלה לא תאושר, לא יבוצע שום חיוב");
   });
 
   it("gets the card digits only from the signed-in user's own row, never the token", () => {

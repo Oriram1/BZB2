@@ -26,7 +26,7 @@ const Auth = () => (
         <Button asChild className={FIGMA_PRIMARY_BUTTON}>
           <Link to={ROUTES.createAccount} aria-describedby="both-roles">יצירת חשבון</Link>
         </Button>
-        <p id="both-roles" className="text-center text-xs leading-[18px] text-muted-foreground">אפשר להוסיף תפקיד נוסף בהמשך, בהתאם לגיל.</p>
+        <p id="both-roles" className="text-center text-xs leading-[18px] text-muted-foreground">אפשר לעבור בין שני התפקידים בכל שלב.</p>
         <Button asChild variant="outline" className={FIGMA_SECONDARY_BUTTON}>
           <Link to={ROUTES.login}>התחברות</Link>
         </Button>
@@ -41,7 +41,7 @@ const Auth = () => (
         <ShieldCheck size={20} className="shrink-0 text-[#8B85C9]" aria-hidden="true" />
         <div className="flex flex-col gap-1">
           <h2 id="parents-title" className="text-sm font-semibold leading-5 text-foreground">מידע להורים</h2>
-          <p className="text-xs leading-[18px] text-muted-foreground">אין צורך לפתוח חשבון נפרד. ניתן להוסיף את כתובת האימייל שלכם בפרופיל של הילד או הילדה ולקבל עדכון בעת התחברות לחשבון.</p>
+          <p className="text-xs leading-[18px] text-muted-foreground">אין צורך לפתוח חשבון נפרד. ניתן להוסיף את כתובת האימייל שלך בפרופיל של הילד או הילדה ולקבל עדכון בעת התחברות לחשבון.</p>
           <p className="text-xs leading-[18px] text-muted-foreground">מתחת לגיל 18 נדרש גם אישור הורה, לפני הגשת מועמדות או התכתבות בצ׳אט.</p>
         </div>
       </section>

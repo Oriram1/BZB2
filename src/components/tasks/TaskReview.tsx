@@ -1,4 +1,4 @@
-import { modelEnabled } from "../../../supabase/functions/_shared/aiPolicy";
+import { assistantEnabled } from "../../../supabase/functions/_shared/aiPolicy";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUp, Banknote, Calendar, Check, Clock, FileText, Hourglass, Image as ImageIcon, Loader2, MapPin,
@@ -166,7 +166,7 @@ export default function TaskReview({ form, imagePreview, insurance, insuranceOff
     invalid.forEach((key) => delete changes[key]);
     const changed = Object.keys(changes) as ReviewField[];
     if (!changed.length) {
-      toast.info("לא מצאתי מה לשנות. נסו לנסח אחרת או לערוך בעיפרון");
+      toast.info("לא מצאתי מה לשנות. אפשר לנסח אחרת או לערוך בעיפרון");
       return;
     }
     onChange(changes);
@@ -215,9 +215,9 @@ export default function TaskReview({ form, imagePreview, insurance, insuranceOff
         </div>
       </article>
 
-      {modelEnabled && <form className="rounded-3xl border border-border bg-primary/5 p-4" onSubmit={(event) => { event.preventDefault(); void askBusy(); }}>
+      {assistantEnabled && <form className="rounded-3xl border border-border bg-primary/5 p-4" onSubmit={(event) => { event.preventDefault(); void askBusy(); }}>
         <label htmlFor="ask-busy" className="mb-2 flex items-center gap-1.5 text-sm font-bold text-foreground">
-          <Sparkles size={16} className="text-primary-ink" aria-hidden /> רוצים לשנות משהו? תגידו לביזי
+          <Sparkles size={16} className="text-primary-ink" aria-hidden /> משהו לשנות? אפשר לומר לביזי
         </label>
         <div className="flex items-center gap-2">
           <Input id="ask-busy" dir="rtl" value={request} maxLength={300} disabled={asking}

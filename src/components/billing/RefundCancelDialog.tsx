@@ -104,7 +104,7 @@ export default function RefundCancelDialog({ open, onOpenChange, onDone }: Props
       return;
     }
     if (result.data.keep_charge === "failed") {
-      toast.warning("ההחזר בוצע. החיוב על המטלות שבחרתם להשאיר לא עבר, ולכן הן הוסרו.");
+      toast.warning("ההחזר בוצע. החיוב על המטלות שבחרת להשאיר לא עבר, ולכן הן הוסרו.");
     } else if (result.data.keep_charge === "unknown") {
       toast.info("ההחזר בוצע. מצב החיוב על המטלות לא ברור, והצוות יבדוק אותו.");
     } else {
@@ -129,7 +129,7 @@ export default function RefundCancelDialog({ open, onOpenChange, onDone }: Props
         ) : (
           <div className="space-y-5 text-sm">
             <fieldset className="space-y-2">
-              <legend className="font-bold">למה אתם מבטלים? (לא חובה)</legend>
+              <legend className="font-bold">מה הסיבה לביטול? (לא חובה)</legend>
               <p className="text-muted-foreground">התשובה לא משנה את סכום ההחזר ועוזרת לנו לטפל בבעיות.</p>
               {REASONS.map((item) => (
                 <label key={item.value} className="flex cursor-pointer items-center gap-2">
@@ -151,7 +151,7 @@ export default function RefundCancelDialog({ open, onOpenChange, onDone }: Props
 
             {preview.tasks.length > 0 && (
               <div className="space-y-2">
-                <p className="font-bold">מה יקרה למטלות שלכם</p>
+                <p className="font-bold">מה יקרה למטלות שלך</p>
                 {free.length > 0 && (
                   <ul className="space-y-1">
                     {free.map((task) => (
@@ -164,7 +164,7 @@ export default function RefundCancelDialog({ open, onOpenChange, onDone }: Props
                 )}
                 {optional.length > 0 && (
                   <>
-                    <p>{optional.length === 1 ? "מטלה פתוחה אחת תוסר" : `${optional.length} מטלות פתוחות יוסרו`}, אלא אם תבחרו להשאיר אותן בתשלום נפרד.</p>
+                    <p>{optional.length === 1 ? "מטלה פתוחה אחת תוסר" : `${optional.length} מטלות פתוחות יוסרו`}, אלא אם בוחרים להשאיר אותן בתשלום נפרד.</p>
                     <label className="flex cursor-pointer items-start gap-2 rounded-2xl border border-border p-3">
                       <Checkbox checked={keepPaid} onCheckedChange={(value) => setKeepPaid(value === true)} className="mt-0.5" />
                       <span>אני רוצה להשאיר מטלות פתוחות, בעמלת פרסום של {formatNis(preview.task_fee)} לכל מטלה. החיוב נפרד ומתבצע רק אחרי ההחזר.</span>

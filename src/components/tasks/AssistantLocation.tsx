@@ -49,7 +49,7 @@ export default function AssistantLocation({ query, onConfirm }: Props) {
   return (
     <div className="rounded-2xl border border-border bg-card p-4" aria-label="אישור מיקום המטלה">
       <h3 className="font-bold">איפה בדיוק נפגשים?</h3>
-      <p className="mt-1 text-sm text-muted-foreground">בחרו את המקום המתאים. אם המטלה לידו, סמנו במפה את נקודת המפגש.</p>
+      <p className="mt-1 text-sm text-muted-foreground">יש לבחור את המקום המתאים. אם המטלה לידו, אפשר לסמן במפה את נקודת המפגש.</p>
       <form className="my-3 flex gap-2" onSubmit={(event) => {
         event.preventDefault();
         if (search.trim()) setRequest((current) => ({ query: search.trim(), attempt: current.attempt + 1 }));
@@ -61,7 +61,7 @@ export default function AssistantLocation({ query, onConfirm }: Props) {
       {!isLoaded ? <GoogleMapsLoadState error={mapError} retry={retry} className="p-4" /> : (
         <>
           <p role="status" className="text-sm text-muted-foreground">
-            {loading ? "מחפש את המקום…" : error || (places.length === 0 ? "לא נמצא מקום מתאים. נסו שם מקום ועיר או כתובת מדויקת." : "תוצאות מ-Google Maps")}
+            {loading ? "מחפש את המקום…" : error || (places.length === 0 ? "לא נמצא מקום מתאים. כדאי לנסות שם מקום ועיר או כתובת מדויקת." : "תוצאות מ-Google Maps")}
           </p>
           <div className="my-3 flex flex-col gap-2" role="group" aria-label="מקומות שנמצאו">
             {places.map((place, index) => (
@@ -79,7 +79,7 @@ export default function AssistantLocation({ query, onConfirm }: Props) {
                 formattedAddress: selected?.formattedAddress || search.trim(),
               })} />
           )}
-          {selected && !selected.precise && <p className="mt-2 text-sm">זהו אזור כללי. הזינו כתובת מדויקת או סמנו את נקודת המפגש במפה.</p>}
+          {selected && !selected.precise && <p className="mt-2 text-sm">זהו אזור כללי. כדאי להזין כתובת מדויקת או לסמן את נקודת המפגש במפה.</p>}
           <Button type="button" className="mt-3 w-full" disabled={loading || !selected?.precise}
             onClick={() => { if (selected?.precise) onConfirm({ query, formattedAddress: selected.formattedAddress, lat: selected.lat, lng: selected.lng }); }}>
             אישור נקודת המפגש

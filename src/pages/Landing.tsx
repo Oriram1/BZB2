@@ -148,7 +148,7 @@ const Landing = () => {
             מוכנים להתחיל? 🚀
           </h2>
           <p className="text-primary-foreground/80 mb-10 text-lg">
-            הצטרפו לקהילת Busy Bee עוד היום
+            זה הזמן להצטרף לקהילת Busy Bee
           </p>
           <Button
             size="lg"

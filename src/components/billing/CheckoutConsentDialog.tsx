@@ -95,7 +95,7 @@ const CheckoutConsentDialog = ({ open, plan, busy, overdue = false, onOpenChange
               disabled={!agreed || busy || !info}
               className="w-full py-6 text-base font-extrabold gradient-honey text-primary-foreground rounded-2xl border-none"
             >
-              {busy ? <Loader2 className="animate-spin" size={18} /> : "התחילו חודש חינם 🎁"}
+              {busy ? <Loader2 className="animate-spin" size={18} /> : "להתחלת חודש חינם 🎁"}
             </Button>
           )}
           {/* While the free month is on offer, paying up front gives the customer

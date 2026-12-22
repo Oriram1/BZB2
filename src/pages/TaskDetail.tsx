@@ -243,7 +243,7 @@ const TaskDetail = () => {
     const { data, error } = await supabase.rpc("my_guardian_status");
     setApplying(false);
     if (error || typeof data?.can_participate !== "boolean") {
-      toast.error("לא הצלחנו לבדוק את אישור ההורה. נסו שוב.");
+      toast.error("לא הצלחנו לבדוק את אישור ההורה. אפשר לנסות שוב.");
       return;
     }
     if (data.has_birth_date && !data.bee_eligible) {
@@ -292,7 +292,7 @@ const TaskDetail = () => {
     const error = await archiveTask(user.id, task);
     setLoading(false);
     if (error) {
-      toast.error("לא הצלחנו למחוק את המטלה. נסו שוב בעוד רגע");
+      toast.error("לא הצלחנו למחוק את המטלה. אפשר לנסות שוב בעוד רגע");
     } else {
       toast.success("המטלה נמחקה בהצלחה 🗑️");
       navigate("/my-tasks");
@@ -523,7 +523,7 @@ const TaskDetail = () => {
           )}
 
           <div className="flex h-[46px] items-center justify-between gap-3 rounded-[8px] border border-[#E86E40]/[0.14] bg-[#FFF2EE] px-3.5">
-            <p className="text-[22px] font-medium leading-7 text-[#151515] tabular">{formatCurrency(task.payment)}</p>
+            <p className="text-[22px] font-medium leading-7 text-[#151515] tabular-nums">{formatCurrency(task.payment)}</p>
             <p className="text-xs leading-[18px] text-[#565658]/65">{task.payment_type === "hour" ? "לשעת עבודה" : "למשימה זו"}</p>
           </div>
         </div>

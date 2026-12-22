@@ -1,5 +1,5 @@
 import { MerchantDetails } from "@/components/billing/PurchaseDocuments";
-import { modelEnabled } from "../../supabase/functions/_shared/aiPolicy";
+import { assistantEnabled } from "../../supabase/functions/_shared/aiPolicy";
 import { useTaskImage } from "@/hooks/useTaskImage";
 import { publicationPaymentTiming } from "@/lib/taskPaymentCopy";
 import { TASK_TAGS } from "@/lib/taskTags";
@@ -118,7 +118,7 @@ const CreateTask = () => {
   const [confirmQuote, setConfirmQuote] = useState<PublishQuote | null>(null);
   const [searchParams] = useSearchParams();
   // The assistant opens first; a restored draft goes straight back to the form.
-  const [assistantOpen, setAssistantOpen] = useState(() => modelEnabled && searchParams.get("resume") !== "1" && !duplicateDraft);
+  const [assistantOpen, setAssistantOpen] = useState(() => assistantEnabled && searchParams.get("resume") !== "1" && !duplicateDraft);
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
   const [restoredImageUrl, setRestoredImageUrl] = useState<string | null>(() => duplicateDraft?.imageUrl ?? null);
   const imagePreview = useTaskImage(localImage ?? restoredImageUrl);
@@ -135,7 +135,7 @@ const CreateTask = () => {
   useEffect(() => {
     if (!duplicateDraft) return;
     const missing = duplicateDraft.omittedFields.length ? ` לא הועתקו ${duplicateDraft.omittedFields.join(" ו")}: הטופס תומך בימים מלאים בלבד.` : "";
-    toast.info(`פרטי המטלה הועתקו. בדקו את המועד לפני הפרסום.${missing}`);
+    toast.info(`פרטי המטלה הועתקו. כדאי לבדוק את המועד לפני הפרסום.${missing}`);
     navigate(location.pathname, { replace: true, state: null });
   // Consume the navigation draft once; later edits must not be overwritten.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -225,7 +225,7 @@ const CreateTask = () => {
     }));
     setAssistantOpen(false);
     setStep(missing.length ? Math.min(...missing.map((field) => stepOfField[field])) : SUMMARY_STEP);
-    if (missing.length === 0) toast.success("הטופס מולא. בדקו את הפרטים לפני הפרסום");
+    if (missing.length === 0) toast.success("הטופס מולא. כדאי לבדוק את הפרטים לפני הפרסום");
 
     if (location && location.query === fields.location) {
       updateForm("location", location.formattedAddress);
@@ -291,7 +291,7 @@ const CreateTask = () => {
   };
 
   /** Back from the self-filling form to the assistant, which keeps the text already typed there. */
-  const backToAssistant = modelEnabled ? () => { setAssistantMounted(true); setAssistantOpen(true); } : undefined;
+  const backToAssistant = assistantEnabled ? () => { setAssistantMounted(true); setAssistantOpen(true); } : undefined;
 
   /** The button stays orange as designed, so a press says what is still empty. */
   const leaveSelfFilling = () => {
@@ -480,7 +480,7 @@ const CreateTask = () => {
         {quote && !quote.billing_off && quote.free_slot && (
           <div className="mb-6 rounded-2xl bg-primary text-primary-foreground shadow-card px-5 py-4 text-center" data-testid="first-task-banner">
             <p className="text-xl font-extrabold">🎁 המטלה הראשונה עלינו!</p>
-            <p className="text-sm mt-1 opacity-90">כיף שהגעתם! אפשר לפרסם אותה בלי כרטיס אשראי ובלי שום חיוב. רק מהמטלה הבאה נבקש פרטי תשלום.</p>
+            <p className="text-sm mt-1 opacity-90">כיף שהגעת! אפשר לפרסם אותה בלי כרטיס אשראי ובלי שום חיוב. רק מהמטלה הבאה נבקש פרטי תשלום.</p>
           </div>
         )}
 
@@ -491,7 +491,7 @@ const CreateTask = () => {
         )}
         {!assistantOpen && (step === 1 ? (
           <SelfFillingStep form={form} onChange={updateForm} onBack={backToAssistant ?? goBack} onNext={leaveSelfFilling}
-            costText={`המטלה הראשונה שלכם חינם${fees ? `, ואחריה ${feeText(fees.task_fee)} למשימה (חינם למנויים)` : ""}. הסכום המדויק יופיע בסיכום, לפני שמשלמים.`} />
+            costText={`המטלה הראשונה שלך חינם${fees ? `, ואחריה ${feeText(fees.task_fee)} למשימה (חינם למנויים)` : ""}. הסכום המדויק יופיע בסיכום, לפני שמשלמים.`} />
         ) : (<>
         <div className="flex items-center justify-between mb-8 px-1 sm:px-2 overflow-x-auto py-2" role="region" aria-label="שלבי התקדמות">
           {steps.map((s, i) => {
@@ -737,10 +737,10 @@ const CreateTask = () => {
             >
               <h3 className="font-extrabold text-foreground text-base mb-3">עלות הפרסום</h3>
               {quote.free_slot && (
-                <p className="text-sm font-bold text-primary-ink">המטלה הראשונה שלכם חינם 🎁</p>
+                <p className="text-sm font-bold text-primary-ink">המטלה הראשונה שלך חינם 🎁</p>
               )}
               {quote.subscriber && quote.insurance_fee === 0 && (
-                <p className="text-sm font-bold text-primary-ink">המנוי שלכם כולל פרסום ללא עלות</p>
+                <p className="text-sm font-bold text-primary-ink">המנוי שלך כולל פרסום ללא עלות</p>
               )}
               {!quote.free_slot && !quote.subscriber && (
                 <p className="text-sm text-foreground">עמלת פרסום: {formatCurrency(quote.task_fee)}</p>
@@ -770,7 +770,7 @@ const CreateTask = () => {
                   <div aria-live="polite" aria-atomic="true" className="space-y-2 text-start text-sm text-foreground">
                     {paymentMode === "saved_card" ? <p>
                       המטלה תישלח לאישור. ברגע שנאשר אותה, נחייב את הכרטיס
-                      {confirmQuote?.card_last4 ? ` שמסתיים ב־${confirmQuote.card_last4}` : " ששמרתם"} ב־
+                      {confirmQuote?.card_last4 ? ` שמסתיים ב־${confirmQuote.card_last4}` : " ששמרת"} ב־
                       <strong className="text-foreground">{confirmQuote ? formatCurrency(confirmQuote.due) : ""}</strong>
                       {confirmQuote && confirmQuote.task_fee > 0 && confirmQuote.insurance_fee > 0
                         ? ` (עמלת פרסום ${formatCurrency(confirmQuote.task_fee)} + ביטוח ${formatCurrency(confirmQuote.insurance_fee)})`
@@ -779,9 +779,9 @@ const CreateTask = () => {
                           : " (עמלת פרסום)"}
                       , והמטלה תעלה לאפליקציה אחרי שהחיוב עבר.
                     </p>
-                    : paymentMode === "new_card" ? <p>הכרטיס יישמר בדף מאובטח של Cardcom ללא חיוב. לאחר השמירה חזרו לטופס ושלחו את המטלה לאישור. הכרטיס יחויב ב־{confirmQuote ? formatCurrency(confirmQuote.due) : ""} רק אחרי שנאשר את המטלה.</p>
-                    : <p>ייפתח דף התשלום של Cardcom ותשלמו עכשיו <strong>{confirmQuote ? formatCurrency(confirmQuote.due) : ""}</strong>, לפני אישור המטלה. אמצעי התשלום הזמינים תלויים במכשיר ובחברת הסליקה. אם המטלה תידחה לאחר התשלום, נפתח בקשה להחזר מלא.</p>}
-                    {(paymentMode === "saved_card" || paymentMode === "new_card") && <p>אם המטלה לא תאושר, לא תחויבו בכלום.</p>}
+                    : paymentMode === "new_card" ? <p>הכרטיס יישמר בדף מאובטח של Cardcom ללא חיוב. לאחר השמירה יש לחזור לטופס ולשלוח את המטלה לאישור. הכרטיס יחויב ב־{confirmQuote ? formatCurrency(confirmQuote.due) : ""} רק אחרי שנאשר את המטלה.</p>
+                    : <p>ייפתח דף התשלום של Cardcom לתשלום עכשיו של <strong>{confirmQuote ? formatCurrency(confirmQuote.due) : ""}</strong>, לפני אישור המטלה. אמצעי התשלום הזמינים תלויים במכשיר ובחברת הסליקה. אם המטלה תידחה לאחר התשלום, נפתח בקשה להחזר מלא.</p>}
+                    {(paymentMode === "saved_card" || paymentMode === "new_card") && <p>אם המטלה לא תאושר, לא יבוצע שום חיוב.</p>}
                   </div>
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -888,7 +888,7 @@ const publishErrorMessage = (error: { message: string; code?: string }) => {
     [PG_INSUFFICIENT_PRIVILEGE]: "רק משתמש מסוג מציע מטלות יכול לפרסם מטלה.",
     role_age_restricted: "גילך מחוץ לטווח המותר לפרסום מטלות.",
     card_required: "צריך לשמור כרטיס אשראי לפני פרסום מטלה בתשלום.",
-    too_many_submissions: "שלחתם הרבה מטלות בשעה האחרונה. אפשר לנסות שוב בעוד כמה דקות.",
+    too_many_submissions: "נשלחו הרבה מטלות בשעה האחרונה. אפשר לנסות שוב בעוד כמה דקות.",
     too_many_pending_payment: "יש כבר 3 מטלות שממתינות לתשלום. כדאי להסדיר אותן קודם.",
   }, "שגיאה בפרסום המטלה: " + error.message);
 };

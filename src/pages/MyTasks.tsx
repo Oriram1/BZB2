@@ -213,7 +213,7 @@ const MyTasks = () => {
         const { data: taskRows, error: taskError } = publishedResult;
 
         if (taskError) {
-          toast.error("לא הצלחנו לטעון את המטלות שפרסמתם");
+          toast.error("לא הצלחנו לטעון את המטלות שפרסמת");
         } else {
           nextPublishedTasks.push(...((taskRows ?? []) as unknown as PublishedTask[]));
 
@@ -575,7 +575,7 @@ const MyTasks = () => {
                   </Button>
                   <div className="mt-6 min-h-[87px] rounded-[8px] border border-[#E0DCF2] bg-[#F3F2FA] px-[13px] pt-3 pb-3 text-right">
                     <p className="flex items-center gap-1.5 font-semibold text-sm leading-[18px] text-[#151515]">טיפ קטן<Eye size={15} className="text-[#655FB6]" aria-hidden="true" /></p>
-                    <p className="mt-1 me-auto max-w-[272px] text-[13px] leading-5 text-[#151515]">הוסיפו תיאור ברור, מיקום ותשלום הוגן כדי לקבל יותר מועמדים.</p>
+                    <p className="mt-1 me-auto max-w-[272px] text-[13px] leading-5 text-[#151515]">כדאי להוסיף תיאור ברור, מיקום ותשלום הוגן כדי לקבל יותר מועמדים.</p>
                   </div>
                 </div>
               ) : applications.map((application) => {
@@ -624,7 +624,7 @@ const MyTasks = () => {
 
                     {application.message && (
                       <p className="mt-3 rounded-2xl bg-muted/60 px-3 py-2 text-sm text-foreground whitespace-pre-wrap">
-                        <span className="block text-xs font-bold text-muted-foreground mb-0.5">מה הם כתבו</span>
+                        <span className="block text-xs font-bold text-muted-foreground mb-0.5">מה נכתב</span>
                         {application.message}
                       </p>
                     )}
@@ -711,7 +711,7 @@ const MyTasks = () => {
                 <p className="py-12 text-center text-muted-foreground">טוען מטלות…</p>
               ) : publishedTasks.length === 0 ? (
                 <div className="rounded-[14px] bg-card shadow-card p-8 text-center">
-                  <p className="font-bold">עדיין לא פרסמתם מטלות</p>
+                  <p className="font-bold">עדיין לא פרסמת מטלות</p>
                   <Button className="mt-4 rounded-full bg-primary text-primary-foreground hover:bg-primary/90" asChild>
 <Link to="/create-task">פרסום מטלה</Link>
 </Button>
@@ -751,9 +751,9 @@ const MyTasks = () => {
                         המטלה ממתינה לאישור. {Number(task.payment_due) > 0
                           ? task.payment_mode === "one_time"
                             ? task.charged_at
-                              ? `שילמתם ${formatNis(Number(task.payment_due))}. אם המטלה תידחה, נפתח בקשה להחזר מלא.`
-                              : "אפשר לשלם כבר עכשיו או לחכות לאישור. אם תשלמו מראש והמטלה תידחה, נפתח בקשה להחזר מלא. הכרטיס השמור לא יחויב אוטומטית."
-                            : `הכרטיס יחויב ב־${formatNis(Number(task.payment_due))} רק אחרי האישור. אם המטלה תידחה, לא תחויבו.`
+                              ? `שילמת ${formatNis(Number(task.payment_due))}. אם המטלה תידחה, נפתח בקשה להחזר מלא.`
+                              : "אפשר לשלם כבר עכשיו או לחכות לאישור. אם התשלום נעשה מראש והמטלה תידחה, נפתח בקשה להחזר מלא. הכרטיס השמור לא יחויב אוטומטית."
+                            : `הכרטיס יחויב ב־${formatNis(Number(task.payment_due))} רק אחרי האישור. אם המטלה תידחה, לא יבוצע חיוב.`
                           : "היא תעלה לאפליקציה מיד אחרי האישור."}
                         </p>
                         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#E86E40]/25 text-primary" aria-hidden="true"><Clock size={20} /></span>
@@ -772,7 +772,7 @@ const MyTasks = () => {
                           {task.payment_mode === "one_time" ? `המטלה אושרה וממתינה לתשלום (${formatNis(Number(task.payment_due))}).` : `המטלה אושרה אבל החיוב (${formatNis(Number(task.payment_due))}) לא עבר.`}
                         </p>
                         <p className="mt-1 text-muted-foreground">
-                          {task.payment_mode === "one_time" ? "בחרו אמצעי תשלום כדי להשלים את הפרסום. הכרטיס השמור לא חויב." : "כדאי לנסות כרטיס אחר או לפנות לחברת האשראי."} אם לא ישולם תוך 7 ימים המטלה תחזור לטיוטה, בלי חיוב.
+                          {task.payment_mode === "one_time" ? "יש לבחור אמצעי תשלום כדי להשלים את הפרסום. הכרטיס השמור לא חויב." : "כדאי לנסות כרטיס אחר או לפנות לחברת האשראי."} אם לא ישולם תוך 7 ימים המטלה תחזור לטיוטה, בלי חיוב.
                         </p>
                         <div className="mt-3">
                           <Button disabled={payingTask === task.id} onClick={() => setPayChoice(task)} className="w-full min-h-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-extrabold">
@@ -785,7 +785,7 @@ const MyTasks = () => {
                       <div className="mt-3 rounded-2xl bg-muted/60 p-3 text-sm">
                         <p className="text-foreground">
                           {task.publish_state === "draft"
-                            ? "לא התקבל תשלום והמטלה חזרה לטיוטה. לא חויבתם."
+                            ? "לא התקבל תשלום והמטלה חזרה לטיוטה. לא בוצע חיוב."
                             : rejectedTaskNotice(task.payment_mode === "one_time", Boolean(task.charged_at))}
                         </p>
                         <Button size="sm" disabled={payingTask === task.id} onClick={() => sendAgain(task)} className="mt-2 rounded-full font-bold">
@@ -831,7 +831,7 @@ const MyTasks = () => {
                             setPausedTaskIds((current) => { const next = new Set(current); next.delete(task.id); return next; });
                             toast.success(task.publish_state === "live" && task.screening === "clean" ? "פרסום המטלה חודש" : "ההשהיה בוטלה. מצב הפרסום האחר של המטלה לא השתנה.");
                           } catch {
-                            toast.error("לא הצלחנו לחדש את הפרסום. נסו שוב.");
+                            toast.error("לא הצלחנו לחדש את הפרסום. אפשר לנסות שוב.");
                           } finally {
                             setResumingTask(null);
                           }
@@ -877,7 +877,7 @@ const MyTasks = () => {
                 <p className="py-12 text-center text-muted-foreground">טוען מטלות…</p>
               ) : displayedPerformingTasks.length === 0 ? (
                 <div className="rounded-[14px] bg-card shadow-card p-8 text-center">
-                  <p className="font-bold">{showCompletedOnly ? "עדיין לא השלמתם מטלות" : "עדיין לא הגשתם מועמדות"}</p>
+                  <p className="font-bold">{showCompletedOnly ? "עדיין לא השלמת מטלות" : "עדיין לא הגשת מועמדות"}</p>
                   <Button className="mt-4 rounded-full bg-primary text-primary-foreground hover:bg-primary/90" asChild>
 <Link to="/tasks">למטלות הזמינות</Link>
 </Button>
@@ -887,7 +887,7 @@ const MyTasks = () => {
                   {pendingPerformerRatings.length > 0 && (
                     <div className="rounded-3xl border border-primary/30 bg-primary/5 p-4">
                       <p className="font-bold text-foreground">דירוגים ממתינים</p>
-                      <p className="mt-1 text-sm text-muted-foreground">ביצעתם משימה. דירוג מהיר למפרסם:</p>
+                      <p className="mt-1 text-sm text-muted-foreground">ביצעת משימה. דירוג מהיר למפרסם:</p>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {pendingPerformerRatings.map((task) => (
                           <Button

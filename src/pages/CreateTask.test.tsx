@@ -8,16 +8,16 @@ vi.mock("@/lib/taskFees", () => ({ useTaskFees: () => null, feeText: () => "" })
 vi.mock("@/lib/taskBilling", () => ({
   fetchPublishQuote: async () => null, payTaskOnce: vi.fn(), startTaskCardSetup: vi.fn(), TASK_DRAFT_KEY: "test-draft",
 }));
-const policy = vi.hoisted(() => ({ modelEnabled: false }));
+const policy = vi.hoisted(() => ({ assistantEnabled: false }));
 vi.mock("../../supabase/functions/_shared/aiPolicy", () => policy);
-afterEach(() => { policy.modelEnabled = false; });
+afterEach(() => { policy.assistantEnabled = false; });
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: vi.fn() } } }));
 vi.mock("@/components/PageHeader", () => ({ default: ({ onBack }: { onBack?: () => void }) => <button onClick={onBack}>חזרה למסך הקודם</button> }));
 vi.mock("@/components/tasks/GoogleMapPicker", () => ({ default: () => null }));
 afterEach(cleanup);
 
 it("keeps the assistant text when returning from the self-filling form", () => {
-  policy.modelEnabled = true;
+  policy.assistantEnabled = true;
   render(<MemoryRouter><CreateTask /></MemoryRouter>);
   fireEvent.change(screen.getByLabelText("תיאור המטלה"), { target: { value: "צריך עזרה בגינה" } });
   fireEvent.click(screen.getByRole("button", { name: "אמלא בעצמי" }));
@@ -33,7 +33,7 @@ it("opens the self-filling form when the provider is paused", () => {
 });
 
 it("returns to the assistant from the form's own back button", () => {
-  policy.modelEnabled = true;
+  policy.assistantEnabled = true;
   render(<MemoryRouter><CreateTask /></MemoryRouter>);
   fireEvent.click(screen.getByRole("button", { name: "אמלא בעצמי" }));
   fireEvent.click(screen.getByRole("button", { name: "הקודם" }));

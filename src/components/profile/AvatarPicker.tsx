@@ -12,8 +12,8 @@ import { uploadAvatar, type AvatarUploadError } from "@/lib/avatarUpload";
 const UPLOAD_ERRORS: Record<AvatarUploadError, string> = {
   not_image: "ניתן להעלות רק קובץ תמונה",
   too_large: "התמונה גדולה מדי (מקסימום 10MB)",
-  upload_failed: "שגיאה בהעלאת התמונה, נסו שוב",
-  profile_failed: "התמונה הועלתה אבל לא נשמרה בפרופיל, נסו שוב",
+  upload_failed: "שגיאה בהעלאת התמונה, אפשר לנסות שוב",
+  profile_failed: "התמונה הועלתה אבל לא נשמרה בפרופיל, אפשר לנסות שוב",
 };
 
 interface AvatarPickerProps {

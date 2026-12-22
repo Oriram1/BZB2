@@ -16,6 +16,6 @@ it("does not mistake a rejected prepaid task for an uncharged card", () => {
     id: "rejected", event_type: "task_rejected", data: { task_name: "בדיקה" },
     read_at: null, created_at: "2026-12-18", link: "/my-tasks",
   });
-  expect(body).toContain("אם שילמתם מראש");
+  expect(body).toContain("אם שילמת מראש");
   expect(body).not.toContain("לא חויבתם");
 });

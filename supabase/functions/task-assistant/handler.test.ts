@@ -41,13 +41,16 @@ const EXTRACTED = {
 
 /** Fake quota RPC and Gemini; `model.calls` counts paid calls. */
 function run(
-  state: { allow?: boolean; model: (body: Record<string, unknown>) => Response },
+  state: { allow?: boolean; guardian?: Record<string, boolean>; model: (body: Record<string, unknown>) => Response },
   test: (model: { calls: number }) => Promise<void>,
 ) {
   const model = { calls: 0 };
   return withFakeSupabase({
     env: { GEMINI_API_KEY: "test-key" },
     route: (url, init) => {
+      if (url.includes("/rpc/my_guardian_status")) {
+        return Response.json(state.guardian ?? { active: true, eligible: true, required: false });
+      }
       if (url.includes("/rpc/consume_task_assistant_quota")) {
         const allowed = state.allow ?? true;
         return Response.json({ allowed, retry_after: allowed ? 0 : 30 });
@@ -70,6 +73,23 @@ Deno.test("task assistant rejects unauthenticated and malformed requests before 
     assertEquals((await handleTaskAssistant(postRequest('{"messages":[{"role":"assistant","text":"x"}]}'))).status, 400);
     assertEquals(model.calls, 0);
   }));
+
+Deno.test("task assistant never sends anything from a minor to the model", async () => {
+  for (const guardian of [
+    { active: true, eligible: true, required: true },
+    { active: true, eligible: false, required: false },
+    { active: false, eligible: true, required: false },
+  ]) {
+    await run({ guardian, model: modelReplies("{}") }, async (model) => {
+      for (const body of [ASK, JSON.stringify({ audio: { mimeType: "audio/webm", data: "AAAA" } })]) {
+        const response = await handleTaskAssistant(postRequest(body));
+        assertEquals(response.status, 403);
+        assertEquals(await response.json(), { error: "assistant_adults_only" });
+      }
+      assertEquals(model.calls, 0);
+    });
+  }
+});
 
 Deno.test("task assistant returns sanitized fields and what is still missing", () =>
   run({ model: modelReplies(JSON.stringify(EXTRACTED)) }, async (model) => {
