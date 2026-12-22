@@ -425,7 +425,7 @@ const MyTasks = () => {
       paymentTab.close();
       setPayingTask(null);
       toast.error(paymentErrorText(result.code), result.code === "session_expired" ? {
-        action: { label: "כניסה מחדש", onClick: () => navigate("/login", { state: { from: ROUTES.myPublishedTasks } }) },
+        action: { label: "התחברות מחדש", onClick: () => navigate("/login", { state: { from: ROUTES.myPublishedTasks } }) },
       } : undefined);
       return;
     }

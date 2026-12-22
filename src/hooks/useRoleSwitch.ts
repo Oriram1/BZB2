@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { roleLabel } from "@/lib/roles";
+import { showRoleNotice } from "@/lib/roleNotice";
 import { switchMyRole } from "@/lib/roleSwitch";
 import { homePathFor, ROUTES, type AppRole } from "@/lib/routes";
 
@@ -22,7 +22,7 @@ export function useRoleSwitch() {
     setSwitching(false);
     if (!switched) return false;
     await refreshUserState();
-    toast.success(`עברתם לתפקיד ${roleLabel(target)}`);
+    showRoleNotice(target);
     navigate(homePathFor(target), { replace: true });
     return true;
   };

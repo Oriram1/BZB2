@@ -12,6 +12,7 @@ import { queryClient } from "@/lib/queryClient";
 import { ROUTE_ROLES, ROUTES } from "@/lib/routes";
 const Landing = lazy(() => import("./pages/Landing"));
 const Auth = lazy(() => import("./pages/Auth"));
+const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Login = lazy(() => import("./pages/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const AppGoogleAuth = lazy(() => import("./pages/AppGoogleAuth"));
@@ -38,6 +39,7 @@ const Admin = lazy(() => import("./pages/Admin"));
 const Settings = lazy(() => import("./pages/Settings"));
 const ParentView = lazy(() => import("./pages/ParentView"));
 import { MobileNav, FloatingNavTrigger } from "./components/MobileNav";
+import { RoleSwitchNotice } from "@/components/RoleSwitchNotice";
 import { NavDrawerProvider } from "./components/NavDrawerContext";
 import PresenceTracker from "./components/PresenceTracker";
 import InstallPrompt from "./components/InstallPrompt";
@@ -125,6 +127,7 @@ const App = () => (
           <SkipToContent />
           <BirthDatePrompt />
           <MobileNav />
+          <RoleSwitchNotice />
           <PresenceTracker />
           <RouteViewport>
             <Suspense fallback={<div className="figma min-h-screen bg-background"><div className="h-[61px] border-b border-border bg-card" aria-hidden="true" /><DelayedFallback><div role="status" aria-label="העמוד נטען" className="mx-auto max-w-5xl space-y-4 p-6 motion-reduce:[&>*]:animate-none"><div className="h-10 w-1/2 animate-pulse rounded bg-secondary" /><div className="h-48 animate-pulse rounded bg-secondary" /><div className="h-32 animate-pulse rounded bg-secondary" /></div></DelayedFallback></div>} >
@@ -132,6 +135,7 @@ const App = () => (
               <Route path={ROUTES.home} element={<AppEntry />} />
               <Route path={ROUTES.about} element={<Landing />} />
               <Route path={ROUTES.auth} element={<Auth />} />
+              <Route path={ROUTES.onboarding} element={<Onboarding />} />
               <Route path={ROUTES.login} element={<Login />} />
               <Route path={ROUTES.resetPassword} element={<ResetPassword />} />
               <Route path={ROUTES.authCallback} element={<AuthCallback />} />

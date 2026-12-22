@@ -20,7 +20,7 @@ test('adds a second role and switches modes without losing either role', async (
     await page.getByRole('button', { name: 'הכרחיות בלבד' }).click();
     await page.getByLabel('אימייל').fill(email);
     await page.getByLabel('סיסמה', { exact: true }).fill(password);
-    await page.getByRole('button', { name: /כניסה/ }).click();
+    await page.getByRole('button', { name: 'התחברות', exact: true }).click();
     await expect(page).toHaveURL(/\/tasks/, { timeout: 20000 });
     await page.getByRole('button', { name: 'פתיחת תפריט' }).click();
     await page.getByRole('button', { name: /הפעלת אפשרות מציע מטלות/ }).click();
@@ -67,7 +67,7 @@ test('adult worker can opt into publisher role during signup', async ({ page }) 
     await page.getByLabel('סיסמה', { exact: true }).fill('Example!123');
     await page.getByRole('checkbox', { name: /תנאי השימוש/ }).check();
     const signupResponse = page.waitForResponse((response) => new URL(response.url()).pathname === '/auth/v1/signup' && response.request().method() === 'POST');
-    await page.getByRole('button', { name: /יאללה, נרשמים/ }).click();
+    await page.getByRole('button', { name: 'יצירת חשבון', exact: true }).click();
     const signup = await (await signupResponse).json();
     signupUserId = signup.user?.id ?? signup.id;
     await expect(page).toHaveURL(/\/tasks/, { timeout: 20000 });
@@ -104,7 +104,7 @@ test('an existing publisher can add the worker role and retain publisher access'
     await page.getByRole('button', { name: 'הכרחיות בלבד' }).click();
     await page.getByLabel('אימייל').fill(email);
     await page.getByLabel('סיסמה', { exact: true }).fill(password);
-    await page.getByRole('button', { name: /כניסה/ }).click();
+    await page.getByRole('button', { name: 'התחברות', exact: true }).click();
     await expect(page).toHaveURL(/\/create-task/, { timeout: 20000 });
     await page.getByRole('button', { name: 'פתיחת תפריט' }).click();
     await page.getByRole('button', { name: /הפעלת אפשרות מבצע מטלות/ }).click();

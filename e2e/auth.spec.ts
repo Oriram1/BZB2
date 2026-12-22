@@ -10,10 +10,13 @@ test.describe('Authentication & Profile Flows', () => {
     await expect(ctaButton).toBeVisible();
   });
 
-  test('Auth role selection page renders tasker and bee options', async ({ page }) => {
+  test('Welcome screen offers one account for both roles, and the form asks where to start', async ({ page }) => {
     await page.goto('/auth');
-    await expect(page.locator('text=מציע מטלות')).toBeVisible();
-    await expect(page.locator('text=לקבלת מטלות')).toBeVisible();
+    await expect(page.getByText('אפשר להוסיף תפקיד נוסף בהמשך, בהתאם לגיל.')).toBeVisible();
+    await page.getByRole('link', { name: 'יצירת חשבון', exact: true }).click();
+    await expect(page).toHaveURL(/\/register$/);
+    await expect(page.getByRole('radio', { name: 'פרסום מטלות' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'ביצוע מטלות' })).toBeVisible();
   });
 
   test('Login screen renders login form inputs', async ({ page }) => {

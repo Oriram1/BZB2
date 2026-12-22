@@ -1,9 +1,8 @@
 import { Fragment, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu } from "lucide-react";
 import {
   X, User as UserCircle, Heart, CaretLeft, CheckCircle, Question, SignOut as LogOut, Bell, ArrowRight, Checks as CheckCheck,
-  House, SignIn, ListMagnifyingGlass, MagicWand, FileText, ChatCircle,
+  House, SignIn, List, ListMagnifyingGlass, MagicWand, FileText, ChatCircle,
   Gear, CreditCard, ShieldCheck, Scroll, LockSimple, Receipt, type Icon as PhosphorIcon,
 } from "@phosphor-icons/react";
 import { ROUTES } from "@/lib/routes";
@@ -21,7 +20,7 @@ import { formFor } from "@shared/gender.ts";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useRoleSwitch } from "@/hooks/useRoleSwitch";
 import { roleLabel } from "@/lib/roles";
-import { registerPath } from "@/lib/routes";
+import { AddRoleDialog } from "@/components/AddRoleDialog";
 
 /**
  * A closed drawer must be unreachable by keyboard and screen reader, not just
@@ -92,7 +91,7 @@ export function NavDrawerTrigger({ floating = false, className }: { floating?: b
       aria-label="פתיחת תפריט"
       aria-expanded={open}
     >
-      <Menu className="w-6 h-6" aria-hidden="true" />
+      <List size={24} aria-hidden="true" />
     </button>
   );
 }
@@ -107,6 +106,7 @@ export function FloatingNavTrigger() {
 export function MobileNav() {
   const { open, setOpen } = useNavDrawer();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [roleToAdd, setRoleToAdd] = useState<"bee" | "tasker" | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, profile, roles, activeRole, activeRoleError, signOut } = useAuth();
@@ -186,8 +186,8 @@ export function MobileNav() {
         aria-label="תפריט ניווט"
         {...inertWhenClosed(open)}
         className={cn(
-          "figma fixed top-0 start-0 z-50 h-full w-72 pt-[env(safe-area-inset-top)] bg-card border-e-[0.8px] border-[#E8E3D9] rounded-e-[10px] shadow-[-4px_4px_16px_rgba(31,33,43,0.12)] transition-transform duration-300 ease-in-out flex flex-col",
-          open ? "translate-x-0" : "rtl:translate-x-full ltr:-translate-x-full"
+          "figma fixed top-0 start-0 z-50 h-full w-72 pt-[env(safe-area-inset-top)] bg-card border-e-[0.8px] border-[#E8E3D9] rounded-e-[10px] transition-transform duration-300 ease-in-out flex flex-col",
+          open ? "translate-x-0 shadow-[-4px_4px_16px_rgba(31,33,43,0.12)]" : "rtl:translate-x-full ltr:-translate-x-full"
         )}
       >
         <div className="p-4 border-b border-border">
@@ -262,7 +262,7 @@ export function MobileNav() {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold">אורח</p>
                 <Link to="/auth" onClick={() => setOpen(false)} className="text-xs text-primary-ink hover:underline">
-                  התחבר או הירשם →
+                  התחברות / יצירת חשבון
                 </Link>
               </div>
             </div>
@@ -272,7 +272,7 @@ export function MobileNav() {
             <button type="button" disabled={switching} className="mt-1 min-h-11 text-sm font-bold text-primary-ink underline" onClick={() => {
               const target = activeRole === "bee" ? "tasker" : "bee";
               if (roles.includes(target)) void switchTo(target).then((success) => { if (success) setOpen(false); });
-              else { setOpen(false); navigate(registerPath(target)); }
+              else { setOpen(false); setRoleToAdd(target); }
             }}>
               {roles.includes(activeRole === "bee" ? "tasker" : "bee") ? "מעבר למצב" : "הפעלת אפשרות"} {roleLabel(activeRole === "bee" ? "tasker" : "bee")}
             </button>
@@ -388,6 +388,9 @@ export function MobileNav() {
           </div>
         )}
       </div>
+      {roleToAdd && activeRole && (
+        <AddRoleDialog current={activeRole} target={roleToAdd} onCancel={() => setRoleToAdd(null)} onDone={() => setRoleToAdd(null)} />
+      )}
     </>
   );
 }

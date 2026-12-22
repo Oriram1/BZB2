@@ -187,6 +187,9 @@ export function normalizePhone(input: string): string {
   return digits;
 }
 
+/** Good enough to catch a typo; the confirmation email is the real check. */
+export const isValidEmail = (input: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(input.trim());
+
 /** Israeli mobile (05X, 10 digits) or landline (0X, 9 digits). */
 export function isValidPhone(input: string): boolean {
   const phone = normalizePhone(input);

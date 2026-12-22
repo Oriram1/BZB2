@@ -6,6 +6,8 @@ export const ROUTES = {
   home: "/",
   about: "/about",
   auth: "/auth",
+  /** First visit only: what BZB is, before the welcome screen. */
+  onboarding: "/onboarding",
   login: "/login",
   resetPassword: "/reset-password",
   authCallback: "/auth/callback",
@@ -13,7 +15,9 @@ export const ROUTES = {
   participationConsent: "/guardian-consent?action=participate",
   guardianConsent: "/guardian-consent",
   guardianInvitation: "/guardian-invitation",
-  register: "/register/:role",
+  /** Creating an account; without a role the form asks for one. */
+  register: "/register/:role?",
+  createAccount: "/register",
   createTask: "/create-task",
   tasks: "/tasks",
   task: "/task/:id",

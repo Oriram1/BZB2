@@ -19,5 +19,5 @@ export function postAuthStep(roles: string[], requested: GoogleSignupRole | null
       // The front door shows the logo and sends each role to its own home.
       : { to: ROUTES.home };
   }
-  return { to: requested ? `${registerPath(requested)}?google=1` : `${ROUTES.auth}?google=1` };
+  return { to: requested ? `${registerPath(requested)}?google=1` : `${ROUTES.createAccount}?google=1` };
 }

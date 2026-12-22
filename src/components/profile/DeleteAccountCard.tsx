@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, Trash2, CircleUser as UserCircle } from "lucide-react";
+import { Trash, UserCircle } from "@phosphor-icons/react";
+import { AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -41,19 +42,19 @@ export function DeleteAccountCard() {
   return (
     <><Card className="rounded-[10px] border-[1.2px] border-[#E6E6E8] shadow-[0_1px_8px_rgba(0,0,0,0.06)]">
       <CardContent className="p-[14px]">
-        <div className="flex items-center gap-3">
-          <UserCircle className="h-6 w-6 shrink-0 text-primary" strokeWidth={1.5} aria-hidden="true" />
+        <div className="flex items-center gap-2.5">
+          <UserCircle size={20} className="shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold leading-6 text-foreground">מחיקת חשבון</p>
-            <p className="text-xs leading-[18px] text-[#565658]/65">מחיקה לצמיתות של כל המידע שלך מהמערכת</p>
+            <p className="mt-0.5 text-xs leading-[18px] text-[#565658]/65 max-w-[190px] [text-wrap:wrap] sm:max-w-none">מחיקה לצמיתות של כל המידע שלך מהמערכת</p>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setShowDeleteDialog(true)}
-            className="h-8 shrink-0 rounded-full px-[14px] text-xs font-medium text-[#D93336]/80 border-[#D93336]/40 hover:bg-[#FCEFEF] hover:text-[#D93336]"
+            className="h-9 w-[98px] shrink-0 gap-1.5 rounded-full bg-card px-[14px] text-xs font-medium text-[#D93336]/80 border-[#D93336]/25 hover:bg-[#FCEFEF] hover:text-[#D93336] [&_svg]:size-3.5"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash size={14} aria-hidden="true" />
             מחיקה
           </Button>
         </div>

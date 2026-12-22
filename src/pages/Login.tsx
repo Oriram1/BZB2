@@ -3,33 +3,41 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import figmaBee from "@/assets/assistant/figma-bee.png";
-import { toast } from "sonner";
 import { PasswordInput } from "@/components/ui/password-input";
 import { supabase } from "@/integrations/supabase/client";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
+import AuthLayout from "@/components/AuthLayout";
 import { logUserActivity } from "@/lib/activityLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { ROUTES } from "@/lib/routes";
+import { FIGMA_CARD, FIGMA_FIELD, FIGMA_LABEL, FIGMA_LINK, FIGMA_PRIMARY_BUTTON } from "@/lib/figmaField";
 import { loginErrorMessage, resetRequestErrorMessage } from "@/lib/authErrors";
+import { isValidEmail } from "@/lib/format";
+
+type LoginErrors = { email?: string; password?: string; form?: string };
+
+const emailProblem = (email: string) =>
+  !email.trim() ? "חסרה כתובת אימייל" : isValidEmail(email) ? undefined : "כתובת האימייל לא נראית תקינה. לדוגמה: name@example.com";
+
+const errorClass = "mt-1 text-xs font-medium leading-[18px] text-destructive";
 
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   // Only same-site paths: a crafted state must not turn login into an open redirect.
   const from = (location.state as { from?: unknown } | null)?.from;
+  const cameFrom = typeof from === "string" && /^\/(?!\/)/.test(from) ? from : null;
   // With nowhere specific to return to, the front door shows the logo and
   // sends each role to its own home.
-  const returnTo = typeof from === "string" && /^\/(?!\/)/.test(from) ? from : ROUTES.home;
+  const returnTo = cameFrom ?? ROUTES.home;
   const { user, roles, loading: authLoading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
-  // WCAG 3.3.1: a toast alone leaves the fields looking valid. Keeping the
-  // error in state lets the inputs report themselves as invalid and lets the
-  // message be tied to them with aria-describedby.
-  const [formError, setFormError] = useState<string | null>(null);
+  const [resetSent, setResetSent] = useState(false);
+  // WCAG 3.3.1: errors stay next to their field instead of passing by in a toast.
+  const [errors, setErrors] = useState<LoginErrors>({});
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -38,98 +46,106 @@ const Login = () => {
     }
   }, [authLoading, navigate, user, roles, returnTo]);
 
+  const showErrors = (found: LoginErrors) => {
+    setErrors(found);
+    const field = found.email ? "email" : found.password ? "password" : null;
+    if (field) document.getElementById(field)?.focus();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
+    setResetSent(false);
+    const found: LoginErrors = { email: emailProblem(email), password: password ? undefined : "חסרה סיסמה" };
+    showErrors(found);
+    if (found.email || found.password) return;
     setLoading(true);
-    setFormError(null);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
-      const message = loginErrorMessage(error.message);
-      setFormError(message);
-      toast.error(message);
-    } else {
-      const { data: signedIn } = await supabase.auth.getUser();
-      logUserActivity(signedIn.user?.id, "login", { details: { method: "password" } });
-      // No success toast: landing on the tasks screen already says it worked,
-      // and the toast covered the top of that screen on a phone.
-      navigate(returnTo);
+      setLoading(false);
+      setErrors({ form: loginErrorMessage(error.message) });
+      return;
     }
+    const { data: signedIn } = await supabase.auth.getUser();
+    logUserActivity(signedIn.user?.id, "login", { details: { method: "password" } });
+    // No success toast: landing on the tasks screen already says it worked,
+    // and the toast covered the top of that screen on a phone.
+    navigate(returnTo);
   };
 
   const handleForgotPassword = async () => {
-    if (!email) {
-      toast.error("אנא הזינו את כתובת האימייל שלכם");
-      return;
-    }
+    if (forgotLoading) return;
+    setResetSent(false);
+    const problem = emailProblem(email);
+    showErrors({ email: problem });
+    if (problem) return;
     setForgotLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setForgotLoading(false);
-    if (error) {
-      toast.error(resetRequestErrorMessage(error.message));
-    } else {
-      toast.success("קישור לאיפוס סיסמה נשלח לאימייל שלכם 📧");
-    }
+    if (error) setErrors({ email: resetRequestErrorMessage(error.message) });
+    else setResetSent(true);
   };
 
   return (
-    <div className="figma relative min-h-screen overflow-hidden bg-background px-4 pt-6 pb-6 md:flex md:items-center md:justify-center" dir="rtl">
-      <div className="figma-honeycomb pointer-events-none fixed inset-x-0 bottom-0 h-[min(542px,65vh)]" aria-hidden="true" />
-
-      <div className="relative z-10 mx-auto w-full max-w-[420px] rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-5 shadow-[0_1px_8px_rgba(0,0,0,0.06)]">
-        <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <Link to="/" aria-label="לדף הבית">
-            <img src={figmaBee} alt="" aria-hidden="true" className="size-16 object-contain" />
-          </Link>
-          <h1 className="text-[22px] font-semibold leading-6 text-foreground">כניסה</h1>
-          <p className="text-[13px] leading-[18px] text-[#565658]/65">טוב לראות אותך שוב</p>
-        </div>
+    <AuthLayout width="max-w-[420px]" headerTitle="התחברות" title="טוב לראות אותך שוב!" subtitle="התחברות לחשבון שלך ב־BZB">
+      <div className={FIGMA_CARD}>
+        {cameFrom && (
+          <p className="mb-4 rounded-[8px] bg-secondary px-2.5 py-2 text-xs leading-[18px] text-foreground">
+            כדי להמשיך צריך להתחבר. אם עדיין אין לך חשבון, אפשר להירשם בקישור שלמטה.
+          </p>
+        )}
 
         <GoogleAuthButton />
 
-        <div className="flex items-center gap-3 my-5">
-          <div className="flex-1 h-px bg-[#E9E9EB]" />
-          <span className="text-xs leading-[18px] text-[#565658]/65">או עם אימייל</span>
-          <div className="flex-1 h-px bg-[#E9E9EB]" />
+        <div className="my-4 flex items-center gap-3">
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-xs leading-[18px] text-muted-foreground">או באמצעות אימייל</span>
+          <div className="h-px flex-1 bg-border" />
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* noValidate: the browser's own check shows an English tooltip and hides our Hebrew messages. */}
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <div>
-            <Label htmlFor="email" className="text-[13px] leading-[18px]">אימייל</Label>
-            <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@example.com" className="mt-1 h-12 rounded-lg border-[1.2px]" dir="ltr" required aria-invalid={!!formError} aria-describedby={formError ? "login-error" : undefined} />
+            <Label htmlFor="email" className={FIGMA_LABEL}>כתובת אימייל</Label>
+            <Input id="email" name="email" type="email" autoComplete="email" value={email}
+              onChange={(e) => { setEmail(e.target.value); setErrors(({ password: kept }) => ({ password: kept })); }}
+              placeholder="email@example.com" className={`mt-1 h-12 text-left ${FIGMA_FIELD}`} dir="ltr" required
+              aria-invalid={!!(errors.email || errors.form)} aria-describedby={errors.email ? "email-error" : errors.form ? "login-error" : undefined} />
+            {errors.email && <p id="email-error" role="alert" className={errorClass}>{errors.email}</p>}
           </div>
           <div>
-            <Label htmlFor="password" className="text-[13px] leading-[18px]">סיסמה</Label>
-            <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className="mt-1 h-12 rounded-lg border-[1.2px]" required aria-invalid={!!formError} aria-describedby={formError ? "login-error" : undefined} />
-          </div>
-
-          {formError && (
-            <p id="login-error" role="alert" className="text-sm font-medium text-destructive">
-              {formError}
-            </p>
-          )}
-
-          <div className="flex justify-start">
-            <button type="button" onClick={handleForgotPassword} disabled={forgotLoading} className="inline-flex min-h-11 items-center rounded px-2 text-xs leading-4 text-primary font-medium hover:underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-              {forgotLoading ? "שולחים..." : "שכחתם סיסמה?"}
+            <Label htmlFor="password" className={FIGMA_LABEL}>סיסמה</Label>
+            <PasswordInput id="password" name="password" value={password}
+              onChange={(e) => { setPassword(e.target.value); setErrors(({ email: kept }) => ({ email: kept })); }}
+              autoComplete="current-password" placeholder="הקלדת סיסמה" className={`mt-1 h-12 ${FIGMA_FIELD}`} required
+              aria-invalid={!!(errors.password || errors.form)} aria-describedby={errors.password ? "password-error" : errors.form ? "login-error" : undefined} />
+            {errors.password && <p id="password-error" role="alert" className={errorClass}>{errors.password}</p>}
+            {errors.form && <p id="login-error" role="alert" className={errorClass}>{errors.form}</p>}
+            {/* The link keeps a 44px touch area; the negative margins take it out of the visible gaps. */}
+            <button type="button" onClick={handleForgotPassword} disabled={forgotLoading} className={`-mb-3.5 -mt-1 flex min-h-11 items-center text-xs leading-4 disabled:opacity-50 ${FIGMA_LINK}`}>
+              {forgotLoading ? "שולחים..." : "שכחתי סיסמה"}
             </button>
           </div>
 
-          <Button type="submit" disabled={loading} className="mt-2 h-12 w-full rounded-full border-none bg-primary text-sm font-medium leading-5 text-primary-foreground hover:bg-primary/90">
-            {loading ? "מתחבר..." : "כניסה"}
+          {resetSent && (
+            <p role="status" className="rounded-[8px] bg-secondary px-2.5 py-2 text-xs leading-[18px] text-foreground">
+              אם יש חשבון עם הכתובת הזו, נשלח אליה קישור לבחירת סיסמה חדשה. כדאי לבדוק גם בתיקיית הספאם.
+            </p>
+          )}
+
+          <Button type="submit" disabled={loading} aria-busy={loading} className={`w-full ${FIGMA_PRIMARY_BUTTON}`}>
+            {loading ? "מתחברים..." : "התחברות"}
           </Button>
 
-          <p className="mt-2 text-center text-[13px] leading-[18px] text-[#565658]">
-            עדיין לא רשומים?{" "}
-            <Link to={ROUTES.auth} className="font-medium text-primary">
-              הירשמו עכשיו
-            </Link>
+          <p className="-my-2 flex items-center justify-center gap-1 text-[13px] leading-[18px] text-muted-foreground">
+            אין לך חשבון?
+            <Link to={ROUTES.createAccount} className={`inline-flex min-h-11 items-center px-1 ${FIGMA_LINK}`}>להרשמה</Link>
           </p>
         </form>
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 

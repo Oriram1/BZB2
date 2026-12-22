@@ -27,7 +27,7 @@ test('email verification preserves signup profile and both roles', async ({ page
     await page.getByLabel('סיסמה', { exact: true }).fill('Example!123');
     await page.getByRole('checkbox', { name: /תנאי השימוש/ }).check();
     const signupResponse = page.waitForResponse((response) => new URL(response.url()).pathname === '/auth/v1/signup' && response.request().method() === 'POST');
-    await page.getByRole('button', { name: /יאללה, נרשמים/ }).click();
+    await page.getByRole('button', { name: 'יצירת חשבון', exact: true }).click();
     const signup = await (await signupResponse).json();
     signupUserId = signup.user?.id ?? signup.id;
     await expect(page).toHaveURL(/\/login/, { timeout: 20000 });
@@ -58,7 +58,7 @@ test('email verification preserves signup profile and both roles', async ({ page
     await page.goto('/login');
     await page.getByLabel('אימייל').fill(email);
     await page.getByLabel('סיסמה', { exact: true }).fill('Example!123');
-    await page.getByRole('button', { name: /כניסה/ }).click();
+    await page.getByRole('button', { name: 'התחברות', exact: true }).click();
     await expect(page).toHaveURL(/\/tasks/, { timeout: 20000 });
   } finally {
     if (signupUserId) await admin.auth.admin.deleteUser(signupUserId);

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Camera, Pencil, Upload } from "lucide-react";
+import { PencilSimple } from "@phosphor-icons/react";
+import { Camera, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -83,7 +84,8 @@ export function AvatarPicker({ userId, currentAvatarUrl, onAvatarChange }: Avata
           aria-label="שינוי תמונת הפרופיל"
           className="relative group rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <div className="h-[84px] w-[84px] rounded-full border-[3px] border-primary overflow-hidden bg-muted">
+          <div className="size-[84px] rounded-full bg-gradient-to-b from-[#E86E40] to-[#EEB7A2] p-[3px]">
+            <div className="size-full overflow-hidden rounded-full bg-muted">
             {displayAvatar ? (
               <img src={displayAvatar} alt="" className="w-full h-full object-cover" />
             ) : (
@@ -91,9 +93,10 @@ export function AvatarPicker({ userId, currentAvatarUrl, onAvatarChange }: Avata
                 <Camera aria-hidden="true" className="w-8 h-8" />
               </div>
             )}
+            </div>
           </div>
-          <span className="absolute bottom-0 start-0 grid h-7 w-7 place-items-center rounded-full border border-border bg-card text-foreground shadow-card">
-            <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+          <span className="absolute bottom-px end-px grid size-[22px] place-items-center rounded-full bg-[#F7F5F5] text-foreground shadow-card">
+            <PencilSimple aria-hidden="true" size={12} />
           </span>
         </button>
       </DialogTrigger>

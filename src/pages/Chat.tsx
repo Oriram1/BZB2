@@ -31,6 +31,7 @@ import { toast } from "sonner";
 import { reviewWindowOpen } from "@/lib/reviewWindow";
 import { useNotifications } from "@/hooks/useNotifications";
 import { fetchAllPages } from "@/lib/fetchAllPages";
+import { ROUTES } from "@/lib/routes";
 
 const MEDIA_BUCKET = "chat-media";
 /** Signed URLs are re-minted on every visit, so an hour is plenty. */
@@ -434,9 +435,9 @@ const Chat = () => {
     return (
       <div className="flex h-[var(--app-height)] items-center justify-center bg-muted" dir="rtl">
         <div className="text-center">
-          <p className="text-xl font-bold text-foreground mb-4">יש להתחבר כדי לצפות בהודעות</p>
+          <p className="text-xl font-bold text-foreground mb-4">כדי לצפות בהודעות צריך להתחבר או להירשם</p>
           <Button className="gradient-honey text-primary-foreground rounded-full font-bold" asChild>
-<Link to="/login">כניסה 🐝</Link>
+<Link to={ROUTES.auth}>התחברות או הרשמה 🐝</Link>
 </Button>
         </div>
       </div>

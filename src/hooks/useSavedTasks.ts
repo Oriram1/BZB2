@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchAllPages } from "@/lib/fetchAllPages";
+import { ROUTES } from "@/lib/routes";
 
 /** The tasks the signed-in person saved, with an optimistic toggle. */
 export function useSavedTasks() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const [saved, setSaved] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -41,7 +45,9 @@ export function useSavedTasks() {
 
   const toggle = useCallback(async (taskId: string) => {
     if (!user) {
-      toast.error("יש להתחבר כדי לשמור מטלות");
+      toast("כדי לשמור מטלות צריך להתחבר או להירשם", {
+        action: { label: "להתחברות או הרשמה", onClick: () => navigate(ROUTES.login, { state: { from: pathname + search } }) },
+      });
       return;
     }
     const wasSaved = saved.has(taskId);
@@ -59,7 +65,7 @@ export function useSavedTasks() {
       apply(wasSaved);
       toast.error("לא הצלחנו לעדכן את השמירה. כדאי לנסות שוב");
     }
-  }, [user, saved, restore]);
+  }, [user, saved, restore, navigate, pathname, search]);
 
   return { saved, toggle };
 }

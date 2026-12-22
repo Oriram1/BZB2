@@ -21,7 +21,7 @@ const RoleGuard = ({ children, requireAuth = true, allowedRoles }: RoleGuardProp
     if (loading) return;
 
     if (requireAuth && !user) {
-      toast.error("יש להתחבר כדי לגשת לדף זה");
+      toast.error("כדי לצפות בדף הזה צריך להתחבר או להירשם");
       navigate(ROUTES.login, { replace: true, state: { from: location.pathname + location.search } });
       return;
     }

@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import PageHeader from "@/components/PageHeader";
+import { useGoBack } from "@/hooks/useGoBack";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Check, CreditCard, Plus, FileText, MapPin, Image, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,9 +39,9 @@ import { useGoogleMaps } from "@/components/tasks/GoogleMapsProvider";
 import type { AssistantFields } from "@/lib/taskForm";
 import type { duplicateTaskDraft } from "@/lib/duplicateTask";
 import TaskReview from "@/components/tasks/TaskReview";
-import ManualCategoryPicker from "@/components/tasks/ManualCategoryPicker";
+import SelfFillingStep from "@/components/tasks/SelfFillingStep";
 import type { CategoryValue } from "@shared/taskLimits.ts";
-import { todayIso, type ReviewForm } from "@/lib/taskForm";
+import { reviewLabels, todayIso, type ReviewForm } from "@/lib/taskForm";
 import { SHORT_DESC_MAX } from "@shared/taskLimits.ts";import { logUserActivity } from "@/lib/activityLog";
 import { mapDbError, PG_CHECK_VIOLATION, PG_INSUFFICIENT_PRIVILEGE } from "@/lib/errors";
 import { fetchPublishQuote, payTaskOnce, startTaskCardSetup, TASK_DRAFT_KEY, type PublishQuote } from "@/lib/taskBilling";
@@ -84,6 +85,7 @@ const stepOfField: Record<MissingField, number> = {
 const CreateTask = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const location = useLocation();
   const [duplicateDraft] = useState<ReturnType<typeof duplicateTaskDraft> | null>(() => location.state?.duplicateDraft ?? null);
   // One id per publish attempt, reused on retries so the server can dedupe.
@@ -118,7 +120,6 @@ const CreateTask = () => {
   // The assistant opens first; a restored draft goes straight back to the form.
   const [assistantOpen, setAssistantOpen] = useState(() => modelEnabled && searchParams.get("resume") !== "1" && !duplicateDraft);
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
-  const [choosingManualCategory, setChoosingManualCategory] = useState(() => !modelEnabled && searchParams.get("resume") !== "1" && !duplicateDraft);
   const [restoredImageUrl, setRestoredImageUrl] = useState<string | null>(() => duplicateDraft?.imageUrl ?? null);
   const imagePreview = useTaskImage(localImage ?? restoredImageUrl);
   // The assistant ends on a map; start loading it while the person is typing.
@@ -289,6 +290,16 @@ const CreateTask = () => {
     return `/task-images/${path}`;
   };
 
+  /** Back from the self-filling form to the assistant, which keeps the text already typed there. */
+  const backToAssistant = modelEnabled ? () => { setAssistantMounted(true); setAssistantOpen(true); } : undefined;
+
+  /** The button stays orange as designed, so a press says what is still empty. */
+  const leaveSelfFilling = () => {
+    const missing = (["category", "taskName", "shortDesc", "payment"] as const).filter((field) => !form[field]);
+    if (missing.length) { toast.error(`חסר: ${missing.map((field) => reviewLabels[field]).join(", ")}`); return; }
+    if (canProceed()) setStep(2);
+  };
+
   const canProceed = () => {
     switch (step) {
       case 1: return !!form.category && !!form.taskName && !!form.shortDesc && form.shortDesc.length <= SHORT_DESC_MAX && !!form.payment;
@@ -308,8 +319,8 @@ const CreateTask = () => {
    */
   const handleSubmit = async () => {
     if (!user) {
-      toast.error("יש להתחבר כדי לפרסם מטלה");
-      navigate("/login");
+      toast.error("כדי לפרסם מטלה צריך להתחבר או להירשם");
+      navigate(ROUTES.login, { state: { from: ROUTES.createTask } });
       return;
     }
     const latest = (await fetchPublishQuote(withInsurance)) ?? quote;
@@ -343,8 +354,8 @@ const CreateTask = () => {
 
   const publishTask = async (paymentTab?: PaymentTab, choice: TaskPaymentChoice = "saved_card") => {
     if (!user) {
-      toast.error("יש להתחבר כדי לפרסם מטלה");
-      navigate("/login");
+      toast.error("כדי לפרסם מטלה צריך להתחבר או להירשם");
+      navigate(ROUTES.login, { state: { from: ROUTES.createTask } });
       return;
     }
     setLoading(true);
@@ -445,7 +456,7 @@ const CreateTask = () => {
         } else {
           paymentTab.close();
           toast.error(`${page.ok ? "דף התשלום נסגר." : paymentErrorText(page.code)} המטלה נשמרה. אפשר לשלם עליה מ״המטלות שלי״.`, !page.ok && page.code === "session_expired" ? {
-            action: { label: "כניסה מחדש", onClick: () => navigate("/login", { state: { from: ROUTES.myPublishedTasks } }) },
+            action: { label: "התחברות מחדש", onClick: () => navigate("/login", { state: { from: ROUTES.myPublishedTasks } }) },
           } : undefined);
         }
       } else if (quote && !quote.billing_off) {
@@ -458,13 +469,13 @@ const CreateTask = () => {
   };
 
   return (
-    <div className={`figma min-h-screen relative overflow-hidden ${assistantOpen || choosingManualCategory ? "bg-white" : "bg-background"}`} dir="rtl">
-      {(assistantOpen || choosingManualCategory) && <div className="figma-honeycomb pointer-events-none fixed inset-x-0 bottom-0 h-[min(542px,65vh)]" aria-hidden="true" />}
+    <div className={`figma min-h-screen relative overflow-hidden ${assistantOpen ? "bg-white" : "bg-background"}`} dir="rtl">
+      {assistantOpen && <div className="figma-honeycomb pointer-events-none fixed inset-x-0 bottom-0 h-[min(542px,65vh)]" aria-hidden="true" />}
       {/* "יצירת מטלה חדשה" frames: back / centred title / menu on a plain grey page. */}
       <PageHeader variant="figma" centerTitle title="יצירת מטלה חדשה" titleIsPageHeading
-        onBack={modelEnabled && choosingManualCategory ? () => { setChoosingManualCategory(false); setAssistantOpen(true); } : undefined} />
+        onBack={!assistantOpen && step === 1 ? backToAssistant : undefined} />
 
-      <div className={`relative z-10 w-full max-w-2xl mx-auto px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 ${assistantOpen || choosingManualCategory ? "pt-4" : "pt-8"}`}>
+      <div className={`relative z-10 w-full max-w-2xl mx-auto px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8 ${assistantOpen ? "pt-4" : step === 1 ? "pt-[21px]" : "pt-8"}`}>
 
         {quote && !quote.billing_off && quote.free_slot && (
           <div className="mb-6 rounded-2xl bg-primary text-primary-foreground shadow-card px-5 py-4 text-center" data-testid="first-task-banner">
@@ -475,17 +486,13 @@ const CreateTask = () => {
 
         {assistantMounted && (
           <div hidden={!assistantOpen} className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card px-[14px] py-6 shadow-card sm:p-6">
-            <TaskAssistant active={assistantOpen} onApply={(fields, missing, location) => void applyAssistant(fields, missing, location)} onManual={() => { setAssistantOpen(false); setChoosingManualCategory(true); }} />
+            <TaskAssistant active={assistantOpen} onApply={(fields, missing, location) => void applyAssistant(fields, missing, location)} onManual={() => { setAssistantOpen(false); setStep(1); }} />
           </div>
         )}
-        {!assistantOpen && (choosingManualCategory ? (
-          <ManualCategoryPicker onSelect={(category) => { updateForm("category", category); setChoosingManualCategory(false); }} />
+        {!assistantOpen && (step === 1 ? (
+          <SelfFillingStep form={form} onChange={updateForm} onBack={backToAssistant ?? goBack} onNext={leaveSelfFilling}
+            costText={`המטלה הראשונה שלכם חינם${fees ? `, ואחריה ${feeText(fees.task_fee)} למשימה (חינם למנויים)` : ""}. הסכום המדויק יופיע בסיכום, לפני שמשלמים.`} />
         ) : (<>
-        {modelEnabled && step === 1 && (
-          <Button type="button" variant="outline" className="mb-4 w-full gap-1.5 rounded-full" onClick={() => { setAssistantMounted(true); setAssistantOpen(true); }}>
-            <Sparkles size={16} /> לתאר במילים ולתת לביזי למלא
-          </Button>
-        )}
         <div className="flex items-center justify-between mb-8 px-1 sm:px-2 overflow-x-auto py-2" role="region" aria-label="שלבי התקדמות">
           {steps.map((s, i) => {
             const Icon = s.icon;
@@ -519,154 +526,6 @@ const CreateTask = () => {
         </div>
 
         <div className="rounded-2xl bg-card shadow-card p-5 sm:p-8 border border-border animate-pop-in space-y-8 [&>div+div]:border-t [&>div+div]:border-border [&>div+div]:pt-8" key={step}>
-          {step === 1 && (
-            <div className="flex flex-col gap-4">
-              <h2 className="text-xl font-bold text-foreground mb-2 text-start">בחירת קטגוריה</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="קטגוריית המטלה">
-                {categories.map((c) => {
-                  const Icon = c.icon;
-                  const isSelected = form.category === c.value;
-                  return (
-                    <button
-                      key={c.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      onClick={() => updateForm("category", c.value)}
-                      className={`flex flex-col items-center justify-center gap-2 p-4 min-h-24 rounded-xl text-center font-medium transition-colors duration-200 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                        isSelected
-                          ? "bg-primary-soft text-foreground border-primary"
-                          : "bg-card text-foreground border-border hover:border-primary-soft-border hover:bg-primary-soft"
-                      }`}
-                    >
-                      <Icon size={26} aria-hidden="true" />
-                      <span className="text-xs sm:text-sm font-semibold">{c.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {step === 1 && (
-            <div className="flex flex-col gap-5">
-              <h2 className="text-xl font-extrabold text-foreground mb-2 text-right">פרטי המטלה</h2>
-              <div>
-                <Label htmlFor="taskName" className="text-right block mb-1 font-bold">מה צריך לעשות?</Label>
-                <Input
-                  id="taskName"
-                  dir="rtl"
-                  value={form.taskName}
-                  onChange={(e) => updateForm("taskName", e.target.value)}
-                  placeholder="לדוגמה: ניקוי חלונות בדירה"
-                  className="rounded-2xl h-12 text-right text-base"
-                />
-                <p className="text-xs text-muted-foreground mt-1">כתבו בכמה מילים מה המבצע/ת יצטרך/ת לעשות.</p>
-              </div>
-              <div>
-                <Label htmlFor="shortDesc" className="text-right block mb-1 font-bold">תיאור קצר (עד 120 תווים)</Label>
-                <Input
-                  id="shortDesc"
-                  dir="rtl"
-                  value={form.shortDesc}
-                  onChange={(e) => updateForm("shortDesc", e.target.value)}
-                  placeholder="לדוגמה: ניקוי 4 חלונות גדולים בסלון"
-                  className="rounded-2xl h-12 text-right text-base"
-                  maxLength={SHORT_DESC_MAX}
-                />
-                <p className="text-xs text-muted-foreground mt-1 text-left" dir="ltr">{form.shortDesc.length}/{SHORT_DESC_MAX} · לדוגמה: ניקוי 4 חלונות גדולים בסלון</p>
-              </div>
-              <div>
-                <Label htmlFor="fullDesc" className="text-right block mb-1 font-bold">תיאור מפורט</Label>
-                <Textarea
-                  id="fullDesc"
-                  dir="rtl"
-                  value={form.fullDesc}
-                  onChange={(e) => updateForm("fullDesc", e.target.value)}
-                  placeholder="מומלץ לפרט: מה כולל הביצוע, דרישות מיוחדות, ציוד נדרש וכו'..."
-                  className="rounded-2xl min-h-[120px] text-right text-base"
-                />
-              </div>
-            </div>
-          )}
-
-          {step === 1 && (
-            <div className="flex flex-col gap-5">
-              <h2 className="text-xl font-extrabold text-foreground mb-2 text-right">תשלום ועובדים</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="payment" className="text-right block mb-1 font-bold">תשלום מוצע</Label>
-                  <div className="relative">
-                    <span className="absolute inset-y-0 end-0 flex items-center pe-4 pointer-events-none text-foreground font-extrabold text-base">
-                      ₪
-                    </span>
-                    <Input
-                      id="payment"
-                      type="text"
-                      inputMode="numeric"
-                      dir="rtl"
-                      value={form.payment}
-                      onChange={(e) => updateForm("payment", e.target.value)}
-                      placeholder="0"
-                      className="rounded-2xl h-12 ps-4 pe-9 text-right font-medium text-base"
-                      min={0}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label id="payment-type-label" className="text-right block mb-1 font-bold">סוג תשלום</Label>
-                  <Select value={form.paymentType} onValueChange={(v) => updateForm("paymentType", v)}>
-                    <SelectTrigger aria-labelledby="payment-type-label" className="rounded-2xl h-12 text-right"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="task">למשימה (פיקס)</SelectItem>
-                      <SelectItem value="hour">לשעה</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="workers" className="text-right block mb-1 font-bold">מספר עובדים נדרש</Label>
-                <Input
-                  id="workers"
-                  type="text"
-                  inputMode="numeric"
-                  dir="rtl"
-                  value={form.workers}
-                  onChange={(e) => updateForm("workers", e.target.value)}
-                  className="rounded-2xl h-12 text-right text-base"
-                  min={1}
-                />
-              </div>
-              <div>
-                <Label id="task-tags-label" className="text-right block mb-1 font-bold">תגיות (לא חובה)</Label>
-                <div role="group" aria-labelledby="task-tags-label" className="flex flex-wrap gap-2">
-                  {TASK_TAGS.map((tag) => {
-                    const on = tags.includes(tag.value);
-                    return (
-                      <button
-                        key={tag.value}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => toggleTag(tag.value)}
-                        className={`h-11 rounded-full border px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "border-primary bg-primary-soft text-primary" : "border-border bg-card text-foreground"}`}
-                      >
-                        {tag.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {step === 1 && (
-            <div>
-              <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm font-semibold text-foreground">
-                עלות הפרסום: המטלה הראשונה שלכם חינם{fees ? `, ואחריה ${feeText(fees.task_fee)} למשימה (חינם למנויים)` : ""}. הסכום המדויק מוצג בסיכום, לפני שמשלמים.
-              </p>
-            </div>
-          )}
-
           {step === 2 && (
             <div className="flex flex-col gap-5">
               <h2 className="text-xl font-extrabold text-foreground mb-2 text-right">מתי ואיפה?</h2>
@@ -819,6 +678,25 @@ const CreateTask = () => {
                   className="rounded-2xl min-h-[100px] text-right text-base"
                 />
               </div>
+              <div>
+                <Label id="task-tags-label" className="text-right block mb-1 font-bold">תגיות (לא חובה)</Label>
+                <div role="group" aria-labelledby="task-tags-label" className="flex flex-wrap gap-2">
+                  {TASK_TAGS.map((tag) => {
+                    const on = tags.includes(tag.value);
+                    return (
+                      <button
+                        key={tag.value}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleTag(tag.value)}
+                        className={`h-11 rounded-full border px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "border-primary bg-primary-soft text-primary" : "border-border bg-card text-foreground"}`}
+                      >
+                        {tag.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {insuranceOffered && (
               <div className="bg-muted/50 rounded-2xl p-4 sm:p-5 border border-border">
@@ -953,7 +831,6 @@ const CreateTask = () => {
             <Button
               variant="outline"
               onClick={() => setStep((s) => s - 1)}
-              disabled={step === 1}
               className="rounded-full px-6 h-12 font-medium min-w-[110px]"
             >
               <ChevronRight size={18} />

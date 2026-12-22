@@ -30,7 +30,7 @@ describe("invokeFunction session recovery", () => {
     refreshSession.mockResolvedValue({ data: { session: null }, error: { code: "session_not_found" } });
     expect(await invokeFunction("task-pay", {})).toEqual({ ok: false, code: "session_expired" });
     expect(invoke).toHaveBeenCalledTimes(1);
-    expect(paymentErrorText("session_expired")).toContain("יש להיכנס שוב");
+    expect(paymentErrorText("session_expired")).toContain("צריך להתחבר שוב");
   });
 
   it("does not loop if the refreshed token is rejected too", async () => {

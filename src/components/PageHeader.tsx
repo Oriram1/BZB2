@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { ArrowRight as BackArrow } from "@phosphor-icons/react";
 import { ArrowRight } from "lucide-react";
 import BzbLogo from "@/components/BzbLogo";
 import beeMark from "@/assets/bee-mark.svg";
@@ -8,7 +9,7 @@ import { NavDrawerTrigger } from "@/components/MobileNav";
 import { useRegisterHeader } from "@/components/NavDrawerContext";
 import { homePathFor, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { hasPreviousAppScreen } from "@/lib/appHistory";
+import { useGoBack } from "@/hooks/useGoBack";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface PageHeaderProps {
@@ -52,39 +53,29 @@ export function PageHeader({
   centerTitle = false,
 }: PageHeaderProps) {
   const TitleTag = titleIsPageHeading ? "h1" : "span";
-  const navigate = useNavigate();
   const { user, activeRole } = useAuth();
   useRegisterHeader();
 
-  // Back returns to the previous screen of the app. On the first screen of the
-  // visit (a deep link, or the publish screen the front door opened) there is
-  // none: leaving the app would be wrong, and "/" would send a publisher right
-  // back here, so a signed-in person goes to the available tasks instead.
-  // The router keeps its own entry index in history.state; window.history.length
-  // also counts pages from other sites and cannot tell.
-  const goBack = () => {
-    if (onBack) onBack();
-    else if (hasPreviousAppScreen()) navigate(-1);
-    else navigate(user ? ROUTES.tasks : ROUTES.home, { replace: true, viewTransition: true });
-  };
+  const goBack = useGoBack();
+  const handleBack = onBack ?? goBack;
 
   if (variant === "figma" && centerTitle) {
     return (
-      <header className={cn("relative bg-card border-b border-[#F4F4F5] py-3 pe-[15px] ps-[26px] sticky top-0 z-30 pt-[calc(0.75rem+env(safe-area-inset-top))]", className)}>
+      <header className={cn("relative bg-card border-b border-[#F4F4F5] py-3 pe-3 ps-[26px] sticky top-0 z-30 pt-[calc(0.75rem+env(safe-area-inset-top))]", className)}>
         <div className="max-w-5xl mx-auto grid grid-cols-[auto_1fr_auto] items-center gap-2">
           {showBack ? (
             <Button
               variant="ghost"
               size="icon"
-              onClick={goBack}
+              onClick={handleBack}
               aria-label="חזרה למסך הקודם"
               data-no-min-target
-              className="rounded-[17px] bg-[#F3F2F1] border border-[#E3E3E3] text-[#242129] hover:bg-secondary shrink-0 h-9 w-9"
+              className="rounded-[17px] bg-[#F3F2F1] border border-[#E3E3E3] text-[#242129] hover:bg-secondary shrink-0 h-9 w-9 [&_svg]:size-[18px]"
             >
-              <ArrowRight size={18} />
+              <BackArrow aria-hidden="true" />
             </Button>
           ) : <span className="w-9" />}
-          <TitleTag className="text-center ps-4 font-semibold text-[#251E18] text-base leading-6 truncate">{title}</TitleTag>
+          <TitleTag className="text-center ps-2 font-semibold text-[#251E18] text-base leading-6 truncate">{title}</TitleTag>
           <div className="flex items-center gap-2">
             {action && <div className="hidden md:block shrink-0">{action}</div>}
             <NavDrawerTrigger className="text-foreground hover:bg-muted" />
@@ -130,7 +121,7 @@ export function PageHeader({
             <Button
               variant="ghost"
               size="icon"
-              onClick={goBack}
+              onClick={handleBack}
               aria-label="חזרה למסך הקודם"
               className="rounded-full bg-muted border border-border text-foreground hover:bg-secondary shrink-0 h-11 w-11"
             >
@@ -185,7 +176,7 @@ export function PageHeader({
           <Button
             variant="ghost"
             size="icon"
-            onClick={goBack}
+            onClick={handleBack}
             aria-label="חזרה למסך הקודם"
             className="rounded-full text-primary-foreground hover:bg-foreground/10 shrink-0 h-11 w-11"
           >

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { loginErrorMessage, newPasswordErrorMessage, resetRequestErrorMessage } from "./authErrors";
+import { loginErrorMessage, newPasswordErrorMessage, resetRequestErrorMessage, signUpError } from "./authErrors";
 
 const hasLatin = (text: string) => /[A-Za-z]/.test(text);
 
@@ -8,7 +8,7 @@ it("shows wrong credentials in Hebrew", () => {
 });
 
 it("explains an unconfirmed email", () => {
-  expect(loginErrorMessage("Email not confirmed")).toContain("אישרתם את כתובת האימייל");
+  expect(loginErrorMessage("Email not confirmed")).toContain("כתובת האימייל עוד לא אושרה");
 });
 
 it("explains too many attempts", () => {
@@ -26,4 +26,12 @@ it("never passes an unknown English message through", () => {
 it("explains an expired reset link and a reused password", () => {
   expect(newPasswordErrorMessage("Auth session missing!")).toContain("פג תוקף");
   expect(newPasswordErrorMessage("New password should be different from the old password.")).toContain("זהה לסיסמה הקודמת");
+});
+
+it("puts a sign-up error where it belongs, without saying whether the address exists", () => {
+  expect(signUpError("Password is compromised").field).toBe("password");
+  expect(signUpError("Unable to validate email address: invalid format").field).toBe("email");
+  expect(signUpError("User already registered")).toEqual(signUpError("Database error saving new user"));
+  expect(signUpError("Something unexpected happened").field).toBe("form");
+  expect(hasLatin(signUpError(undefined).message)).toBe(false);
 });

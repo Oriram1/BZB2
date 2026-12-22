@@ -17,7 +17,7 @@ async function login(page: Page, email: string, password: string) {
   if (await cookies.isVisible()) await cookies.click();
   await page.getByLabel("אימייל").fill(email);
   await page.getByLabel("סיסמה", { exact: true }).fill(password);
-  await page.getByRole("button", { name: /כניסה/ }).click();
+  await page.getByRole("button", { name: "התחברות", exact: true }).click();
   await expect(page).toHaveURL(/\/tasks/);
 }
 

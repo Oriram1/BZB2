@@ -1,8 +1,8 @@
 import { SESSION_EXPIRED } from "@/lib/invokeFunction";
 
 const ERROR_TEXT: Record<string, string> = {
-  [SESSION_EXPIRED]: "ההתחברות פגה. יש להיכנס שוב כדי לפתוח את דף התשלום. לא בוצע חיוב",
-  unauthorized: "ההתחברות פגה. יש להיכנס שוב כדי לפתוח את דף התשלום. לא בוצע חיוב",
+  [SESSION_EXPIRED]: "ההתחברות פגה. צריך להתחבר שוב כדי לפתוח את דף התשלום. לא בוצע חיוב",
+  unauthorized: "ההתחברות פגה. צריך להתחבר שוב כדי לפתוח את דף התשלום. לא בוצע חיוב",
   consent_required: "צריך לאשר את תנאי החידוש האוטומטי כדי להמשיך",
   unknown_plan: "המסלול לא נמצא",
   tasker_only: "מנויים זמינים למציעי מטלות בלבד",

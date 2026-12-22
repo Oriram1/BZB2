@@ -48,8 +48,15 @@ const getGoogleIdentity = (): GoogleIdentityClient => {
   return identity;
 };
 
+interface GoogleAuthOptions {
+  text?: "signin_with" | "signup_with" | "continue_with";
+  /** Google's button is on the page and can be pressed. */
+  onReady?: () => void;
+  /** The person picked an account; the sign-in itself is still running. */
+  onCredential?: () => void;
+}
 
-export const startGoogleAuth = (role: GoogleSignupRole | undefined, container: HTMLElement, onReady?: () => void): Promise<User> => {
+export const startGoogleAuth = (role: GoogleSignupRole | undefined, container: HTMLElement, { text = "continue_with", onReady, onCredential }: GoogleAuthOptions = {}): Promise<User> => {
   if (role) writeStorage(GOOGLE_ROLE_KEY, role);
   else removeStorage(GOOGLE_ROLE_KEY);
 
@@ -67,6 +74,7 @@ export const startGoogleAuth = (role: GoogleSignupRole | undefined, container: H
             reject(new Error("Google לא החזיר אסימון התחברות"));
             return;
           }
+          onCredential?.();
 
           void supabase.auth
             .signInWithIdToken({ provider: "google", token: response.credential, nonce: nonce.raw })
@@ -90,7 +98,7 @@ export const startGoogleAuth = (role: GoogleSignupRole | undefined, container: H
           });
           googleIdentityInitialized = true;
         }
-        identity.renderButton(container, { type: "standard", theme: "outline", size: "large", text: "continue_with", shape: "pill", width: Math.min(container.clientWidth || 360, 400) });
+        identity.renderButton(container, { type: "standard", theme: "outline", size: "large", text, shape: "pill", width: Math.min(container.clientWidth || 360, 400) });
         onReady?.();
       } catch (error) {
         reject(error instanceof Error ? error : new Error("Google authentication failed"));

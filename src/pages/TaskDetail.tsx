@@ -232,8 +232,8 @@ const TaskDetail = () => {
     if (pauseState !== "active") return;
     if (!user || !isBee) {
       if (!user) {
-        toast.error("יש להתחבר כדי להגיש מועמדות");
-        navigate("/login");
+        toast.error("כדי להגיש מועמדות צריך להתחבר או להירשם");
+        navigate(ROUTES.login, { state: { from: location.pathname + location.search } });
       } else {
         toast.error("רק מקבלי מטלות יכולים להגיש מועמדות");
       }

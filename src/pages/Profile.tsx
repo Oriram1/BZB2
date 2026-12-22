@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { isTaskDone, taskVisibilityLabel } from "@/lib/taskStatus";
-import type { TaskPublishState } from "@/lib/taskPublishState";
+import { publishStateLabel, type TaskPublishState } from "@/lib/taskPublishState";
 import { loadPausedTaskIds } from "@/lib/taskPause";
 import { duplicateTaskDraft } from "@/lib/duplicateTask";
 import TaskActionsDialog, { type TaskAction } from "@/components/tasks/TaskActionsDialog";
@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AddRoleDialog } from "@/components/AddRoleDialog";
 import { AvatarPicker } from "@/components/profile/AvatarPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { logUserActivity } from "@/lib/activityLog";
@@ -23,11 +24,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
 import {
-  Edit3, Save, X, ClipboardList, TrendingUp, DollarSign,
-  Eye, Users, CheckCircle, Clock, Mail, Star, ChevronLeft, ArrowLeft, Plus, FileText, Briefcase,
-  Coins, MoreVertical, Handshake, Wallet, Trophy, Sparkle
+  Edit3, Save, X, ClipboardList, TrendingUp, DollarSign, Mail, Star
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import {
+  ArrowLeft, Briefcase, CaretLeft, ChatCircle, CheckCircle, ClipboardText, Clock, Coins, DotsThreeVertical, Eye,
+  Handshake, Info, Note, Plus, Star as StarIcon, Trophy, Users, Wallet, type Icon as PhosphorIcon,
+} from "@phosphor-icons/react";
 import { displayName, formatCurrency, formatDate } from "@/lib/format";
 import { GENDER_LABEL, GENDER_OPTIONS, type Gender } from "@shared/gender.ts";
 import { geocodeAddress } from "@/lib/geocodeAddress";
@@ -42,7 +44,7 @@ import { inBatches } from "@/lib/people";
 import { PARENT_CONTACT_ERRORS, mapDbError } from "@/lib/errors";
 import { useRoles } from "@/hooks/useRoles";
 import { useRoleSwitch } from "@/hooks/useRoleSwitch";
-import { registerPath, ROUTES } from "@/lib/routes";
+import { ROUTES } from "@/lib/routes";
 import { functionErrorCode } from "@/lib/invokeFunction";
 
 interface ReviewHistoryRow {
@@ -58,6 +60,9 @@ interface ReviewHistoryRow {
   screening: string;
   tags: string[];
 }
+
+/** "250₪" as drawn on this screen: the shared format puts a space before the sign. */
+const tightCurrency = (amount: number) => formatCurrency(amount).replace(/\s/g, "");
 
 /** Someone who asked, from the public view page, to be added to the list. */
 interface ParentRequest {
@@ -104,6 +109,7 @@ interface TaskWithApps {
 
 const Profile = () => {
   const { user, profile, roles, activeRole, loading: authLoading, refreshProfile } = useAuth();
+  const [roleToAdd, setRoleToAdd] = useState<"bee" | "tasker" | null>(null);
   const navigate = useNavigate();
   const { switching, switchTo } = useRoleSwitch();
   const { isTasker, isBee, isAdmin } = useRoles();
@@ -455,9 +461,9 @@ const Profile = () => {
     return (
       <div className="figma min-h-screen bg-background flex items-center justify-center" dir="rtl">
         <div className="text-center">
-          <p className="text-xl font-bold text-foreground mb-4">יש להתחבר כדי לצפות בפרופיל</p>
+          <p className="text-xl font-bold text-foreground mb-4">כדי לצפות בפרופיל צריך להתחבר או להירשם</p>
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full font-semibold" asChild>
-<Link to="/auth">כניסה 🐝</Link>
+<Link to={ROUTES.auth}>התחברות או הרשמה 🐝</Link>
 </Button>
         </div>
       </div>
@@ -488,17 +494,21 @@ const Profile = () => {
         }
       />
 
-      <div className="max-w-3xl mx-auto py-5 px-4 relative z-10 space-y-5">
+      {roleToAdd && activeRole && (
+        <AddRoleDialog current={activeRole} target={roleToAdd} onCancel={() => setRoleToAdd(null)} onDone={() => setRoleToAdd(null)} />
+      )}
+
+      <div className="max-w-3xl mx-auto pt-3.5 pb-6 px-4 relative z-10 flex flex-col gap-6">
         <PendingRatingsCard />
         {/* Identity as drawn: avatar and greeting centred, the publish / perform
             switch, the one orange call to action, then a thin rule. */}
         <section className="flex flex-col items-center text-center">
           <AvatarPicker userId={user.id} currentAvatarUrl={avatarUrl} onAvatarChange={setAvatarUrl} />
-          <p className="mt-3 text-[22px] font-bold leading-tight text-foreground">שלום {form.first_name || name} 👋</p>
-          <p className="mt-1 text-sm text-muted-foreground">כאן אפשר לנהל את המטלות והפעילות שלך</p>
-          <div role="group" aria-label="מצב עבודה" className="mt-5 inline-grid grid-cols-2 rounded-full border border-border bg-[#F3F3F3] p-[3px]">
+          <p className="mt-2 text-[22px] font-semibold leading-6 text-foreground">שלום {form.first_name || name} 👋</p>
+          <p className="mt-1 text-[13px] leading-[18px] text-[#565658]/65">כאן אפשר לנהל את המטלות והפעילות שלך</p>
+          <div role="group" aria-label="מצב עבודה" className="mt-[22px] grid h-11 w-[259px] grid-cols-2 rounded-full border border-[#E3E3E3] bg-[#F3F2F1] p-[3px]">
             {([
-              { role: "tasker" as const, label: "פרסום מטלות", Icon: FileText },
+              { role: "tasker" as const, label: "פרסום מטלות", Icon: Note },
               { role: "bee" as const, label: "ביצוע מטלות", Icon: Briefcase },
             ]).map(({ role, label, Icon }) => {
               const on = activeRole === role;
@@ -511,38 +521,41 @@ const Profile = () => {
                   onClick={() => {
                     if (on) return;
                     if (roles.includes(role)) void switchTo(role);
-                    else navigate(registerPath(role));
+                    else setRoleToAdd(role);
                   }}
-                  className={`flex min-h-[35px] items-center justify-center gap-2 rounded-full px-3 text-sm ${on ? "bg-card font-semibold text-foreground shadow-card" : "text-muted-foreground"}`}
+                  className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? "bg-card font-medium text-[#242129] shadow-card" : "text-[#85838C]"}`}
                 >
+                  <Icon size={18} aria-hidden="true" />
                   {label}
-                  <Icon size={16} aria-hidden="true" />
                 </button>
               );
             })}
           </div>
           {isTasker && (
-            <Button className="mt-5 h-12 w-full rounded-full bg-primary text-primary-foreground font-semibold hover:bg-primary/90 gap-2" asChild>
-              <Link to="/create-task"><Plus size={18} aria-hidden="true" />פרסום מטלה חדשה</Link>
+            <Button className="mt-3.5 h-12 w-full max-w-[328px] rounded-full bg-primary text-sm text-primary-foreground font-medium hover:bg-primary/90 gap-2 sm:max-w-none [&_svg]:size-[18px]" asChild>
+              <Link to="/create-task">פרסום מטלה חדשה<Plus size={18} aria-hidden="true" /></Link>
             </Button>
           )}
-          <hr className="mt-6 w-full border-border" />
+          <hr className="mt-6 w-full border-t-[0.8px] border-[#E9E9EB]" />
         </section>
 
         {(isTasker || taskerStats.total > 0 || taskerStatsError) && (
           <>
-            <h2 className="text-lg font-semibold leading-6 text-foreground">במבט מהיר</h2>
-            <div className="grid grid-cols-2 gap-3 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
-              <StatCard icon={ClipboardList} label="סה״כ מטלות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.total} to="/my-tasks?tab=published" />
-              <StatCard icon={Clock} label="מטלות פתוחות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.open} to="/my-tasks?tab=published" />
-              <StatCard icon={Star} label="דירוג" value={loadingData || !receivedReviews.length ? "-" : (receivedReviews.reduce((sum, review) => sum + review.rating, 0) / receivedReviews.length).toFixed(1)} />
-              <StatCard icon={CheckCircle} label="מטלות שהושלמו" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.completed} to="/my-tasks?tab=published" />
-            </div>
-            {taskerStatsError && <p role="alert" className="text-sm text-destructive">נתוני המטלות לא נטענו. יש לרענן ולנסות שוב.</p>}
+            <section aria-labelledby="overview-heading" className="flex flex-col gap-3">
+              <h2 id="overview-heading" className="text-lg font-semibold leading-6 text-foreground">במבט מהיר</h2>
+              <div className="grid grid-cols-2 gap-2 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
+                <StatCard icon={ClipboardText} iconColor="text-[#5586C6]" label="סה״כ מטלות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.total} to="/my-tasks?tab=published" />
+                <StatCard icon={Clock} iconColor="text-[#4C996E]" label="מטלות פתוחות" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.open} to="/my-tasks?tab=published" />
+                <StatCard icon={Users} iconColor="text-[#8874BA]" label="נרשמים" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.totalApplicants} to="/my-tasks?tab=published" />
+                <StatCard icon={CheckCircle} iconColor="text-[#E88058]" label="מטלות שהושלמו" value={loadingData ? "…" : taskerStatsError ? "-" : taskerStats.completed} to="/my-tasks?tab=published" />
+              </div>
+              {taskerStatsError && <p role="alert" className="text-sm text-destructive">נתוני המטלות לא נטענו. יש לרענן ולנסות שוב.</p>}
+            </section>
 
+            <section aria-labelledby="published-heading" className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-foreground">המטלות שפרסמתי</h2>
-              <Link to="/my-tasks?tab=published" className="flex items-center gap-1.5 text-sm text-primary-ink">לכל המטלות<ArrowLeft size={16} aria-hidden="true" /></Link>
+              <h2 id="published-heading" className="text-lg font-semibold leading-6 text-foreground">המטלות שפרסמתי</h2>
+              <Link to="/my-tasks?tab=published" className="flex items-center gap-2 text-xs font-medium leading-4 text-primary">לכל המטלות<ArrowLeft size={16} aria-hidden="true" /></Link>
             </div>
             {loadingData ? (
               <p className="py-4 text-center text-muted-foreground">טוען...</p>
@@ -556,36 +569,41 @@ const Profile = () => {
             ) : (() => {
               /* The design shows the latest published task only; the rest are behind "לכל המטלות". */
               const task = myTasks[0];
+              const published = !isTaskDone(task.status) && task.publish_state === "live" && task.screening === "clean" && !pausedTaskIds.has(task.id);
               return (
-                <article className="rounded-2xl bg-card p-4 shadow-card">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-sm text-muted-foreground">המטלה שלי</p>
-                    <Badge variant="outline" className={`rounded-full px-3 py-1 text-sm font-normal ${!isTaskDone(task.status) && task.publish_state === "live" && task.screening === "clean" && !pausedTaskIds.has(task.id) ? "border-green-600 bg-green-50 text-green-700" : "border-border bg-muted text-muted-foreground"}`}>{taskVisibilityLabel(task.status, task.publish_state, task.screening, pauseSupport === "error" ? null : pausedTaskIds.has(task.id))}</Badge>
+                <article className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-[13px] leading-[18px] text-[#565658]/65">המטלה שלי</p>
+                    <Badge variant="outline" className={`h-[25px] rounded-[15px] px-2.5 py-1 text-xs font-normal leading-4 ${published ? "border-[#1A8A1E] bg-[#E2F7DF] text-[#1A8A1E]/85" : "border-border bg-muted text-muted-foreground"}`}>{published && task.status === "open" && pauseSupport !== "error" ? publishStateLabel.live : taskVisibilityLabel(task.status, task.publish_state, task.screening, pauseSupport === "error" ? null : pausedTaskIds.has(task.id))}</Badge>
                   </div>
-                  <Link to={`/task/${task.id}`} className="mt-3 block rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <h3 className="text-xl font-bold text-foreground">{task.name}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{task.short_desc}</p>
+                  <Link to={`/task/${task.id}`} className="mt-3.5 block rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <h3 className="text-xl font-semibold leading-[22px] text-foreground">{task.name}</h3>
+                    <p className="mt-1 text-[13px] leading-[18px] text-[#565658]/65">{task.short_desc}</p>
                   </Link>
-                  <dl className="mt-4 grid grid-cols-3 divide-x divide-x-reverse divide-border text-center">
+                  <dl className="mt-6 flex items-center justify-between px-2.5">
                     {[
-                      { Icon: Coins, label: "תקציב", value: formatCurrency(task.payment) },
+                      { Icon: Coins, label: "תקציב", value: tightCurrency(task.payment) },
                       { Icon: Eye, label: "צפיות", value: String(task.views_count) },
-                      { Icon: Users, label: "נרשמים", value: String(task.applications.length) },
-                    ].map(({ Icon, label, value }) => (
-                      <div key={label} className="flex flex-col items-center gap-1.5 px-1">
-                        <span className="grid h-8 w-8 place-items-center rounded-full bg-primary-soft text-primary-ink"><Icon size={16} aria-hidden="true" /></span>
-                        <div className="flex items-baseline gap-1 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className="font-bold text-foreground tabular-nums">{value}</dd></div>
-                      </div>
+                      { Icon: Users, label: "נרשמו", value: String(task.applications.length) },
+                    ].map(({ Icon, label, value }, index) => (
+                      <Fragment key={label}>
+                        {index > 0 && <div role="presentation" className="h-[46px] w-px bg-[#E9E9EB]" />}
+                        <div className="flex flex-col items-start gap-2">
+                          <span className="grid size-[22px] place-items-center rounded-full bg-[#655FB6]/25 text-[#655FB6]"><Icon size={12} aria-hidden="true" /></span>
+                          <div className="flex items-baseline gap-1"><dt className="order-2 text-xs leading-[15px] text-[#62636B]/80">{label}</dt><dd className="text-sm font-medium leading-5 text-foreground tabular-nums">{value}</dd></div>
+                        </div>
+                      </Fragment>
                     ))}
                   </dl>
-                  <hr className="my-4 border-border" />
+                  <hr className="my-6 border-t-[0.8px] border-[#E9E9EB]" />
                   <div className="flex items-center justify-between">
-                    <button type="button" onClick={() => { setActionsTask(task); void refreshPauseState(myTasks.map((item) => item.id)); }} aria-label="עוד אפשרויות" className="grid h-11 w-11 place-items-center rounded-full text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreVertical size={18} aria-hidden="true" /></button>
-                    <Link to={`/task/${task.id}`} className="flex items-center gap-2 text-sm font-medium text-primary/80">לפרטי המטלה<ArrowLeft size={16} aria-hidden="true" /></Link>
+                    <button type="button" onClick={() => { setActionsTask(task); void refreshPauseState(myTasks.map((item) => item.id)); }} aria-label="עוד אפשרויות" className="relative grid size-7 place-items-center rounded-full text-foreground after:absolute after:-inset-2 after:content-[''] hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><DotsThreeVertical size={24} aria-hidden="true" /></button>
+                    <Link to={`/task/${task.id}`} className="flex items-center gap-2 text-sm font-medium leading-4 text-primary/80">לפרטי המטלה<ArrowLeft size={18} aria-hidden="true" /></Link>
                   </div>
                 </article>
               );
             })()}
+            </section>
           </>
         )}
 
@@ -594,27 +612,32 @@ const Profile = () => {
           const average = ratings.length ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length : null;
           return (
             <>
-              {activeRole !== "tasker" && <>
+              <section aria-labelledby="performance-heading" className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold leading-6 text-foreground">הביצועים שלי</h2>
-                <Link to="/my-tasks?tab=performing" className="flex items-center gap-1.5 text-xs font-medium leading-4 text-primary">לכל הפעילות<ArrowLeft size={16} aria-hidden="true" /></Link>
+                <h2 id="performance-heading" className="text-lg font-semibold leading-6 text-foreground">הביצועים שלי</h2>
+                <Link to="/my-tasks?tab=performing" className="flex items-center gap-2 text-xs font-medium leading-4 text-primary">לכל הפעילות<ArrowLeft size={16} aria-hidden="true" /></Link>
               </div>
-              <div className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card space-y-6">
-                <div className="grid grid-cols-2 gap-3">
-                  <StatCard icon={Handshake} iconColor="text-[#8176AD]" label="מועמדויות" value={loadingData ? "…" : beeStatsError ? "-" : beeStats.applied} to="/my-tasks?tab=performing" />
-                  <StatCard icon={CheckCircle} iconColor="text-[#6D9F8F]" label="מטלות שהושלמו" value={loadingData ? "…" : beeStatsError ? "-" : beeStats.completed} to={ROUTES.myCompletedTasks} />
-                  <StatCard icon={Wallet} iconColor="text-[#768EBC]" label="הכנסות" value={loadingData ? "…" : beeStatsError ? "-" : formatCurrency(beeStats.totalEarnings)} />
-                  <StatCard icon={Star} iconColor="text-[#B39A68]" label="דירוג ממוצע" value={loadingData || average === null ? "-" : average.toFixed(1)} suffix={average === null ? undefined : "מתוך 5"} />
-                </div>
-                {average !== null && average >= 4.5 && (
-                  <div className="flex min-h-[88px] items-center gap-2.5 rounded-[8px] border border-[#E86E4024] bg-[#FFF2EE] p-3.5">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#E86E4040] text-primary"><Trophy size={20} aria-hidden="true" /></span>
+              <div className="flex flex-col gap-6 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
+                <div className="flex flex-col gap-2.5 rounded-[8px] border border-[#E86E40]/[.14] bg-[#FFF2EE] p-3.5 text-start">
+                  <div className="flex items-center justify-between gap-3.5">
                     <div>
-                      <p className="text-[15px] font-semibold leading-5 text-foreground">מעולה!</p>
-                      <p className="text-xs leading-[18px] text-foreground">הדירוג שלך גבוה והמתעניינים במטלות שלך במגמת עלייה.</p>
+                      <p className="flex items-center gap-1 text-[15px] font-semibold leading-5 text-foreground">הדירוג שלך<Info size={16} className="text-foreground/80" aria-hidden="true" /></p>
+                      <p className="mt-px flex items-baseline gap-2 text-xl font-semibold leading-[23px] text-primary tabular-nums">
+                        {loadingData ? "…" : average === null ? "-" : average.toFixed(1)}
+                        {average !== null && <span className="text-xs font-normal leading-none text-[#63636B]">מתוך 5</span>}
+                      </p>
                     </div>
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#E86E40]/25 text-primary"><Trophy size={20} aria-hidden="true" /></span>
                   </div>
-                )}
+                  <hr className="border-t-[0.8px] border-[#151515]/10" />
+                  <p className="text-xs leading-[18px] text-foreground">הדירוג שלך משקף את שביעות הרצון מהעבודה איתך</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <StatCard icon={Handshake} iconColor="text-[#8874BA]" label="מועמדויות" value={loadingData ? "…" : beeStatsError ? "-" : beeStats.applied} to="/my-tasks?tab=performing" />
+                  <StatCard icon={CheckCircle} iconColor="text-[#4C996E]" label="מטלות שהושלמו" value={loadingData ? "…" : beeStatsError ? "-" : beeStats.completed} to={ROUTES.myCompletedTasks} />
+                  <StatCard icon={Wallet} iconColor="text-[#5586C6]" label="הכנסות" value={loadingData ? "…" : beeStatsError ? "-" : tightCurrency(beeStats.totalEarnings)} />
+                  <StatCard icon={StarIcon} iconColor="text-[#E88058]" label="דירוג ממוצע" value={loadingData || average === null ? "-" : average.toFixed(1)} suffix={average === null ? undefined : "מתוך 5"} />
+                </div>
               </div>
               {beeStatsError && <p role="alert" className="text-sm text-destructive">נתוני הביצוע וההכנסות לא נטענו. יש לרענן ולנסות שוב.</p>}
               {!beeStatsError && (beeStats.estimatedEarnings || beeStats.missingHours) && (
@@ -623,20 +646,20 @@ const Profile = () => {
                   {beeStats.missingHours && " משימות שעתיות ללא משך אינן כלולות בסכום."}
                 </p>
               )}
-              </>}
+              </section>
 
-              <div className="rounded-2xl bg-card p-4 shadow-card">
-                <h2 className="mb-3 text-lg font-bold text-foreground">המטלות שלי</h2>
-                <nav aria-label="המטלות שלי" className="space-y-2">
+              <div className="flex flex-col gap-3.5 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-3.5 shadow-card">
+                <h2 className="text-[15px] font-semibold leading-6 text-foreground">המטלות שלי</h2>
+                <nav aria-label="המטלות שלי" className="flex flex-col gap-2">
                   {[
                     { to: "/my-tasks?tab=applications", label: "מועמדויות" },
                     { to: "/my-tasks?tab=published", label: "מטלות פתוחות" },
                     { to: ROUTES.myCompletedTasks, label: "מטלות שביצעתי" },
-                    { to: "/tasks", label: "חיפוש מטלות" },
+                    { to: "/tasks", label: "חיפוש מטלות", filled: true },
                   ].map((row) => (
-                    <Link key={row.label} to={row.to} className="flex min-h-11 items-center justify-between rounded-sm border border-border px-4 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link key={row.label} to={row.to} className={`flex h-9 items-center justify-between rounded-[4px] border px-2.5 text-xs leading-6 text-foreground transition-colors hover:bg-[#F0EFF5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${row.filled ? "border-transparent bg-[#F0EFF5]" : "border-[#F0EFF5]"}`}>
                       <span>{row.label}</span>
-                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      <CaretLeft size={14} aria-hidden="true" />
                     </Link>
                   ))}
                 </nav>
@@ -645,15 +668,15 @@ const Profile = () => {
           );
         })()}
 
-        <Card className="border-border shadow-card">
-          <div className="flex items-center gap-3 p-4">
-            <Sparkle className="h-6 w-6 shrink-0 text-primary-ink" aria-hidden="true" />
+        <Card className="rounded-[10px] border-[1.2px] border-[#E6E6E8] shadow-card">
+          <div className="flex items-center gap-2.5 p-3.5">
+            <ChatCircle size={20} className="shrink-0 text-primary" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-base font-bold text-foreground">דירוגים וביקורות שקיבלתי</h2>
-              {receivedReviews.length === 0 && <p className="text-xs leading-[18px] text-[#565658]/65">עדיין אין ביקורות שאושרו</p>}
+              <h2 className="text-[15px] font-semibold leading-6 text-foreground">הביקורות שקיבלת</h2>
+              <p className="mt-0.5 max-w-[190px] text-xs leading-[18px] [text-wrap:wrap] text-[#565658]/65 sm:max-w-none">חוות דעת של משתמשים שעבדו איתך ושיתפו את החוויה שלהם</p>
             </div>
-            <Button type="button" variant="outline" size="sm" aria-expanded={showAllRatings} onClick={() => setShowAllRatings((v) => !v)} className="shrink-0 rounded-full border-border bg-card px-3 text-xs font-medium text-muted-foreground hover:bg-muted">
-              לכל הדירוגים
+            <Button type="button" variant="outline" size="sm" aria-expanded={showAllRatings} onClick={() => setShowAllRatings((v) => !v)} className="h-9 min-w-[98px] shrink-0 rounded-full border-[#62636B]/25 bg-card px-3.5 text-xs font-medium text-[#62636B]/80 hover:bg-muted">
+              לכל הביקורות
             </Button>
           </div>
           {(showAllRatings || receivedReviewsError) && (
@@ -918,14 +941,14 @@ const Profile = () => {
   );
 };
 
-function StatCard({ icon: Icon, iconColor, label, value, suffix, to }: { icon: LucideIcon; iconColor?: string; label: string; value: string | number; suffix?: string; to?: string }) {
+function StatCard({ icon: Icon, iconColor, label, value, suffix, to }: { icon: PhosphorIcon; iconColor?: string; label: string; value: string | number; suffix?: string; to?: string }) {
   /* Tile as drawn on "האיזור שלי": soft lilac-grey tile, label at the start and a
      thin line icon at the end, the number large underneath. */
   const card = (
     <div className={`h-full min-h-[73px] rounded-[8px] bg-[#F0EFF5] px-3.5 py-2.5 text-start ${to ? "transition-colors hover:bg-muted" : ""}`}>
       <div className="flex items-center justify-between gap-2 text-xs leading-none text-[#63636B]">
         <span>{label}</span>
-        <Icon className={`h-5 w-5 ${iconColor ?? ""}`} strokeWidth={1.5} aria-hidden="true" />
+        <Icon size={20} className={iconColor} aria-hidden="true" />
       </div>
       <p className="mt-2.5 flex items-baseline gap-2 text-xl font-semibold leading-[23px] text-foreground tabular-nums">
         {value}

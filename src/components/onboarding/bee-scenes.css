@@ -1,0 +1,47 @@
+/*
+ * Seen once per person, so the scenes may spend some delight: things arrive in
+ * order, then only the bee keeps moving. Transform and opacity only.
+ * A scene waits ("pending") until it is reached, plays, and keeps its end state.
+ * With reduced motion the global reset in index.css ends every animation at
+ * once, and nothing is held back.
+ */
+.bee-scene {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+.bee-scene :is(g, path, rect)[class^="bee-"] { transform-box: fill-box; transform-origin: center; }
+
+.bee-scene .bee-pop { animation: bee-pop 400ms var(--ease-out) var(--delay) both; }
+.bee-scene .bee-drop { animation: bee-drop 450ms var(--ease-out) var(--delay) both; }
+/* Hebrew is written from the right. */
+.bee-scene .bee-draw { transform-origin: right center; animation: bee-draw 350ms var(--ease-out) var(--delay) both; }
+.bee-scene .bee-tick { stroke-dasharray: 1; animation: bee-tick 400ms var(--ease-out) 1000ms both; }
+/* Four strokes: as long as the lines take to appear. */
+.bee-scene .bee-write { transform-origin: right center; animation: bee-write 340ms ease-in-out 200ms 4; }
+
+.bee-scene .bee-float { animation: bee-float 1800ms ease-in-out infinite alternate; }
+.bee-scene .bee-search { animation: bee-search 5000ms var(--ease-in-out) infinite; }
+.bee-scene .bee-blink { animation: bee-blink 4200ms linear infinite; }
+.bee-scene .bee-wing { animation: bee-wing 140ms ease-in-out infinite alternate; }
+.bee-scene .bee-wing-start { transform-origin: right center; }
+.bee-scene .bee-wing-end { transform-origin: left center; }
+
+.bee-scene:not([data-state="active"]) :is(.bee-float, .bee-search, .bee-blink, .bee-wing) { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bee-scene[data-state="pending"] :is(.bee-pop, .bee-drop, .bee-draw, .bee-tick, .bee-write) { animation: none; }
+  .bee-scene[data-state="pending"] :is(.bee-pop, .bee-drop, .bee-draw, .bee-tick) { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bee-scene * { animation-delay: 0s !important; }
+}
+
+@keyframes bee-pop { from { opacity: 0; transform: scale(0.9); } }
+@keyframes bee-drop { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes bee-draw { from { transform: scaleX(0); } }
+@keyframes bee-tick { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes bee-write { 50% { transform: translateX(-4px) rotate(5deg); } }
+@keyframes bee-float { to { transform: translateY(-5px); } }
+@keyframes bee-search { 0%, 100% { transform: none; } 30%, 45% { transform: translate(-12px, 4px); } 70%, 85% { transform: translate(12px, -4px); } }
+@keyframes bee-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.1); } }
+@keyframes bee-wing { to { transform: scaleX(0.9); } }

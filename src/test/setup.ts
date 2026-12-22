@@ -6,6 +6,15 @@ if (!Element.prototype.getAnimations) {
   Element.prototype.getAnimations = () => [];
 }
 
+// jsdom does not implement ElementInternals either; the UI SDK form controls ask
+// for it in their constructor.
+if (!HTMLElement.prototype.attachInternals) {
+  HTMLElement.prototype.attachInternals = () => ({
+    form: null, labels: [], validity: {}, validationMessage: "", willValidate: false,
+    setValidity: () => {}, setFormValue: () => {}, checkValidity: () => true, reportValidity: () => true,
+  }) as unknown as ElementInternals;
+}
+
 Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: (query: string) => ({

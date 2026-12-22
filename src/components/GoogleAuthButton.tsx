@@ -2,89 +2,97 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { consumeGoogleSignupRole, startGoogleAuth, type GoogleSignupRole } from "@/lib/googleAuth";
-import { toast } from "sonner";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AddRoleDialog } from "@/components/AddRoleDialog";
 import { fetchUserRoles } from "@/contexts/AuthContext";
-import { roleSwitchQuestion } from "@/hooks/useRoleSwitch";
-import { registerPath } from "@/lib/routes";
 import { postAuthStep } from "@/lib/postAuth";
+import { cn } from "@/lib/utils";
+import googleLogo from "@/assets/google-g.svg";
 
 interface GoogleAuthButtonProps {
   role?: GoogleSignupRole;
+  /** The create-account form words the same button as signing up. */
+  signup?: boolean;
 }
 
 const GOOGLE_FAILED = "החיבור עם Google לא הצליח. כדאי לנסות שוב.";
+/** Google and Supabase report in English; only our own Hebrew messages are fit to show. */
+const messageOf = (error: unknown) =>
+  error instanceof Error && /[\u0590-\u05FF]/.test(error.message) ? error.message : GOOGLE_FAILED;
 
-const GoogleAuthButton = ({ role }: GoogleAuthButtonProps) => {
-  const [loading, setLoading] = useState(false);
+/**
+ * Google's own button lies invisibly over ours, because only a press on it may
+ * open the Google window. Closing that window reports nothing, so the button
+ * simply stays ready; a refused sign-in sets it up again for another try.
+ */
+const GoogleAuthButton = ({ role, signup = false }: GoogleAuthButtonProps) => {
+  const [status, setStatus] = useState<"starting" | "ready" | "busy" | "failed">("starting");
+  const [error, setError] = useState("");
   const [switchPrompt, setSwitchPrompt] = useState<{ current: string; target: GoogleSignupRole } | null>(null);
   const navigate = useNavigate();
   const startedRef = useRef(false);
-
   const containerRef = useRef<HTMLDivElement>(null);
+  const label = signup ? "הרשמה עם Google" : "התחברות עם Google";
 
-  const finishGoogleAuth = useCallback(async (userId: string) => {
-    setLoading(true);
+  const start = useCallback(async () => {
+    const container = containerRef.current;
+    if (!container) return;
+    setStatus("starting");
+    let rendered = false;
     try {
-      const { roles } = await fetchUserRoles(userId);
+      const user = await startGoogleAuth(role, container, {
+        text: signup ? "signup_with" : "signin_with",
+        onReady: () => { rendered = true; setStatus("ready"); },
+        onCredential: () => { setError(""); setStatus("busy"); },
+      });
+      const { roles } = await fetchUserRoles(user.id);
       const step = postAuthStep(roles, role ?? null);
       consumeGoogleSignupRole();
-      if (step.to === undefined) {
-        setSwitchPrompt({ current: step.switchFrom, target: step.switchTo });
-      } else {
-        navigate(step.to, { replace: roles.length > 0 });
-      }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : GOOGLE_FAILED);
+      if (step.to === undefined) setSwitchPrompt({ current: step.switchFrom, target: step.switchTo });
+      else navigate(step.to, { replace: roles.length > 0 });
+    } catch (failure) {
+      setError(messageOf(failure));
+      if (rendered) void start();
+      else setStatus("failed");
     }
-    setLoading(false);
-  }, [navigate, role]);
+  }, [navigate, role, signup]);
 
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    if (!containerRef.current) return;
-    setLoading(true);
-    const container = containerRef.current;
-    void startGoogleAuth(role, container, () => setLoading(false))
-      .then((user) => finishGoogleAuth(user.id))
-      .catch((error) => {
-        setLoading(false);
-        toast.error(error instanceof Error ? error.message : GOOGLE_FAILED);
-      });
-  }, [finishGoogleAuth, role]);
+    void start();
+  }, [start]);
 
+  const ready = status === "ready";
   return (
-    <>
-      <div className="relative h-12 w-full">
-        <Button type="button" variant="outline" disabled={loading} className="absolute inset-0 h-12 w-full rounded-full border-[1.2px] border-[#E6E6E8] bg-card text-sm font-medium leading-5">
-          <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-base font-extrabold text-[#4285F4] shadow-sm">G</span>
-          {loading ? "מתחברים..." : "המשך עם Google"}
+    <div className="mx-auto w-full max-w-[400px]">
+      <div className="relative h-12 w-full rounded-full focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+        {/* Colours, border and logo size follow Google's branding guidelines for the light button. */}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={status === "starting" || status === "busy"}
+          onClick={() => { setError(""); void start(); }}
+          tabIndex={ready ? -1 : undefined}
+          aria-hidden={ready || undefined}
+          aria-busy={status === "busy" || undefined}
+          className="absolute inset-0 h-12 w-full gap-2.5 rounded-full border border-[#747775] bg-white text-sm font-medium leading-5 text-[#1F1F1F] hover:bg-[#F8FAFD] hover:text-[#1F1F1F]"
+        >
+          <img src={googleLogo} alt="" aria-hidden="true" className="size-5" />
+          {status === "busy" ? "מתחברים..." : label}
         </Button>
-        <div ref={containerRef} className="absolute inset-0 z-10 opacity-0" aria-label="המשך עם Google" />
+        <div ref={containerRef} className={cn("absolute inset-0 z-10 flex items-center justify-center overflow-hidden rounded-full opacity-0", !ready && "invisible")} />
       </div>
+      {error && <p role="alert" className="mt-2 text-center text-xs font-medium leading-[18px] text-destructive">{error}</p>}
 
-      <AlertDialog open={switchPrompt !== null} onOpenChange={(open) => !open && setSwitchPrompt(null)}>
-        <AlertDialogContent dir="rtl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>החשבון כבר רשום</AlertDialogTitle>
-            <AlertDialogDescription>
-              {switchPrompt && roleSwitchQuestion(switchPrompt.current, switchPrompt.target)}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>להישאר בתפקיד הנוכחי</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={async () => {
-                if (switchPrompt) navigate(`${registerPath(switchPrompt.target)}?google=1`);
-              }}
-            >
-              המשך
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+      {switchPrompt && (
+        <AddRoleDialog
+          current={switchPrompt.current}
+          target={switchPrompt.target}
+          onCancel={() => { setSwitchPrompt(null); void start(); }}
+          onDone={() => setSwitchPrompt(null)}
+        />
+      )}
+    </div>
   );
 };
 

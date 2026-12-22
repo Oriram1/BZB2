@@ -329,6 +329,12 @@
     background: url("@/assets/figma-honeycomb.png") repeat-x center bottom / 390px auto;
   }
 
+  /* Overscroll and the phone's own navigation bar take the page colour, so on
+     these screens it has to be the grey background and not the default cream. */
+  body:has(.figma-honeycomb) {
+    background-color: hsl(240 5% 96%);
+  }
+
   .honeycomb-pattern {
     background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0l25.98 15v30L30 60 4.02 45V15z' fill='none' stroke='%23f59e0b' stroke-width='0.5' opacity='0.1'/%3E%3C/svg%3E");
   }

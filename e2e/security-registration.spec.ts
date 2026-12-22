@@ -34,7 +34,7 @@ test('registration failures never query email existence and remain usable', asyn
   await page.locator('#terms').click();
   await expect(page.locator('#terms')).toHaveAttribute('aria-checked', 'true');
   await page.locator('button[type=submit]').click();
-  await expect(page.getByText('לא ניתן להשלים הרשמה עם הפרטים האלה. אם כבר נרשמת, אפשר להתחבר או לאפס סיסמה')).toBeVisible();
+  await expect(page.getByText('לא ניתן ליצור חשבון עם הפרטים האלה. אם כבר יש לך חשבון, אפשר להתחבר או לאפס סיסמה')).toBeVisible();
   expect(signupCalls).toBe(1);
   expect(aliasCalls).toBe(0);
   await expect(page.locator('button[type=submit]')).toBeEnabled();

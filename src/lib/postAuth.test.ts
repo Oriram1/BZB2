@@ -12,7 +12,7 @@ it("asks before moving an account that signed in from another role's screen", ()
 
 it("finishes registration for a Google account that has no role yet", () => {
   expect(postAuthStep([], "bee")).toEqual({ to: "/register/bee?google=1" });
-  expect(postAuthStep([], null)).toEqual({ to: "/auth?google=1" });
+  expect(postAuthStep([], null)).toEqual({ to: "/register?google=1" });
 });
 
 it("recognizes either role on an account that holds both", () => {

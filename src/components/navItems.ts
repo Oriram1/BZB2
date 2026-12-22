@@ -18,7 +18,7 @@ export const navItems: NavItem[] = [
   /* The marketing page. "/" itself opens the sign-in screen for a guest, so
      the page lives at its own address and only the guest menu offers it. */
   { label: "אודות BZB", shortLabel: "אודות", to: ROUTES.about, icon: Home, guestOnly: true },
-  { label: "כניסה / הרשמה", shortLabel: "כניסה", to: ROUTES.auth, icon: LogIn, guestOnly: true },
+  { label: "התחברות / יצירת חשבון", shortLabel: "התחברות", to: ROUTES.auth, icon: LogIn, guestOnly: true },
   { label: "מטלות זמינות", shortLabel: "מטלות", to: ROUTES.tasks, icon: TextSearch },
   { label: "צור מטלה", shortLabel: "מטלה חדשה", to: ROUTES.createTask, icon: WandSparkles, authOnly: true, requiredRoles: ROUTE_ROLES[ROUTES.createTask] },
   { label: "המטלות שלי", shortLabel: "שלי", to: ROUTES.myTasks, icon: FileText, authOnly: true, requiredRoles: ROUTE_ROLES[ROUTES.myTasks] },

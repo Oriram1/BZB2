@@ -61,7 +61,7 @@ const Landing = () => {
                 asChild
                 variant="outline"
                 className="min-h-12 text-lg px-10 py-7 bg-white text-primary-ink font-bold rounded-full border-2 border-white hover:bg-white/90 hover:scale-105 transition-transform duration-300">
-                <Link to="/tasks">סיור כאורח 👀</Link>
+                <Link to="/tasks">צפייה במטלות ללא הרשמה 👀</Link>
               </Button>
             </div>
           )}
@@ -154,7 +154,7 @@ const Landing = () => {
             size="lg"
             asChild
             className="min-h-12 text-lg px-10 py-7 bg-white text-primary-ink font-extrabold rounded-full border-2 border-white hover:bg-white/90 hover:scale-105 transition-transform duration-300 shadow-glow">
-            <Link to="/auth">הירשמו עכשיו 🐝</Link>
+            <Link to="/auth">יצירת חשבון 🐝</Link>
           </Button>
         </div>
       </section>

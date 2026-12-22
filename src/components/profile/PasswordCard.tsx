@@ -52,8 +52,8 @@ export function PasswordCard() {
               <p className="text-base font-bold text-foreground">{googleOnly ? "סיסמה (לא חובה)" : "שינוי סיסמה"}</p>
               <p className="text-sm text-muted-foreground">
                 {googleOnly
-                  ? "כרגע נכנסים רק עם גוגל. אפשר להוסיף סיסמה כדי להתחבר גם עם מייל."
-                  : "אפשר לעדכן את הסיסמה לכניסה עם מייל."}
+                  ? "כרגע מתחברים רק עם גוגל. אפשר להוסיף סיסמה כדי להתחבר גם עם מייל."
+                  : "אפשר לעדכן את הסיסמה להתחברות עם מייל."}
               </p>
             </div>
             <Button variant="outline" size="sm" className="shrink-0 rounded-full border-border bg-card px-4 font-medium text-muted-foreground hover:bg-muted" onClick={() => setOpen(true)}>
