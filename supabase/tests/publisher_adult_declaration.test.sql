@@ -21,27 +21,15 @@ CREATE FUNCTION pg_temp.details() RETURNS JSONB LANGUAGE sql AS $$
   SELECT jsonb_build_object('address', 'תל אביב', 'phone', '0500000000', 'gender', 'unspecified');
 $$;
 
--- 1. Email sign-up as publisher with the declaration and no birth date.
-DO $$ DECLARE u UUID; BEGIN
-  u := pg_temp.signup('adult-publisher@testing.invalid', jsonb_build_object(
-    'first_name', 'א', 'last_name', 'ב', 'app_role', 'tasker', 'adult_declared', true, 'signup_details', pg_temp.details()));
-  PERFORM pg_temp.expect('declared publisher gets the publisher role',
-    EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = u AND role = 'tasker'));
-  PERFORM pg_temp.expect('no birth date is stored for a declared publisher',
-    NOT EXISTS (SELECT 1 FROM private.user_birth_dates WHERE user_id = u));
-  PERFORM pg_temp.expect('no parent flow for a declared adult',
-    (SELECT raw_user_meta_data->>'requested_guardian_flow' FROM auth.users WHERE id = u) = 'false');
-  PERFORM pg_temp.expect('the declaration flag is not left in the metadata',
-    (SELECT raw_user_meta_data ? 'adult_declared' FROM auth.users WHERE id = u) = false);
-
-  -- The declaration does not open the performer role (14-21 needs a real birth date).
+-- An adult declaration cannot replace a birth date at signup.
+DO $$ BEGIN
   BEGIN
-    INSERT INTO public.user_roles(user_id, role) VALUES (u, 'bee');
-    RAISE EXCEPTION 'FAILED: declared adult became a performer without a birth date';
+    PERFORM pg_temp.signup('adult-publisher@testing.invalid', jsonb_build_object(
+      'app_role', 'tasker', 'adult_declared', true, 'signup_details', pg_temp.details()));
+    RAISE EXCEPTION 'FAILED: declared publisher signed up without a birth date';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM <> 'role_age_restricted' THEN RAISE; END IF;
+    IF SQLERRM <> 'birth_date_invalid' THEN RAISE; END IF;
   END;
-  RAISE NOTICE 'ok: declaration does not open the performer role';
 END $$;
 
 -- 2. The declaration is ignored for a performer sign-up: the birth date is still required.
@@ -105,22 +93,27 @@ DO $$ DECLARE u UUID; status JSONB; BEGIN
     (status->>'tasker_age_known')::boolean AND (status->>'has_birth_date')::boolean);
 END $$;
 
--- 6. An existing account without a birth date declares through the RPC.
+-- A historical declaration neither grants participation nor replaces a birth date.
 DO $$ DECLARE u UUID; status JSONB; BEGIN
   u := pg_temp.signup('old-account@testing.invalid', '{}'::jsonb);
   PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', u)::text, true);
   SET LOCAL ROLE authenticated;
-  PERFORM pg_temp.expect('age unknown before the declaration',
-    NOT (public.my_guardian_status()->>'tasker_age_known')::boolean);
   PERFORM public.declare_adult();
   status := public.my_guardian_status();
-  INSERT INTO public.user_roles(user_id, role) VALUES (u, 'tasker');
+  PERFORM pg_temp.expect('declaration does not establish age or participation',
+    NOT (status->>'tasker_age_known')::boolean AND NOT (status->>'can_participate')::boolean);
+  BEGIN
+    PERFORM public.switch_my_role('tasker');
+    RAISE EXCEPTION 'FAILED: declaration enabled a role';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'birth_date_required' THEN RAISE; END IF;
+  END;
+  PERFORM public.set_my_birth_date((CURRENT_DATE - interval '25 years')::date);
+  PERFORM public.switch_my_role('tasker');
+  status := public.my_guardian_status();
+  PERFORM pg_temp.expect('birth date enables eligible adult participation',
+    (status->>'has_birth_date')::boolean AND (status->>'can_participate')::boolean);
   RESET ROLE;
-  PERFORM pg_temp.expect('declared account: publisher allowed without parent',
-    (status->>'tasker_age_known')::boolean AND (status->>'eligible')::boolean AND NOT (status->>'required')::boolean
-    AND NOT (status->>'has_birth_date')::boolean);
-  PERFORM pg_temp.expect('declared account got the publisher role',
-    EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = u AND role = 'tasker'));
 END $$;
 
 -- 7. Nobody else can read or write declarations directly.

@@ -8,6 +8,7 @@ export async function switchMyRole(target: AppRole, userId?: string, onGuardianR
   const { error } = await supabase.rpc("switch_my_role", { target_role: target });
   if (error) {
     if (error.message === "guardian_consent_required" && onGuardianRequired) onGuardianRequired();
+    else if (error.message === "birth_date_required") toast.error("יש להשלים תאריך לידה לפני החלפת תפקיד");
     else if (error.message === "role_age_restricted") toast.error("הגיל מחוץ לטווח לתפקיד או שחסר תאריך לידה");
     else toast.error("לא ניתן להחליף תפקיד כרגע");
     return false;
