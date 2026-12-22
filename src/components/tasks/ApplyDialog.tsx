@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
+import applicationSentUrl from "@/assets/moments/application-sent.webp";
+import BeeMoment from "@/components/BeeMoment";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { preloadBeeSheet, type BeeSheet } from "@/lib/beeSheet";
 
 const APPLICATION_MESSAGE_MAX = 300;
+/** The bee drops the application in the mailbox. */
+const APPLICATION_SENT: BeeSheet = { url: applicationSentUrl, columns: 7, frames: 49, width: 310, height: 129 };
 
 type ApplyDialogProps = {
   open: boolean;
@@ -29,6 +34,7 @@ const ApplyDialog = ({ open, onOpenChange, taskName, onSubmit }: ApplyDialogProp
     if (open) {
       setSent(false);
       setMessage("");
+      preloadBeeSheet(APPLICATION_SENT);
     }
   }, [open]);
 
@@ -45,7 +51,11 @@ const ApplyDialog = ({ open, onOpenChange, taskName, onSubmit }: ApplyDialogProp
       <DialogContent dir="rtl" className="rounded-3xl sm:max-w-md">
         {sent ? (
           <div className="text-center space-y-4 py-2">
-            <CheckCircle2 className="mx-auto h-14 w-14 text-primary-ink" aria-hidden="true" />
+            <BeeMoment
+              sheet={APPLICATION_SENT}
+              className="mx-auto h-auto w-[240px] max-w-full"
+              fallback={<CheckCircle2 className="mx-auto h-14 w-14 text-primary-ink" aria-hidden="true" />}
+            />
             <DialogHeader className="items-center sm:text-center">
               <DialogTitle className="text-xl font-extrabold">המועמדות נשלחה</DialogTitle>
               <DialogDescription className="sr-only">מה קורה עכשיו</DialogDescription>
