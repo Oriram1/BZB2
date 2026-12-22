@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
-import { Download, Ellipsis, Share, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
+import InstallStepsDialog from "@/components/InstallStepsDialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { FIGMA_PRIMARY_BUTTON, FIGMA_SECONDARY_BUTTON } from "@/lib/figmaField";
 import { isIos, isStandalone } from "@/lib/push";
+import { ROUTES } from "@/lib/routes";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { supabase } from "@/integrations/supabase/client";
 
 const FIRST_REMINDER_DAYS = 7;
 const SECOND_REMINDER_DAYS = 30;
+/** Resting screens only: elsewhere it would cover the page's own button or the chat box. */
+const SCREENS: string[] = [ROUTES.tasks, ROUTES.myTasks, ROUTES.profile];
 
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -44,9 +48,8 @@ const canShowPrompt = (preference: PromptPreference | null) => {
  * Nudges signed-in users to install the app.
  *
  * On iOS this is the only path to push notifications at all — Safari exposes
- * PushManager to home-screen installs only — so the banner explains the manual
- * Share → "Add to Home Screen" steps rather than offering a button that iOS
- * would never honour.
+ * PushManager to home-screen installs only — and a site cannot install itself
+ * there, so the button opens the manual steps instead.
  */
 const InstallPrompt = () => {
   const { user } = useAuth();
@@ -56,10 +59,12 @@ const InstallPrompt = () => {
   const [preference, setPreference] = useState<PromptPreference | null>(null);
   const [eligible, setEligible] = useState(false);
   const [visible, setVisible] = useState(false);
-  const isEligibleScreen = location.pathname !== "/";
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const isEligibleScreen = SCREENS.includes(location.pathname);
 
   useEffect(() => {
-    if (!isMobile || !user || !isEligibleScreen || isStandalone()) return;
+    // Fires once per page load, so it is kept whichever screen the visit starts on.
+    if (!isMobile || !user || isStandalone()) return;
 
     const onPrompt = (event: Event) => {
       event.preventDefault();
@@ -68,7 +73,7 @@ const InstallPrompt = () => {
 
     window.addEventListener("beforeinstallprompt", onPrompt);
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
-  }, [isEligibleScreen, isMobile, user]);
+  }, [isMobile, user]);
 
   useEffect(() => {
     if (!isMobile || !user || !isEligibleScreen || isStandalone()) {
@@ -143,51 +148,28 @@ const InstallPrompt = () => {
   if (!isMobile || !user || !isEligibleScreen || !visible) return null;
 
   return (
-    <div
-      dir="rtl"
-      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-4 z-50 max-w-md mx-auto bg-background border-2 border-primary/25 shadow-2xl rounded-2xl p-4 animate-slide-up"
-    >
-      <div className="flex items-start gap-3">
-        <span className="text-2xl leading-none shrink-0" aria-hidden="true">🐝</span>
-        <div className="flex-1 min-w-0">
-          <p className="text-lg font-extrabold leading-6 text-foreground">התקנת BZB בטלפון</p>
-          {isIos() ? (
-            <>
-              <p className="mt-1.5 text-base leading-6 text-foreground">באייפון אפשר לקבל התראות רק אחרי ההתקנה:</p>
-              {/* Newer Safari keeps Share behind the "..." button; older ones show it in the bar. */}
-              <ol className="mt-2 list-decimal space-y-1.5 ps-5 text-base leading-6 text-foreground marker:font-bold">
-                <li>לוחצים על <Share size={18} className="inline align-text-bottom" aria-hidden="true" /> <b>שיתוף</b> בסרגל של ספארי. אם הוא לא מופיע, לוחצים קודם על <Ellipsis size={18} className="inline align-text-bottom" role="img" aria-label="שלוש נקודות" />.</li>
-                <li>בוחרים <b>הוספה למסך הבית</b>.</li>
-                <li>לוחצים על <b>הוספה</b>.</li>
-              </ol>
-            </>
-          ) : (
-            <p className="mt-1.5 text-base leading-6 text-foreground">
-              גישה מהירה מהמסך הראשי, והתראות על מטלות ומועמדויות.
-            </p>
-          )}
-
-          {!isIos() && (
-            <Button
-              onClick={install}
-              className="mt-3 min-h-11 text-base gradient-honey text-primary-foreground rounded-full border-none font-bold gap-1.5 shadow-md"
-            >
-              <Download size={18} />
-              התקנה
-            </Button>
-          )}
+    <>
+      <section
+        dir="rtl"
+        aria-label="התקנת BZB"
+        className="figma fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-[358px] animate-slide-up rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-[14px] shadow-[0_8px_28px_rgba(21,21,21,0.16)] motion-reduce:animate-none"
+      >
+        <div className="flex items-center gap-3">
+          <img src="/icon-192.png" alt="" aria-hidden="true" className="size-12 shrink-0 rounded-[11px]" />
+          <div className="min-w-0 flex-1">
+            <p className="text-base font-semibold leading-6 text-[#151515]">BZB גם במסך הבית</p>
+            <p className="text-sm leading-5 text-muted-foreground">התראות על הודעות ומטלות, וכניסה בלחיצה.</p>
+          </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => { void dismiss(); }}
-          aria-label="סגירת ההצעה"
-          className="-me-2 -mt-2 shrink-0 w-11 h-11 rounded-full hover:bg-accent/40 flex items-center justify-center text-muted-foreground"
-        >
-          <X size={20} />
-        </button>
-      </div>
-    </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Button type="button" className={`${FIGMA_PRIMARY_BUTTON} h-11`} onClick={() => { if (isIos()) setStepsOpen(true); else void install(); }}>
+            {isIos() ? "איך מוסיפים?" : "התקנה"}
+          </Button>
+          <Button type="button" variant="outline" className={`${FIGMA_SECONDARY_BUTTON} h-11`} onClick={() => { void dismiss(); }}>לא עכשיו</Button>
+        </div>
+      </section>
+      <InstallStepsDialog open={stepsOpen} onOpenChange={setStepsOpen} onDone={() => { setStepsOpen(false); void dismiss(); }} />
+    </>
   );
 };
 

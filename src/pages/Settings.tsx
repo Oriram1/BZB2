@@ -2,6 +2,7 @@ import MarketingConsentSetting from "@/components/MarketingConsentSetting";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, BellOff, Mail, MoonStar, Share, Smartphone } from "lucide-react";
+import InstallStepsDialog from "@/components/InstallStepsDialog";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -186,6 +187,7 @@ const Settings = () => {
   // install rather than firing a permission prompt that would likely be denied
   // — and a denied prompt is not something the app can ask for a second time.
   const showInstallHint = !isStandalone();
+  const [stepsOpen, setStepsOpen] = useState(false);
   const pushUnavailable = !pushSupported() || !pushConfigured();
 
   if (authLoading) {
@@ -209,9 +211,11 @@ const Settings = () => {
                 </p>
                 <p className="text-muted-foreground">
                   {isIos()
-                    ? 'כדי לקבל התראות באייפון, מוסיפים את BZB למסך הבית: לוחצים על כפתור השיתוף בספארי, בוחרים "הוספה למסך הבית", ואז פותחים את האפליקציה משם וחוזרים למסך הזה.'
+                    ? "כדי לקבל התראות באייפון, מוסיפים את BZB למסך הבית, פותחים את האפליקציה משם וחוזרים למסך הזה."
                     : 'התראות זמינות רק כשהאפליקציה מותקנת. מתקינים אותה מסרגל הכתובות של הדפדפן (אייקון ההתקנה) או מתפריט הדפדפן, ואז פותחים את האפליקציה וחוזרים למסך הזה.'}
                 </p>
+                {isIos() && <Button type="button" variant="outline" className="mt-3 h-11 rounded-full px-5" onClick={() => setStepsOpen(true)}>איך מוסיפים?</Button>}
+                <InstallStepsDialog open={stepsOpen} onOpenChange={setStepsOpen} onDone={() => setStepsOpen(false)} />
                 <p className="text-muted-foreground mt-2">
                   עד אז, ההתראות ימשיכו להגיע במייל ובפעמון שבראש המסך.
                 </p>

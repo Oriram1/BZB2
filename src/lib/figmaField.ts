@@ -10,5 +10,8 @@ export const FIGMA_SECONDARY_BUTTON = "h-12 rounded-full border border-primary b
 /** Dark and underlined: orange text on white is only 3.1:1. */
 export const FIGMA_LINK = "rounded font-medium text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
-/** DialogContent as drawn on the "Filter popup" frame: a centred card, also on phones. */
-export const FIGMA_POPUP = "figma w-[calc(100%-2rem)] max-w-[358px] gap-0 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-[14px] max-sm:bottom-auto max-sm:top-1/2 max-sm:w-[calc(100%-2rem)] max-sm:max-w-[358px] max-sm:-translate-y-1/2 max-sm:rounded-[10px] max-sm:pb-[14px] [&>span[aria-hidden=true]]:hidden";
+/** DialogContent as drawn on the "Filter popup" frame: a centred card, also on phones, with the X on the title's line. */
+export const FIGMA_POPUP = "figma w-[calc(100%-2rem)] max-w-[358px] gap-0 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-[14px] max-sm:bottom-auto max-sm:top-1/2 max-sm:w-[calc(100%-2rem)] max-sm:max-w-[358px] max-sm:-translate-y-1/2 max-sm:rounded-[10px] max-sm:pb-[14px] [&>span[aria-hidden=true]]:hidden [&>button:last-child]:top-1 [&>button:last-child]:opacity-100 [&>button:last-child>svg]:size-5";
+/** The same card as drawn on the "Account already registered popup" frame: a centred message with no X, closed by its own button. */
+export const FIGMA_MESSAGE_POPUP = `${FIGMA_POPUP} justify-items-center py-6 text-center max-sm:pb-6 [&>button:last-child]:hidden`;
+export const FIGMA_MESSAGE_TITLE = "text-xl font-semibold leading-6 tracking-normal text-[#151515]";

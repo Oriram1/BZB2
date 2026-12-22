@@ -1,7 +1,7 @@
 const GOOGLE_IDENTITY_URL = "https://accounts.google.com/gsi/client";
 let pending: Promise<void> | null = null;
 
-/** Load Google Identity only on screens that show its sign-in button. */
+/** Load Google Identity only on screens that show its sign-in button, or lead straight to one. */
 export function loadGoogleIdentity(): Promise<void> {
   if (window.google?.accounts?.id) return Promise.resolve();
   if (pending) return pending;
@@ -33,4 +33,9 @@ export function loadGoogleIdentity(): Promise<void> {
     throw error;
   });
   return pending;
+}
+
+/** Fetch it ahead of the button. A failure stays quiet: the button itself tries again and reports. */
+export function warmUpGoogleIdentity() {
+  void loadGoogleIdentity().catch(() => undefined);
 }

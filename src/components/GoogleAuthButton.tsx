@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { consumeGoogleSignupRole, startGoogleAuth, type GoogleSignupRole } from "@/lib/googleAuth";
@@ -14,6 +15,8 @@ interface GoogleAuthButtonProps {
   signup?: boolean;
 }
 
+/** A quick load passes unnoticed; past this the button says what it is waiting for. */
+const SLOW_LOAD_MS = 600;
 const GOOGLE_FAILED = "החיבור עם Google לא הצליח. כדאי לנסות שוב.";
 /** Google and Supabase report in English; only our own Hebrew messages are fit to show. */
 const messageOf = (error: unknown) =>
@@ -26,6 +29,7 @@ const messageOf = (error: unknown) =>
  */
 const GoogleAuthButton = ({ role, signup = false }: GoogleAuthButtonProps) => {
   const [status, setStatus] = useState<"starting" | "ready" | "busy" | "failed">("starting");
+  const [slow, setSlow] = useState(false);
   const [error, setError] = useState("");
   const [switchPrompt, setSwitchPrompt] = useState<{ current: string; target: GoogleSignupRole } | null>(null);
   const navigate = useNavigate();
@@ -62,7 +66,15 @@ const GoogleAuthButton = ({ role, signup = false }: GoogleAuthButtonProps) => {
     void start();
   }, [start]);
 
+  useEffect(() => {
+    setSlow(false);
+    if (status !== "starting") return;
+    const timer = window.setTimeout(() => setSlow(true), SLOW_LOAD_MS);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   const ready = status === "ready";
+  const waiting = status === "busy" || slow;
   return (
     <div className="mx-auto w-full max-w-[400px]">
       <div className="relative h-12 w-full rounded-full focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
@@ -74,11 +86,13 @@ const GoogleAuthButton = ({ role, signup = false }: GoogleAuthButtonProps) => {
           onClick={() => { setError(""); void start(); }}
           tabIndex={ready ? -1 : undefined}
           aria-hidden={ready || undefined}
-          aria-busy={status === "busy" || undefined}
-          className="absolute inset-0 h-12 w-full gap-2.5 rounded-full border border-[#747775] bg-white text-sm font-medium leading-5 text-[#1F1F1F] hover:bg-[#F8FAFD] hover:text-[#1F1F1F]"
+          aria-busy={waiting || undefined}
+          className="absolute inset-0 h-12 w-full gap-2.5 rounded-full border border-[#747775] bg-white text-sm font-medium leading-5 text-[#1F1F1F] hover:bg-[#F8FAFD] hover:text-[#1F1F1F] disabled:opacity-100"
         >
-          <img src={googleLogo} alt="" aria-hidden="true" className="size-5" />
-          {status === "busy" ? "מתחברים..." : label}
+          {waiting
+            ? <Loader2 size={20} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+            : <img src={googleLogo} alt="" aria-hidden="true" className="size-5" />}
+          {status === "busy" ? "מתחברים..." : slow ? "Google בטעינה, עוד רגע..." : label}
         </Button>
         <div ref={containerRef} className={cn("absolute inset-0 z-10 flex items-center justify-center overflow-hidden rounded-full opacity-0", !ready && "invisible")} />
       </div>

@@ -29,6 +29,12 @@ export function isIos() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent);
 }
 
+/** Safari 26 moved Share into its "..." menu. Its iOS number is frozen, so only Version/ tells. */
+export function shareIsBehindMenu() {
+  const version = /Version\/(\d+)/.exec(navigator.userAgent);
+  return isIos() && version !== null && Number(version[1]) >= 26;
+}
+
 /** True once the app runs from the home screen rather than a browser tab. */
 export function isStandalone() {
   if (typeof window === "undefined") return false;

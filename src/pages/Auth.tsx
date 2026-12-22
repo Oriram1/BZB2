@@ -1,11 +1,14 @@
+import { useEffect } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ArrowLeft, CaretLeft, ShieldCheck } from "@phosphor-icons/react";
 import figmaBee from "@/assets/assistant/figma-bee.png";
+import figmaBeeFront from "@/assets/assistant/figma-bee-front.svg";
 import AuthLayout from "@/components/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { FIGMA_CARD, FIGMA_POPUP, FIGMA_PRIMARY_BUTTON, FIGMA_SECONDARY_BUTTON } from "@/lib/figmaField";
+import { FIGMA_CARD, FIGMA_MESSAGE_POPUP, FIGMA_MESSAGE_TITLE, FIGMA_PRIMARY_BUTTON, FIGMA_SECONDARY_BUTTON } from "@/lib/figmaField";
+import { warmUpGoogleIdentity } from "@/lib/loadGoogleIdentity";
 import { ROUTES } from "@/lib/routes";
 
 const LEGAL_LINKS = [
@@ -22,11 +25,11 @@ const ParentsInfo = () => (
       <span className="flex-1">מידע להורים</span>
       <CaretLeft size={16} className="shrink-0" aria-hidden="true" />
     </DialogTrigger>
-    <DialogContent dir="rtl" className={FIGMA_POPUP}>
-      <DialogTitle className="pe-8 text-start text-xl font-semibold leading-7 text-[#151515]">מידע להורים</DialogTitle>
-      {/* Both edges aligned, so every line but the last fills the full width. */}
+    <DialogContent dir="rtl" className={FIGMA_MESSAGE_POPUP}>
+      <img src={figmaBeeFront} alt="" aria-hidden="true" className="size-[71px]" />
+      <DialogTitle className={`mt-[14px] ${FIGMA_MESSAGE_TITLE}`}>מידע להורים</DialogTitle>
       <DialogDescription asChild>
-        <div className="mt-6 flex flex-col gap-4 text-justify text-base leading-7 text-[#151515] [&>p]:[text-wrap:wrap]">
+        <div className="mt-3 flex max-w-[301px] flex-col gap-3 text-base leading-6 text-muted-foreground [&>p]:[text-wrap:balance]">
           <p>אין צורך לפתוח חשבון נפרד. ניתן להוסיף את כתובת האימייל שלך בפרופיל של הילד או הילדה ולקבל עדכון בעת התחברות לחשבון.</p>
           <p>מתחת לגיל 18 נדרש גם אישור הורה, לפני הגשת מועמדות, פרסום מטלה או התכתבות בצ׳אט.</p>
         </div>
@@ -39,7 +42,10 @@ const ParentsInfo = () => (
 );
 
 /** Welcome screen: one way to create an account for both roles comes first, signing in second. */
-const Welcome = () => (
+const Welcome = () => {
+  // Both ways in open on the Google button, which stays locked until Google's script arrives.
+  useEffect(warmUpGoogleIdentity, []);
+  return (
   <AuthLayout width="max-w-[358px]">
     <div className={`my-auto flex flex-col gap-5 ${FIGMA_CARD}`}>
       <div className="flex flex-col items-center gap-2 pt-1.5 text-center">
@@ -73,7 +79,8 @@ const Welcome = () => (
       ))}
     </nav>
   </AuthLayout>
-);
+  );
+};
 
 /** Guests only: the front door takes anyone who is signed in to their own home. */
 const Auth = () => {

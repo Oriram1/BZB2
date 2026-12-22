@@ -27,6 +27,11 @@ it("welcomes a guest", () => {
   expect(welcome()).toHaveTextContent("ברוכים הבאים ל-BZB");
 });
 
+it("fetches Google's sign-in ahead of the screens that show its button", () => {
+  show({ user: null, loading: false });
+  expect(document.querySelector('script[src="https://accounts.google.com/gsi/client"]')).not.toBeNull();
+});
+
 it("sends someone who is signed in past the welcome screen", () => {
   show({ user: { id: "u" }, loading: false });
   expect(screen.getByText("front door")).toBeInTheDocument();
