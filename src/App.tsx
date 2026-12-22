@@ -1,7 +1,7 @@
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 
 import { DirectionProvider } from "@radix-ui/react-direction";
 
@@ -12,7 +12,6 @@ import { queryClient } from "@/lib/queryClient";
 import { ROUTE_ROLES, ROUTES } from "@/lib/routes";
 const Landing = lazy(() => import("./pages/Landing"));
 const Auth = lazy(() => import("./pages/Auth"));
-const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Login = lazy(() => import("./pages/Login"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const AppGoogleAuth = lazy(() => import("./pages/AppGoogleAuth"));
@@ -135,7 +134,8 @@ const App = () => (
               <Route path={ROUTES.home} element={<AppEntry />} />
               <Route path={ROUTES.about} element={<Landing />} />
               <Route path={ROUTES.auth} element={<Auth />} />
-              <Route path={ROUTES.onboarding} element={<Onboarding />} />
+              {/* The introduction had its own address for a day; tabs left open there still land somewhere. */}
+              <Route path="/onboarding" element={<Navigate to={ROUTES.auth} replace />} />
               <Route path={ROUTES.login} element={<Login />} />
               <Route path={ROUTES.resetPassword} element={<ResetPassword />} />
               <Route path={ROUTES.authCallback} element={<AuthCallback />} />

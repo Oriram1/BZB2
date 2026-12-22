@@ -9,3 +9,6 @@ export const FIGMA_PRIMARY_BUTTON = "h-12 rounded-full border-none bg-primary px
 export const FIGMA_SECONDARY_BUTTON = "h-12 rounded-full border border-primary bg-card px-5 text-sm font-medium leading-5 text-primary hover:bg-primary-soft hover:text-primary";
 /** Dark and underlined: orange text on white is only 3.1:1. */
 export const FIGMA_LINK = "rounded font-medium text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+/** DialogContent as drawn on the "Filter popup" frame: a centred card, also on phones. */
+export const FIGMA_POPUP = "figma w-[calc(100%-2rem)] max-w-[358px] gap-0 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-[14px] max-sm:bottom-auto max-sm:top-1/2 max-sm:w-[calc(100%-2rem)] max-sm:max-w-[358px] max-sm:-translate-y-1/2 max-sm:rounded-[10px] max-sm:pb-[14px] [&>span[aria-hidden=true]]:hidden";

@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { ageOnDate } from "@/lib/birthDate";
+import { MAX_AGE } from "@/lib/format";
+import { useRoleAgeLimits } from "@/lib/roleAgeLimits";
 import { formFor, say } from "@shared/gender.ts";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
+import { FIGMA_FIELD, FIGMA_LABEL } from "@/lib/figmaField";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
@@ -17,6 +20,8 @@ export default function BirthDatePrompt() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const id = user?.id;
+  // Mounted on every page, so the limits load only once the dialog is needed.
+  const { data: limits } = useRoleAgeLimits(Boolean(id) && missingFor === id);
   const hasRole = roles.some((role) => role === "bee" || role === "tasker");
 
   useEffect(() => {
@@ -32,10 +37,15 @@ export default function BirthDatePrompt() {
   }, [id, loading, hasRole]);
 
   const save = async () => {
+    if (!limits) {
+      setError("טווח הגילים לא זמין כרגע. יש לרענן את העמוד ולנסות שוב.");
+      return;
+    }
+    const minAge = Math.min(limits.bee.min_age, limits.tasker.min_age);
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
     const age = ageOnDate(date, today);
-    if (age === null || age < 13 || age > 120) {
-      setError("יש להזין תאריך לידה תקין לגיל 13 עד 120.");
+    if (age === null || age < minAge || age > MAX_AGE) {
+      setError(`יש להזין תאריך לידה תקין. השימוש בחשבון הוא מגיל ${minAge}.`);
       return;
     }
     setSaving(true);
@@ -54,7 +64,7 @@ export default function BirthDatePrompt() {
       <DialogTitle className="text-start text-lg font-semibold">{say(formFor(profile?.gender), { male: "השלם", female: "השלימי", plural: "השלימו" })} תאריך לידה</DialogTitle>
       <DialogDescription className="mt-3 text-start leading-relaxed">כדי להמשיך להשתמש בחשבון יש להזין תאריך לידה. לאחר השמירה ניתן לתקן אותו דרך התמיכה בלבד.</DialogDescription>
       {statusError && <p role="alert" className="text-sm text-destructive">לא הצלחנו לבדוק את תאריך הלידה. יש לרענן את העמוד ולנסות שוב.</p>}
-      {!statusError && <><div className="mt-5"><Label htmlFor="required-birth-date">תאריך לידה</Label><Input id="required-birth-date" type="date" dir="ltr" value={date} onChange={(event) => setDate(event.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? "required-birth-date-error" : undefined} /></div>
+      {!statusError && <><div className="mt-5"><Label htmlFor="required-birth-date" className={FIGMA_LABEL}>תאריך לידה</Label><DateInput id="required-birth-date" className={`h-12 ${FIGMA_FIELD}`} value={date} onChange={(event) => setDate(event.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? "required-birth-date-error" : undefined} /></div>
       {error && <p id="required-birth-date-error" role="alert" className="text-sm text-destructive">{error}</p>}
       <Button className="mt-5 h-12 w-full rounded-full" disabled={saving} onClick={() => void save()}>{saving ? "שומרים..." : "שמירת תאריך לידה"}</Button>
       </>}

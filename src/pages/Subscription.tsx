@@ -297,7 +297,7 @@ const Subscription = () => {
                   החודש החינם שלך פעיל עד {formatDate(subscription.current_period_end)}.
                   {subscription.cancel_at_period_end
                     ? " המנוי לא יתחדש ולא יהיה חיוב בסיום החודש החינם."
-                    : plan ? ` אחריו הכרטיס יחויב ב־${formatPrice(plan.price)} ₪, ואפשר לבטל עד אז.` : ""}
+                    : plan ? ` אחריו הכרטיס יחויב ב-${formatPrice(plan.price)} ₪, ואפשר לבטל עד אז.` : ""}
                 </p>
               )}
 
@@ -306,8 +306,8 @@ const Subscription = () => {
                   {subscription.cancel_at_period_end
                     ? `המנוי פעיל עד ${formatDate(subscription.current_period_end)} ולא יתחדש.`
                     : pendingPlan
-                      ? `ב־${formatDate(subscription.current_period_end)} יתבצע מעבר למסלול ${pendingPlan.name} וחיוב של ${formatPrice(pendingPlan.price)} ₪.`
-                      : `המנוי מתחדש ב־${formatDate(subscription.current_period_end)}${plan ? ` בסך ${formatPrice(plan.price)} ₪` : ""}.`}
+                      ? `ב-${formatDate(subscription.current_period_end)} יתבצע מעבר למסלול ${pendingPlan.name} וחיוב של ${formatPrice(pendingPlan.price)} ₪.`
+                      : `המנוי מתחדש ב-${formatDate(subscription.current_period_end)}${plan ? ` בסך ${formatPrice(plan.price)} ₪` : ""}.`}
                 </p>
               )}
 
@@ -320,7 +320,7 @@ const Subscription = () => {
                   <p className="text-muted-foreground">
                     המנוי ממשיך לפעול עד {formatDate(graceEnd(subscription.current_period_end))}.
                     {subscription.next_attempt_at &&
-                      ` ננסה שוב ב־${formatDate(subscription.next_attempt_at)}, או שאפשר לשלם עכשיו בכרטיס אחר.`}
+                      ` ננסה שוב ב-${formatDate(subscription.next_attempt_at)}, או שאפשר לשלם עכשיו בכרטיס אחר.`}
                   </p>
                   <Button
                     onClick={() => setPayOpen(true)}
@@ -344,7 +344,7 @@ const Subscription = () => {
               {subscription.card_last4 && (subscription.status === "active" || subscription.status === "past_due") && (
                 <p className="text-muted-foreground flex items-center gap-1.5">
                   <CreditCard size={15} />
-                  כרטיס שמסתיים ב־{subscription.card_last4}
+                  כרטיס שמסתיים ב-{subscription.card_last4}
                 </p>
               )}
 

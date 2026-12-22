@@ -100,7 +100,7 @@ export function FamilyLinksPanel({ adminId, links, profilesById, onChanged }: Fa
         },
       });
 
-      toast.success("קישור הורה־ילד נוצר");
+      toast.success("קישור הורה-ילד נוצר");
       setParentQuery("");
       setChildQuery("");
       setParentResults([]);
@@ -263,7 +263,7 @@ export function FamilyLinksPanel({ adminId, links, profilesById, onChanged }: Fa
 
         <Button type="submit" disabled={linkSubmitting} className="w-full min-h-11 rounded-xl font-bold">
           <LinkIcon className="h-4 w-4" />
-          {linkSubmitting ? "יוצר קישור..." : "צור קישור הורה־ילד"}
+          {linkSubmitting ? "יוצר קישור..." : "צור קישור הורה-ילד"}
         </Button>
       </form>
     </Card>

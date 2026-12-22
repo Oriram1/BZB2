@@ -174,7 +174,7 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
         ? (data.cards as { title: string; lines: string[] }[])
         : [];
       return {
-        subject: `הדוח היומי ${say(to, RECIPIENT.yours)} מ־BZB — ${date}`,
+        subject: `הדוח היומי ${say(to, RECIPIENT.yours)} מ-BZB — ${date}`,
         preheader: `סיכום הפעילות של הילדים ${say(to, RECIPIENT.yours)} היום`,
         heading: "הדוח היומי",
         paragraphs: ["הנה מה שקרה היום:"],
@@ -194,7 +194,7 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
         heading: "קישור חשבון משפחתי",
         paragraphs: [
           `${child} ${say(kid, SUBJECT.asks)} לקשר את החשבון שלכם.`,
-          "מספיק ללחוץ על הכפתור — אין מה להקליד. הקישור תקף ל־10 דקות.",
+          "מספיק ללחוץ על הכפתור — אין מה להקליד. הקישור תקף ל-10 דקות.",
         ],
         action: { label: "לקישור החשבון", url: `${base}/parent?code=${code}` },
         manageUrl,
@@ -205,11 +205,11 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
       const kid = about("child_gender");
       const child = str(data.child_name, say(kid, SUBJECT.yourChild));
       return {
-        subject: `${child} ${say(kid, SUBJECT.added)} אתכם כהורה ב־Busy Bee 🐝`,
+        subject: `${child} ${say(kid, SUBJECT.added)} אתכם כהורה ב-Busy Bee 🐝`,
         preheader: `מעכשיו ${say(to, RECIPIENT.willReceive)} עדכון כש${say(kid, SUBJECT.child)} ${say(kid, SUBJECT.signsIn)}`,
         heading: "אתם מחוברים",
         paragraphs: [
-          `${child} ${say(kid, SUBJECT.asked)} ש${say(to, RECIPIENT.willReceive)} עדכונים על הפעילות ${say(kid, SUBJECT.his)} ב־Busy Bee.`,
+          `${child} ${say(kid, SUBJECT.asked)} ש${say(to, RECIPIENT.willReceive)} עדכונים על הפעילות ${say(kid, SUBJECT.his)} ב-Busy Bee.`,
           "אין צורך להירשם או לפתוח חשבון — העדכונים יגיעו למייל הזה.",
           `אם זו טעות, ${say(to, RECIPIENT.ask)} מ${say(kid, SUBJECT.child)} להסיר את הכתובת דרך הפרופיל ${say(kid, SUBJECT.his)}.`,
         ],
@@ -258,11 +258,11 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
       const at = str(data.signed_in_at);
       const signedIn = say(kid, SUBJECT.signedIn);
       return {
-        subject: `${child} ${signedIn} ל־Busy Bee`,
+        subject: `${child} ${signedIn} ל-Busy Bee`,
         preheader: "עדכון התחברות",
         heading: "עדכון התחברות",
         paragraphs: [
-          at ? `${child} ${signedIn} לאפליקציה ב־${at}.` : `${child} ${signedIn} לאפליקציה.`,
+          at ? `${child} ${signedIn} לאפליקציה ב-${at}.` : `${child} ${signedIn} לאפליקציה.`,
           "זהו עדכון בלבד — לא נדרשת מכם שום פעולה.",
           "כדי למנוע הצפה, נשלח על כך לכל היותר עדכון אחד ביום.",
         ],
@@ -274,13 +274,13 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
     case "parent_contact_requested": {
       const address = str(data.email, "כתובת חדשה");
       return {
-        subject: "מישהו ביקש לקבל עדכונים עליך ב־Busy Bee",
+        subject: "מישהו ביקש לקבל עדכונים עליך ב-Busy Bee",
         preheader: `בקשה מהכתובת ${address} ממתינה לאישור`,
         heading: "בקשה לקבל עדכונים",
         paragraphs: [
           // Passive: the requester is a stranger who typed an address into the
           // public page, so there is no gender here to inflect on.
-          `התקבלה בקשה מהכתובת ${address} לקבל עדכונים על הפעילות ${say(to, RECIPIENT.yours)} ב־Busy Bee.`,
+          `התקבלה בקשה מהכתובת ${address} לקבל עדכונים על הפעילות ${say(to, RECIPIENT.yours)} ב-Busy Bee.`,
           `שום דבר לא נשלח לכתובת הזאת עד ש${say(to, RECIPIENT.can)} לאשר אותה.`,
           "אם זה לא מוכר — אפשר פשוט לדחות, ולא יקרה כלום.",
         ],
@@ -311,11 +311,11 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
       const amount = price(data.amount);
       const date = dateHe(data.renews_at);
       return {
-        subject: `המנוי ${say(to, RECIPIENT.yours)} ל־BZB מתחדש בקרוב`,
-        preheader: date ? `חיוב ${amount} ב־${date}` : "תזכורת לפני חידוש",
+        subject: `המנוי ${say(to, RECIPIENT.yours)} ל-BZB מתחדש בקרוב`,
+        preheader: date ? `חיוב ${amount} ב-${date}` : "תזכורת לפני חידוש",
         heading: "המנוי מתחדש בקרוב",
         paragraphs: [
-          `מנוי ${plan} יתחדש אוטומטית${date ? ` ב־${date}` : ""}${amount ? ` ויחויב בסך ${amount}` : ""} בכרטיס השמור.`,
+          `מנוי ${plan} יתחדש אוטומטית${date ? ` ב-${date}` : ""}${amount ? ` ויחויב בסך ${amount}` : ""} בכרטיס השמור.`,
           data.early === true
             ? "זו הודעה מוקדמת. לא צריך לעשות כלום כדי להמשיך. אם אינכם רוצים לחדש, אפשר לבטל בכל עת לפני מועד החידוש, ישירות מההגדרות, ולא תחויבו. נשלח תזכורת נוספת סמוך למועד."
             : "אפשר לבטל בכל עת לפני החיוב, ישירות מההגדרות.",
@@ -371,7 +371,7 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
           hard
             ? "כדי להמשיך צריך להשתמש בכרטיס אחר, או לפנות לחברת האשראי."
             : next
-              ? `ננסה שוב ב־${next}. אפשר גם לשלם עכשיו בכרטיס אחר.`
+              ? `ננסה שוב ב-${next}. אפשר גם לשלם עכשיו בכרטיס אחר.`
               : "אפשר לשלם עכשיו בכרטיס אחר.",
           until
             ? hard
@@ -448,7 +448,7 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
         preheader: "המטלה כבר גלויה לעוזרים",
         heading: "המטלה פורסמה",
         paragraphs: [
-          amount ? `אישרנו את המטלה "${task}" וחייבנו את הכרטיס ב־${amount}.` : `אישרנו את המטלה "${task}". המטלה הראשונה שלכם חינם.`,
+          amount ? `אישרנו את המטלה "${task}" וחייבנו את הכרטיס ב-${amount}.` : `אישרנו את המטלה "${task}". המטלה הראשונה שלכם חינם.`,
           "המטלה כבר גלויה לעוזרים באזור.",
         ],
         action: { label: "למטלות שלי", url: `${base}${PUBLISHED_TASKS_LINK}` },
@@ -566,7 +566,7 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
         return {
           subject: "כרטיס האשראי שלכם עודכן", preheader: "אישור החלפת כרטיס ב-BZB", heading: "הכרטיס הוחלף בהצלחה",
           paragraphs: [
-            `נשמר כרטיס חדש לחיובים עתידיים${last4 ? `, שמסתיים ב־${last4}` : ""}.`,
+            `נשמר כרטיס חדש לחיובים עתידיים${last4 ? `, שמסתיים ב-${last4}` : ""}.`,
             "לא בוצע חיוב בעקבות החלפת הכרטיס. מצב המנוי ומועד החידוש לא השתנו.",
             "אם לא ביצעתם את הפעולה, יש לפנות לתמיכה דרך האתר.",
           ],
@@ -577,7 +577,7 @@ export function emailContent(row: NotificationRow, to: Form = "plural"): EmailCo
         ? ["החודש החינם התחיל. הכרטיס יחויב רק בסופו, ואפשר לבטל עד אז."]
         : kind === "scheduled"
           ? [`המעבר ל${str(data.to, "מסלול החדש")} ייכנס לתוקף בתום התקופה הנוכחית (${dateHe(data.effective) || "בקרוב"}). לא חויבתם ולא זוכיתם.`]
-          : [`עברתם ל${str(data.to, "מסלול החדש")}.${price(data.amount) ? ` חויבתם ב־${price(data.amount)} אחרי קיזוז הזמן שנשאר.` : ""}`];
+          : [`עברתם ל${str(data.to, "מסלול החדש")}.${price(data.amount) ? ` חויבתם ב-${price(data.amount)} אחרי קיזוז הזמן שנשאר.` : ""}`];
       return {
         subject: kind === "trial_started" ? "החודש החינם התחיל" : "המסלול שלכם עודכן",
         preheader: "פרטים בדף המנוי",
@@ -748,7 +748,7 @@ export function pushPayload(row: NotificationRow, to: Form = "plural"): PushPayl
     case "child_signed_in":
       return {
         title: "עדכון התחברות",
-        body: `${str(data.child_name, say(about("child_gender"), SUBJECT.yourChild))} ${say(about("child_gender"), SUBJECT.signedIn)} ל־Busy Bee`,
+        body: `${str(data.child_name, say(about("child_gender"), SUBJECT.yourChild))} ${say(about("child_gender"), SUBJECT.signedIn)} ל-Busy Bee`,
         url,
         tag: "child-signed-in",
       };
@@ -774,7 +774,7 @@ export function pushPayload(row: NotificationRow, to: Form = "plural"): PushPayl
     case "billing_renewal_reminder":
       return {
         title: "המנוי מתחדש בקרוב",
-        body: `${str(data.plan_name, "המנוי")} יתחדש ב־${dateHe(data.renews_at) || "בקרוב"}${price(data.amount) ? ` (${price(data.amount)})` : ""}`,
+        body: `${str(data.plan_name, "המנוי")} יתחדש ב-${dateHe(data.renews_at) || "בקרוב"}${price(data.amount) ? ` (${price(data.amount)})` : ""}`,
         url,
         tag: "billing-reminder",
       };

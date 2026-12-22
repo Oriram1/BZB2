@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   X, User as UserCircle, Heart, CaretLeft, CheckCircle, Question, SignOut as LogOut, Bell, ArrowRight, Checks as CheckCheck,
@@ -71,8 +71,9 @@ const inertWhenClosed = (open: boolean) => (open ? {} : { inert: "" }) as { iner
  * Desktop-only navigation drawer. On mobile the bottom bar is the navigation,
  * so nothing here renders below the md breakpoint.
  *
- * The trigger normally lives inside PageHeader; this floating one is the
- * fallback for the screens that have no header (landing, auth, create-task).
+ * The trigger normally lives inside PageHeader; the floating one is the
+ * fallback for the screens that have no header (landing, parent's link, 404).
+ * It has the look and the place of the menu button in the redesigned header.
  */
 export function NavDrawerTrigger({ floating = false, className }: { floating?: boolean; className?: string }) {
   const { open, setOpen } = useNavDrawer();
@@ -84,7 +85,7 @@ export function NavDrawerTrigger({ floating = false, className }: { floating?: b
         "flex items-center justify-center h-11 w-11 rounded-xl transition-colors",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         floating
-          ? "fixed top-4 start-4 z-40 bg-primary text-primary-foreground shadow-lg hover:brightness-105"
+          ? "fixed top-[calc(0.75rem+env(safe-area-inset-top))] end-3 z-40 border border-[#E3E3E3] bg-card text-[#151515] shadow-card hover:bg-muted"
           : "text-primary-foreground hover:bg-foreground/10",
         className,
       )}
@@ -96,10 +97,21 @@ export function NavDrawerTrigger({ floating = false, className }: { floating?: b
   );
 }
 
-/** Renders the floating trigger only on screens that have no PageHeader. */
+/**
+ * Renders the floating trigger only on screens that have no PageHeader. A screen
+ * that is still loading has no header yet either, so the button waits: without
+ * the pause it flashed in the corner on the way to almost every screen.
+ */
 export function FloatingNavTrigger() {
   const { hasHeader } = useNavDrawer();
-  if (hasHeader) return null;
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    setSettled(false);
+    if (hasHeader) return;
+    const timer = window.setTimeout(() => setSettled(true), 1000);
+    return () => window.clearTimeout(timer);
+  }, [hasHeader]);
+  if (hasHeader || !settled) return null;
   return <NavDrawerTrigger floating />;
 }
 

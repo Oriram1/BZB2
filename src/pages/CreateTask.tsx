@@ -770,7 +770,7 @@ const CreateTask = () => {
                   <div aria-live="polite" aria-atomic="true" className="space-y-2 text-start text-sm text-foreground">
                     {paymentMode === "saved_card" ? <p>
                       המטלה תישלח לאישור. ברגע שנאשר אותה, נחייב את הכרטיס
-                      {confirmQuote?.card_last4 ? ` שמסתיים ב־${confirmQuote.card_last4}` : " ששמרת"} ב־
+                      {confirmQuote?.card_last4 ? ` שמסתיים ב-${confirmQuote.card_last4}` : " ששמרת"} ב-
                       <strong className="text-foreground">{confirmQuote ? formatCurrency(confirmQuote.due) : ""}</strong>
                       {confirmQuote && confirmQuote.task_fee > 0 && confirmQuote.insurance_fee > 0
                         ? ` (עמלת פרסום ${formatCurrency(confirmQuote.task_fee)} + ביטוח ${formatCurrency(confirmQuote.insurance_fee)})`
@@ -779,7 +779,7 @@ const CreateTask = () => {
                           : " (עמלת פרסום)"}
                       , והמטלה תעלה לאפליקציה אחרי שהחיוב עבר.
                     </p>
-                    : paymentMode === "new_card" ? <p>הכרטיס יישמר בדף מאובטח של Cardcom ללא חיוב. לאחר השמירה יש לחזור לטופס ולשלוח את המטלה לאישור. הכרטיס יחויב ב־{confirmQuote ? formatCurrency(confirmQuote.due) : ""} רק אחרי שנאשר את המטלה.</p>
+                    : paymentMode === "new_card" ? <p>הכרטיס יישמר בדף מאובטח של Cardcom ללא חיוב. לאחר השמירה יש לחזור לטופס ולשלוח את המטלה לאישור. הכרטיס יחויב ב-{confirmQuote ? formatCurrency(confirmQuote.due) : ""} רק אחרי שנאשר את המטלה.</p>
                     : <p>ייפתח דף התשלום של Cardcom לתשלום עכשיו של <strong>{confirmQuote ? formatCurrency(confirmQuote.due) : ""}</strong>, לפני אישור המטלה. אמצעי התשלום הזמינים תלויים במכשיר ובחברת הסליקה. אם המטלה תידחה לאחר התשלום, נפתח בקשה להחזר מלא.</p>}
                     {(paymentMode === "saved_card" || paymentMode === "new_card") && <p>אם המטלה לא תאושר, לא יבוצע שום חיוב.</p>}
                   </div>

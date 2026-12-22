@@ -138,7 +138,7 @@ export function notificationLine(
       return {
         emoji: "🔔",
         title: "המנוי מתחדש בקרוב",
-        body: `${str(data.plan_name, "המנוי")} יתחדש ב־${dateHe(data.renews_at) || "בקרוב"}`,
+        body: `${str(data.plan_name, "המנוי")} יתחדש ב-${dateHe(data.renews_at) || "בקרוב"}`,
       };
 
     case "billing_payment_succeeded":

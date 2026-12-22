@@ -216,7 +216,8 @@ const TaskList = () => {
   const hiddenByDistance = inCategory.filter(matchesQuery).filter((t) => t.distance !== undefined && maxDistance < NO_DISTANCE_LIMIT && t.distance > maxDistance).length;
 
   return (
-    <div className="figma min-h-screen bg-background relative" dir="rtl">
+    <div className="figma min-h-screen bg-background relative isolate" dir="rtl">
+      <div className="figma-silk" aria-hidden="true" />
 
       <PageHeader
         variant="figma"

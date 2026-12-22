@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ageOnDate } from "@/lib/birthDate";
+import { markOnboardingSeen } from "@/lib/onboarding";
 import { ROUTES } from "@/lib/routes";
 import Register from "./Register";
 
@@ -23,7 +24,7 @@ vi.mock("@/lib/billing", async (original) => ({ ...(await original<object>()), u
 vi.mock("@/lib/geocodeAddress", () => ({ geocodeAddress: mocks.geocode }));
 vi.mock("@/components/tasks/GoogleMapPicker", () => ({ default: () => null }));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: ({ role }: { role?: string }) => <p>google:{role ?? "none"}</p> }));
-vi.mock("@/components/AuthLayout", () => ({ default: ({ title, children }: { title: string; children: React.ReactNode }) => <><h1>{title}</h1>{children}</> }));
+vi.mock("@/components/AuthLayout", () => ({ default: ({ headerTitle, children }: { headerTitle: string; children: React.ReactNode }) => <><h1>{headerTitle}</h1>{children}</> }));
 
 const show = (path: string) => render(
   <MemoryRouter initialEntries={[path]}>
@@ -50,6 +51,8 @@ const fillRest = () => {
 };
 
 beforeEach(() => {
+  localStorage.clear();
+  markOnboardingSeen();
   mocks.signUp.mockReset();
   mocks.geocode.mockReset().mockResolvedValue({ formattedAddress: "תל אביב", lat: 32, lng: 34 });
 });
@@ -153,4 +156,40 @@ it.each([
   show(path);
   expect(screen.queryByRole("radio", { name: "פרסום מטלות" })).not.toBeInTheDocument();
   expect(screen.getByText(`google:${role}`)).toBeInTheDocument();
+});
+
+const introduction = () => screen.queryByRole("heading", { level: 1, name: "היכרות עם BZB" });
+const skip = () => fireEvent.click(screen.getByRole("button", { name: "דילוג" }));
+
+it("introduces BZB before the form when the address is a publisher's, once", () => {
+  localStorage.clear();
+  show("/register/tasker");
+  expect(introduction()).toBeInTheDocument();
+  skip();
+  expect(introduction()).toBeNull();
+  expect(document.getElementById("age")).toBeInTheDocument();
+  cleanup();
+  show("/register/tasker");
+  expect(introduction()).toBeNull();
+});
+
+it("introduces BZB once the birth date makes a publisher, and keeps what was typed", () => {
+  localStorage.clear();
+  show("/register");
+  fill("firstName", "דנה");
+  fill("age", bornYearsAgo(30));
+  expect(introduction()).toBeNull();
+  fireEvent.blur(document.getElementById("age")!);
+  expect(introduction()).toBeInTheDocument();
+  skip();
+  expect(document.getElementById("firstName")).toHaveValue("דנה");
+  expect(document.getElementById("age")).toHaveValue(bornYearsAgo(30));
+});
+
+it("does not introduce BZB to a performer", () => {
+  localStorage.clear();
+  show("/register/worker");
+  fill("age", bornYearsAgo(16));
+  fireEvent.blur(document.getElementById("age")!);
+  expect(introduction()).toBeNull();
 });

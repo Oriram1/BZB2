@@ -6,8 +6,6 @@ export const ROUTES = {
   home: "/",
   about: "/about",
   auth: "/auth",
-  /** First visit only: what BZB is, before the welcome screen. */
-  onboarding: "/onboarding",
   login: "/login",
   resetPassword: "/reset-password",
   authCallback: "/auth/callback",

@@ -544,11 +544,11 @@ const MyTasks = () => {
         <Tabs value={activeTab} onValueChange={changeTab} dir="rtl">
           <div className={`-mx-4 -mt-5 mb-4 bg-card px-4 pt-[18px] pb-[15px] justify-center ${activeTab === "performing" && managesTasks ? "hidden" : "flex"}`}>
           <TabsList className={`inline-grid w-auto h-11 rounded-[22px] bg-[#F3F2F1] border border-[#E3E3E3] p-[3px] shadow-[0_1px_2px_rgba(31,33,43,0.06)] ${managesTasks ? "grid-cols-2" : "grid-cols-1"}`}>
-            {managesTasks && <TabsTrigger value="published" className="h-9 min-h-0 px-[9px] rounded-[20px] text-sm leading-none font-normal text-[#85838C] data-[state=active]:font-medium data-[state=active]:bg-card data-[state=active]:text-[#242129] data-[state=active]:shadow-card gap-2">מטלות שפרסמתי<ListChecks size={16} aria-hidden="true" /></TabsTrigger>}
+            {managesTasks && <TabsTrigger value="published" className="h-9 min-h-0 px-[9px] rounded-[20px] text-sm leading-none font-normal text-[#85838C] data-[state=active]:font-medium data-[state=active]:bg-card data-[state=active]:text-[#242129] data-[state=active]:shadow-card gap-2"><ListChecks size={16} aria-hidden="true" />מטלות שפרסמתי</TabsTrigger>}
             {managesTasks && (
               <TabsTrigger value="applications" className="relative h-9 min-h-0 px-[9px] rounded-[20px] text-sm leading-none font-normal text-[#85838C] data-[state=active]:font-medium data-[state=active]:bg-card data-[state=active]:text-[#242129] data-[state=active]:shadow-card gap-2">
-                מועמדויות
                 <Users size={16} aria-hidden="true" />
+                מועמדויות
                 {pendingCount > 0 && (
                   <Badge className="h-5 min-w-5 px-1.5 rounded-full bg-primary text-primary-foreground border-0">
                     {pendingCount}
@@ -574,7 +574,7 @@ const MyTasks = () => {
                     <Link to="/create-task">פרסום מטלה</Link>
                   </Button>
                   <div className="mt-6 min-h-[87px] rounded-[8px] border border-[#E0DCF2] bg-[#F3F2FA] px-[13px] pt-3 pb-3 text-right">
-                    <p className="flex items-center gap-1.5 font-semibold text-sm leading-[18px] text-[#151515]">טיפ קטן<Eye size={15} className="text-[#655FB6]" aria-hidden="true" /></p>
+                    <p className="flex items-center gap-1.5 font-semibold text-sm leading-[18px] text-[#151515]"><Eye size={15} className="text-[#655FB6]" aria-hidden="true" />טיפ קטן</p>
                     <p className="mt-1 me-auto max-w-[272px] text-[13px] leading-5 text-[#151515]">כדאי להוסיף תיאור ברור, מיקום ותשלום הוגן כדי לקבל יותר מועמדים.</p>
                   </div>
                 </div>
@@ -587,7 +587,7 @@ const MyTasks = () => {
                   <article
                     id={`application-${application.id}`}
                     key={application.id}
-                    className={`rounded-3xl border bg-card p-4 shadow-sm transition-shadow ${highlighted ? "border-primary ring-2 ring-primary/20" : "border-border"}`}
+                    className={`rounded-[10px] border-[1.2px] bg-card p-[14px] shadow-card transition-shadow ${highlighted ? "border-primary ring-2 ring-primary/20" : "border-[#E6E6E8]"}`}
                   >
                     <div className="flex items-start gap-3">
                       <Avatar className="h-14 w-14 border border-border shrink-0">
@@ -623,7 +623,7 @@ const MyTasks = () => {
                     </div>
 
                     {application.message && (
-                      <p className="mt-3 rounded-2xl bg-muted/60 px-3 py-2 text-sm text-foreground whitespace-pre-wrap">
+                      <p className="mt-3 rounded-[8px] bg-muted/60 px-3 py-2 text-sm text-foreground whitespace-pre-wrap">
                         <span className="block text-xs font-bold text-muted-foreground mb-0.5">מה נכתב</span>
                         {application.message}
                       </p>
@@ -632,7 +632,7 @@ const MyTasks = () => {
                     {/* A greyed-out approval button with no reason next to it reads
                         as a broken screen rather than a full task. */}
                     {full && application.status === "pending" && (
-                      <p className="mt-3 rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
+                      <p className="mt-3 rounded-[8px] bg-muted px-3 py-2 text-xs text-muted-foreground">
                         כל המקומות במטלה תפוסים. כדי לקבל מועמד אחר צריך קודם לדחות מישהו שכבר נבחר.
                       </p>
                     )}
@@ -710,7 +710,7 @@ const MyTasks = () => {
               {loading ? (
                 <p className="py-12 text-center text-muted-foreground">טוען מטלות…</p>
               ) : publishedTasks.length === 0 ? (
-                <div className="rounded-[14px] bg-card shadow-card p-8 text-center">
+                <div className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card shadow-card p-8 text-center">
                   <p className="font-bold">עדיין לא פרסמת מטלות</p>
                   <Button className="mt-4 rounded-full bg-primary text-primary-foreground hover:bg-primary/90" asChild>
 <Link to="/create-task">פרסום מטלה</Link>
@@ -753,7 +753,7 @@ const MyTasks = () => {
                             ? task.charged_at
                               ? `שילמת ${formatNis(Number(task.payment_due))}. אם המטלה תידחה, נפתח בקשה להחזר מלא.`
                               : "אפשר לשלם כבר עכשיו או לחכות לאישור. אם התשלום נעשה מראש והמטלה תידחה, נפתח בקשה להחזר מלא. הכרטיס השמור לא יחויב אוטומטית."
-                            : `הכרטיס יחויב ב־${formatNis(Number(task.payment_due))} רק אחרי האישור. אם המטלה תידחה, לא יבוצע חיוב.`
+                            : `הכרטיס יחויב ב-${formatNis(Number(task.payment_due))} רק אחרי האישור. אם המטלה תידחה, לא יבוצע חיוב.`
                           : "היא תעלה לאפליקציה מיד אחרי האישור."}
                         </p>
                         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#E86E40]/25 text-primary" aria-hidden="true"><Clock size={20} /></span>
@@ -767,7 +767,7 @@ const MyTasks = () => {
                       </div>
                     )}
                     {(task.publish_state === "pending_payment" || task.publish_state === "awaiting_charge") && (
-                      <div className="mt-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                      <div className="mt-3 rounded-[8px] border border-destructive/30 bg-destructive/5 p-3 text-sm">
                         <p className="font-bold text-foreground">
                           {task.payment_mode === "one_time" ? `המטלה אושרה וממתינה לתשלום (${formatNis(Number(task.payment_due))}).` : `המטלה אושרה אבל החיוב (${formatNis(Number(task.payment_due))}) לא עבר.`}
                         </p>
@@ -782,7 +782,7 @@ const MyTasks = () => {
                       </div>
                     )}
                     {(task.publish_state === "draft" || task.publish_state === "rejected") && (
-                      <div className="mt-3 rounded-2xl bg-muted/60 p-3 text-sm">
+                      <div className="mt-3 rounded-[8px] bg-muted/60 p-3 text-sm">
                         <p className="text-foreground">
                           {task.publish_state === "draft"
                             ? "לא התקבל תשלום והמטלה חזרה לטיוטה. לא בוצע חיוב."
@@ -794,7 +794,7 @@ const MyTasks = () => {
                       </div>
                     )}
                     {!closed && task.publish_state === "hidden" && (
-                      <p className="mt-3 rounded-2xl bg-muted/60 p-3 text-sm text-foreground">
+                      <p className="mt-3 rounded-[8px] bg-muted/60 p-3 text-sm text-foreground">
                         המטלה מוסתרת כי המנוי הסתיים. חידוש המנוי יחזיר אותה מיד.
                       </p>
                     )}
@@ -815,10 +815,10 @@ const MyTasks = () => {
                       ))}
                     </dl>
                     <div className="mt-[23px] flex h-[67px] items-center justify-center gap-6 border-y-[0.8px] border-[#E9E9EB] text-xs leading-[18px] text-[#62636B]">
-                      <span className="inline-flex items-center gap-1">{task.views_count} צפיות <Eye size={15} aria-hidden="true" /></span>
+                      <span className="inline-flex items-center gap-1"><Eye size={15} aria-hidden="true" /> {task.views_count} צפיות</span>
                       <span className="h-5 border-s-[0.8px] border-[#E9E9EB]" aria-hidden="true" />
                       <span className="inline-flex items-center gap-1 tabular-nums">
-                        {applications.filter((a) => a.taskId === task.id).length} מועמדויות <Users size={15} aria-hidden="true" />
+                        <Users size={15} aria-hidden="true" /> {applications.filter((a) => a.taskId === task.id).length} מועמדויות
                       </span>
                     </div>
                     {pausedTaskIds?.has(task.id) && (
@@ -848,12 +848,12 @@ const MyTasks = () => {
                       </Button>
                     )}
                     <div className="mt-6 flex items-center gap-2">
-                      <Button className={`flex-[1.38] h-12 rounded-full font-medium gap-1.5 ${canComplete ? "border border-primary bg-card text-primary hover:bg-primary-soft" : "bg-primary text-primary-foreground hover:bg-primary/90"}`} asChild>
-                        <Link to={`/task/${task.id}`}>פרטי המטלה<Info size={16} aria-hidden="true" /></Link>
+                      <Button className={`flex-[1.38] h-12 rounded-full px-5 font-medium gap-2 [&_svg]:size-[18px] ${canComplete ? "border border-primary bg-card text-primary hover:bg-primary-soft" : "bg-primary text-primary-foreground hover:bg-primary/90"}`} asChild>
+                        <Link to={`/task/${task.id}`}><Info size={18} aria-hidden="true" />פרטי המטלה</Link>
                       </Button>
                       {!closed && (
-                        <Button variant="outline" className="flex-1 h-12 rounded-full border-primary text-primary hover:bg-primary-soft hover:text-primary font-medium gap-1.5" asChild>
-                          <Link to={`/task/${task.id}`} state={{ openEdit: true }}>עריכה<Pencil size={16} aria-hidden="true" /></Link>
+                        <Button variant="outline" className="flex-1 h-12 rounded-full border-primary px-5 text-primary hover:bg-primary-soft hover:text-primary font-medium gap-2 [&_svg]:size-[18px]" asChild>
+                          <Link to={`/task/${task.id}`} state={{ openEdit: true }}><Pencil size={18} aria-hidden="true" />עריכה</Link>
                         </Button>
                       )}
                     </div>
@@ -876,7 +876,7 @@ const MyTasks = () => {
               {loading ? (
                 <p className="py-12 text-center text-muted-foreground">טוען מטלות…</p>
               ) : displayedPerformingTasks.length === 0 ? (
-                <div className="rounded-[14px] bg-card shadow-card p-8 text-center">
+                <div className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card shadow-card p-8 text-center">
                   <p className="font-bold">{showCompletedOnly ? "עדיין לא השלמת מטלות" : "עדיין לא הגשת מועמדות"}</p>
                   <Button className="mt-4 rounded-full bg-primary text-primary-foreground hover:bg-primary/90" asChild>
 <Link to="/tasks">למטלות הזמינות</Link>
@@ -885,7 +885,7 @@ const MyTasks = () => {
               ) : (
                 <>
                   {pendingPerformerRatings.length > 0 && (
-                    <div className="rounded-3xl border border-primary/30 bg-primary/5 p-4">
+                    <div className="rounded-[10px] border border-primary/30 bg-primary/5 p-[14px]">
                       <p className="font-bold text-foreground">דירוגים ממתינים</p>
                       <p className="mt-1 text-sm text-muted-foreground">ביצעת משימה. דירוג מהיר למפרסם:</p>
                       <div className="mt-3 flex flex-wrap gap-2">
@@ -903,7 +903,7 @@ const MyTasks = () => {
                     </div>
                   )}
                   {displayedPerformingTasks.map((task) => (
-                <article key={task.applicationId} className="rounded-[14px] bg-card shadow-card p-5 shadow-sm">
+                <article key={task.applicationId} className="rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-[14px] shadow-card">
                   <div className="flex items-start justify-between gap-3">
                     <Link to={`/task/${task.id}`} className="min-w-0 flex-1">
                       <h2 className="font-extrabold text-lg truncate">{task.name}</h2>

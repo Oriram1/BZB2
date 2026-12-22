@@ -89,7 +89,7 @@ const Login = () => {
   };
 
   return (
-    <AuthLayout width="max-w-[420px]" headerTitle="התחברות" title="טוב לראות אותך שוב!" subtitle="התחברות לחשבון שלך ב־BZB">
+    <AuthLayout width="max-w-[420px]" headerTitle="התחברות" title="טוב לראות אותך שוב!" subtitle="התחברות לחשבון שלך ב-BZB">
       <div className={FIGMA_CARD}>
         {cameFrom && (
           <p className="mb-4 rounded-[8px] bg-secondary px-2.5 py-2 text-xs leading-[18px] text-foreground">

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import TaskAssistant from "./TaskAssistant";
 import type { AssistantFields } from "@/lib/taskForm";
 
@@ -66,6 +67,14 @@ it("keeps the typed text when the assistant fails", async () => {
   render(<TaskAssistant onApply={vi.fn()} onManual={vi.fn()} />);
   say("ניקוי חלונות");
   await waitFor(() => expect(screen.getByLabelText("תיאור המטלה")).toHaveValue("ניקוי חלונות"));
+  expect(toast.error).toHaveBeenLastCalledWith(expect.stringContaining("אפשר לשלוח שוב"));
+});
+
+it("does not suggest sending again when the assistant is switched off or out of budget", async () => {
+  state.responses.push({ data: null, error: { context: { status: 503 } } });
+  render(<TaskAssistant onApply={vi.fn()} onManual={vi.fn()} />);
+  say("ניקוי חלונות");
+  await waitFor(() => expect(toast.error).toHaveBeenLastCalledWith("העוזר לא זמין כרגע. אפשר למלא את הטופס ידנית"));
 });
 
 it("lets the person skip to the manual form", () => {

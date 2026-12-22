@@ -345,7 +345,7 @@ const Settings = () => {
             {quietEnabled && (
               <div className="flex items-center gap-3">
                 <div className="space-y-1">
-                  <Label id="quiet-start-label" className="text-xs text-muted-foreground">מ־</Label>
+                  <Label id="quiet-start-label" className="text-xs text-muted-foreground">מ-</Label>
                   <Select
                     value={String(quietStart)}
                     onValueChange={(value) => {

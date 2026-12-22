@@ -8,6 +8,7 @@
 @layer base {
   :root {
     --background: 45 100% 98%;
+    --button-outline: var(--background);
     --foreground: 25 20% 12%;
 
     --card: 0 0% 100%;
@@ -205,6 +206,11 @@
 
   /* Native date and time inputs WebKit/Blink shadow DOM RTL fixes */
   input[type="date"] {
+    /* An iPhone sizes the field by its native look, which spills out of the card. */
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
     direction: rtl !important;
     text-align: right !important;
     display: flex !important;
@@ -213,13 +219,28 @@
     justify-content: space-between !important;
   }
 
+  /* Hebrew dates read day/month/year from left to right. An RTL direction here
+     reverses the separate parts into year/month/day, so only the alignment is RTL. */
   input[type="date"]::-webkit-datetime-edit,
-  input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+  input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+    direction: ltr !important;
+    text-align: right !important;
+  }
+
+  /* iOS shows one text value that may hold a Hebrew month name, so it stays RTL. */
   input[type="date"]::-webkit-date-and-time-value {
     direction: rtl !important;
     text-align: right !important;
     display: inline-flex !important;
     flex-direction: row !important;
+    flex: 1 1 auto;
+    margin: 0;
+  }
+
+  /* DateInput shows its own Hebrew placeholder instead of the browser's empty text. */
+  input[type="date"][data-empty]:not(:focus):not(:invalid)::-webkit-datetime-edit,
+  input[type="date"][data-empty]:not(:focus):not(:invalid)::-webkit-date-and-time-value {
+    opacity: 0;
   }
 
   /* Hours precede minutes even when the surrounding form is Hebrew, but the
@@ -335,6 +356,45 @@
     background-color: hsl(240 5% 96%);
   }
 
+  /* Task board only: wide, pale folds behind the cards that drift at about an
+     eighth of the page's speed. The scroll position itself drives them, so they
+     stand still whenever the page does. The range is a fixed distance and not
+     the page's length, so a list that grows or shrinks never makes them jump.
+     Browsers without scroll timelines, and people who asked for less motion,
+     get the same background without the drift. */
+  .figma-silk {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: calc(100vh + 600px);
+    height: calc(100lvh + 600px);
+    pointer-events: none;
+    background: linear-gradient(
+      160deg,
+      hsl(16 75% 95.5%) 0%,
+      hsl(240 5% 96%) 16%,
+      hsl(45 85% 95%) 32%,
+      hsl(240 5% 96%) 48%,
+      hsl(254 70% 96.5%) 64%,
+      hsl(240 5% 96%) 80%,
+      hsl(16 75% 95.5%) 100%
+    );
+  }
+
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .figma-silk {
+        animation: silk-drift 1ms linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0px 5000px;
+      }
+    }
+  }
+
+  @keyframes silk-drift {
+    to { transform: translate3d(0, -600px, 0); }
+  }
+
   .honeycomb-pattern {
     background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0l25.98 15v30L30 60 4.02 45V15z' fill='none' stroke='%23f59e0b' stroke-width='0.5' opacity='0.1'/%3E%3C/svg%3E");
   }
@@ -414,6 +474,7 @@
 @layer base {
   .figma {
     --background: 240 5% 96%; /* #F4F4F5 */
+    --button-outline: var(--card); /* outlined buttons are drawn white, not page grey */
     --foreground: 0 0% 8%; /* #151515 */
     --card: 0 0% 100%;
     --card-foreground: 0 0% 8%;

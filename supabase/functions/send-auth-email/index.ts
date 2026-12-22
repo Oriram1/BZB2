@@ -49,13 +49,13 @@ function buildContent(
   switch (actionType) {
     case "signup":
       return {
-        subject: "אימות כתובת המייל שלכם ב־BZB 🐝",
+        subject: "אימות כתובת המייל שלכם ב-BZB 🐝",
         preheader: "עוד לחיצה אחת והחשבון שלכם מוכן",
-        heading: "ברוכים הבאים ל־BZB!",
+        heading: "ברוכים הבאים ל-BZB!",
         greeting,
         paragraphs: [
           "נשאר רק לאמת את כתובת המייל, וסיימנו.",
-          "הקישור תקף ל־24 שעות.",
+          "הקישור תקף ל-24 שעות.",
         ],
         action: { label: "אימות המייל שלי", url: link },
         footnote: ignore,
@@ -63,7 +63,7 @@ function buildContent(
 
     case "recovery":
       return {
-        subject: "איפוס הסיסמה שלכם ב־BZB",
+        subject: "איפוס הסיסמה שלכם ב-BZB",
         preheader: "קישור לבחירת סיסמה חדשה",
         heading: "איפוס סיסמה",
         greeting,
@@ -78,22 +78,22 @@ function buildContent(
     case "magiclink":
     case "magic_link":
       return {
-        subject: "קישור הכניסה שלכם ל־BZB",
+        subject: "קישור הכניסה שלכם ל-BZB",
         preheader: "כניסה מהירה בלי סיסמה",
-        heading: "כניסה ל־BZB",
+        heading: "כניסה ל-BZB",
         greeting,
-        paragraphs: ["לחיצה על הכפתור תכניס אתכם לחשבון. הקישור תקף לשעה אחת ולשימוש חד־פעמי."],
+        paragraphs: ["לחיצה על הכפתור תכניס אתכם לחשבון. הקישור תקף לשעה אחת ולשימוש חד-פעמי."],
         action: { label: "כניסה לחשבון", url: link },
         footnote: ignore,
       };
 
     case "invite":
       return {
-        subject: "הוזמנתם ל־BZB 🐝",
+        subject: "הוזמנתם ל-BZB 🐝",
         preheader: "מחכה לכם הזמנה לפתיחת חשבון",
         heading: "הוזמנתם להצטרף",
         greeting,
-        paragraphs: ["מישהו הזמין אתכם ל־BZB. לחיצה על הכפתור תפתח לכם חשבון."],
+        paragraphs: ["מישהו הזמין אתכם ל-BZB. לחיצה על הכפתור תפתח לכם חשבון."],
         action: { label: "קבלת ההזמנה", url: link },
         footnote: ignore,
       };
@@ -101,7 +101,7 @@ function buildContent(
     case "email_change":
     case "email_change_new":
       return {
-        subject: "אישור שינוי כתובת המייל ב־BZB",
+        subject: "אישור שינוי כתובת המייל ב-BZB",
         preheader: "צריך לאשר את הכתובת החדשה",
         heading: "אישור כתובת מייל חדשה",
         greeting,
@@ -113,7 +113,7 @@ function buildContent(
     case "reauthentication":
       return {
         subject: `קוד האימות שלכם: ${code}`,
-        preheader: "קוד חד־פעמי לאישור הפעולה",
+        preheader: "קוד חד-פעמי לאישור הפעולה",
         heading: "קוד אימות",
         greeting,
         paragraphs: ["הקוד הבא נדרש כדי לאשר את הפעולה שביקשתם. הוא תקף לדקות ספורות."],
@@ -123,7 +123,7 @@ function buildContent(
 
     default:
       return {
-        subject: "הודעה מ־BZB",
+        subject: "הודעה מ-BZB",
         preheader: "פעולה בחשבון שלכם",
         heading: "פעולה בחשבון",
         greeting,

@@ -53,6 +53,7 @@ BEGIN
     SELECT 1 FROM public.user_roles WHERE user_id=worker AND role='tasker'
   ) THEN RAISE EXCEPTION 'wrong permissions after approval'; END IF;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',worker,'role','authenticated')::text,true);
+  UPDATE private.user_birth_dates SET birth_date=(CURRENT_DATE - interval '13 years')::date WHERE user_id=worker;
   BEGIN
     INSERT INTO public.tasks(creator_id,category,name,short_desc,payment)
       VALUES(worker,'housework','test','test',10);

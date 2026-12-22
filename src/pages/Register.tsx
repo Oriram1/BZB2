@@ -2,6 +2,7 @@ import { ageRangeText, useRoleAgeLimits } from "@/lib/roleAgeLimits";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
@@ -17,12 +18,15 @@ import GoogleMapPicker from "@/components/tasks/GoogleMapPicker";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AuthLayout from "@/components/AuthLayout";
 import FormSection from "@/components/FormSection";
+import { RoleToggle } from "@/components/RoleToggle";
 import type { GoogleSignupRole } from "@/lib/googleAuth";
 import { FIGMA_CARD, FIGMA_FIELD, FIGMA_LABEL, FIGMA_LINK, FIGMA_PRIMARY_BUTTON } from "@/lib/figmaField";
 import { signUpError } from "@/lib/authErrors";
 import { useAuth } from "@/contexts/AuthContext";
 import { homePathFor, registerPath, ROUTES } from "@/lib/routes";
 import { AddRoleDialog } from "@/components/AddRoleDialog";
+import { onboardingSeen } from "@/lib/onboarding";
+import Onboarding from "@/pages/Onboarding";
 import { logUserActivity } from "@/lib/activityLog";
 import { isPaidPlan, periodShort, usePlans } from "@/lib/billing";
 import { formFor, GENDER_LABEL, GENDER_OPTIONS, RECIPIENT, say, type Gender } from "@shared/gender.ts";
@@ -40,8 +44,9 @@ const START_ROLES: { value: GoogleSignupRole; label: string }[] = [
   { value: "bee", label: "ביצוע מטלות" },
 ];
 
-const pillClass = (selected: boolean) => `h-12 rounded-full border-[1.2px] px-2 text-sm leading-5 transition-colors active:opacity-80 disabled:pointer-events-none disabled:opacity-50 ${
-  selected ? "border-primary bg-[#FFF2EE] font-medium text-foreground" : "border-[#E6E6E8] bg-card text-muted-foreground hover:border-primary/50"
+/** The category chip from the task board, with the active state drawn there. */
+const chipClass = (selected: boolean) => `min-h-11 rounded-[25px] border-[1.2px] px-2 text-sm font-medium leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+  selected ? "border-[#E86E40] bg-[#FCE9E2] text-[#191919]" : "border-[#E9E9EB] bg-card text-[#39374A] hover:border-primary"
 }`;
 
 const inRange = (limit: { min_age: number; max_age: number | null }, age: number) =>
@@ -66,7 +71,7 @@ const Register = () => {
     ? `${selectedPlan.name} (${formatPrice(selectedPlan.price)} ₪ ${periodShort(selectedPlan.periodMonths)})`
     : planId === "annual" ? "שנתי" : "רבעוני";
   const navigate = useNavigate();
-  const { user, roles, activeRole, refreshUserState } = useAuth();
+  const { user, roles, activeRole, loading: authLoading, refreshUserState } = useAuth();
   const isGoogleSignup =
     user?.app_metadata.provider === "google" ||
     user?.identities?.some((identity) => identity.provider === "google") === true;
@@ -103,6 +108,7 @@ const Register = () => {
   const submittingRef = useRef(false);
   const [ageTouched, setAgeTouched] = useState(false);
   const [alsoPublisher, setAlsoPublisher] = useState(false);
+  const [introPending, setIntroPending] = useState(() => !onboardingSeen());
   const [phoneTouched, setPhoneTouched] = useState(false);
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -155,6 +161,13 @@ const Register = () => {
         <AddRoleDialog current={existingRole} target={requestedRole} onCancel={() => navigate(homePathFor(activeRole), { replace: true })} />
       </div>
     );
+  }
+
+  // A new publisher gets the introduction once. The address may name the role;
+  // otherwise it is known from the birth date, and waits until that field is left
+  // so typing is not cut off. The form's state lives here, so nothing is lost.
+  if (introPending && !authLoading && !existingRole && requestedRole === "tasker" && (urlRole || ageTouched)) {
+    return <Onboarding onDone={() => setIntroPending(false)} />;
   }
 
   const updateField = (key: string, value: string) => {
@@ -350,13 +363,13 @@ const Register = () => {
       : homePathFor(appRole);
 
     if (isGoogleSignup) {
-      toast.success("ברוכים הבאים ל־BZB! 🐝");
+      toast.success("ברוכים הבאים ל-BZB! 🐝");
       navigate(afterSignup, { replace: true });
       return;
     }
 
     if (data.session) {
-      toast.success("ברוכים הבאים ל־BZB! 🐝");
+      toast.success("ברוכים הבאים ל-BZB! 🐝");
       navigate(afterSignup, { replace: true });
       return;
     }
@@ -391,7 +404,7 @@ const Register = () => {
   const fieldClass = `mt-1 h-12 ${FIGMA_FIELD}`;
 
   return (
-    <AuthLayout headerTitle="הרשמה" title={title} subtitle="כל השדות חובה, למעט אישור קבלת עדכונים.">
+    <AuthLayout headerTitle={title}>
       <div className="flex flex-col gap-6">
         {!isGoogleSignup && <div>
           {/* Keyed by role: Google's button remembers the role it was set up with. */}
@@ -420,10 +433,12 @@ const Register = () => {
             </div>
           )}
 
+          <p className="text-sm leading-5 text-muted-foreground">כל השדות חובה, למעט אישור קבלת עדכונים.</p>
+
           <FormSection title="קצת עליך">
             <div>
-              <Label htmlFor="age" className={FIGMA_LABEL}>תאריך לידה (יום / חודש / שנה)</Label>
-              <Input id="age" type="date" dir="ltr" autoComplete="bday" min={EARLIEST_BIRTH_DATE} max={todayInIsrael()} value={form.age} onBlur={() => setAgeTouched(true)} onChange={(e) => { updateField("age", e.target.value); setAlsoPublisher(false); }} className={fieldClass} aria-invalid={!!ageError} aria-describedby={ageError ? "age-error" : "age-hint"} />
+              <Label htmlFor="age" className={FIGMA_LABEL}>תאריך לידה</Label>
+              <div className="mt-1"><DateInput id="age" autoComplete="bday" min={EARLIEST_BIRTH_DATE} max={todayInIsrael()} value={form.age} onBlur={() => setAgeTouched(true)} onChange={(e) => { updateField("age", e.target.value); setAlsoPublisher(false); }} className={`h-12 ${FIGMA_FIELD}`} aria-invalid={!!ageError} aria-describedby={ageError ? "age-error" : "age-hint"} /></div>
               {ageError
                 ? <FieldError id="age" message={ageError} />
                 : <p id="age-hint" className={HINT}>{ageLimits
@@ -437,16 +452,9 @@ const Register = () => {
             </div>
             {!urlRole && <div>
               <p id="role-label" className={FIGMA_LABEL}>איך להתחיל?</p>
-              <div id="role" tabIndex={-1} role="radiogroup" aria-labelledby="role-label" aria-describedby={errors.role ? "role-error" : "role-hint"} className="mt-1 grid grid-cols-2 gap-2">
-                {START_ROLES.map((option) => (
-                  <button key={option.value} type="button" role="radio" aria-checked={chosenRole === option.value}
-                    disabled={!allowedRoles.includes(option.value)}
-                    onClick={() => { setPickedRole(option.value); setErrors((e) => ({ ...e, role: "" })); }}
-                    className={pillClass(chosenRole === option.value)}>
-                    {option.label}
-                  </button>
-                ))}
-              </div>
+              <RoleToggle className="mt-1" activeRole={chosenRole}
+                onSelect={(role) => { setPickedRole(role); setErrors((e) => ({ ...e, role: "" })); }}
+                choice={{ id: "role", labelledBy: "role-label", describedBy: errors.role ? "role-error" : "role-hint", isOpen: (role) => allowedRoles.includes(role) }} />
               {errors.role
                 ? <FieldError id="role" message={errors.role} />
                 : <p id="role-hint" className={HINT}>{
@@ -457,7 +465,7 @@ const Register = () => {
                     : ageRules.filter((_, index) => !allowedRoles.includes(START_ROLES[index].value)).join(" ")}</p>}
             </div>}
             {age !== null && age < 18 && requestedRole && allowedRoles.includes(requestedRole) && (
-              <p className="rounded-[8px] bg-secondary px-2.5 py-2 text-xs leading-[18px] text-foreground">מתחת לגיל 18 אפשר ליצור חשבון ולצפות במטלות. לפני הגשת מועמדות או התכתבות בצ׳אט נדרש אישור הורה וצוות BZB.</p>
+              <p className="rounded-[8px] bg-secondary px-2.5 py-2 text-xs leading-[18px] text-foreground">מתחת לגיל 18 אפשר ליצור חשבון ולצפות במטלות. לפני הגשת מועמדות, פרסום מטלה או התכתבות בצ׳אט נדרש אישור הורה וצוות BZB.</p>
             )}
             {isWorker && allowedRoles.includes("tasker") && (
               <div className="flex min-h-11 items-center gap-2"><input id="also-publisher" type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={alsoPublisher} onChange={(event) => setAlsoPublisher(event.target.checked)} /><Label htmlFor="also-publisher" className="text-sm leading-5">ארצה גם להציע מטלות</Label></div>
@@ -465,12 +473,12 @@ const Register = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label htmlFor="firstName" className={FIGMA_LABEL}>שם פרטי</Label>
-                <Input id="firstName" value={form.firstName} onChange={(e) => updateField("firstName", e.target.value)} autoComplete="given-name" className={fieldClass} aria-invalid={!!errors.firstName} aria-describedby={errors.firstName ? "firstName-error" : undefined} />
+                <Input id="firstName" value={form.firstName} onChange={(e) => updateField("firstName", e.target.value)} placeholder="השם הפרטי שלך" autoComplete="given-name" className={fieldClass} aria-invalid={!!errors.firstName} aria-describedby={errors.firstName ? "firstName-error" : undefined} />
                 <FieldError id="firstName" message={errors.firstName} />
               </div>
               <div>
                 <Label htmlFor="lastName" className={FIGMA_LABEL}>שם משפחה</Label>
-                <Input id="lastName" value={form.lastName} onChange={(e) => updateField("lastName", e.target.value)} autoComplete="family-name" className={fieldClass} aria-invalid={!!errors.lastName} aria-describedby={errors.lastName ? "lastName-error" : undefined} />
+                <Input id="lastName" value={form.lastName} onChange={(e) => updateField("lastName", e.target.value)} placeholder="שם המשפחה שלך" autoComplete="family-name" className={fieldClass} aria-invalid={!!errors.lastName} aria-describedby={errors.lastName ? "lastName-error" : undefined} />
                 <FieldError id="lastName" message={errors.lastName} />
               </div>
             </div>
@@ -487,7 +495,7 @@ const Register = () => {
                     role="radio"
                     aria-checked={form.gender === option}
                     onClick={() => updateField("gender", option)}
-                    className={pillClass(form.gender === option)}
+                    className={chipClass(form.gender === option)}
                   >
                     {GENDER_LABEL[option]}
                   </button>

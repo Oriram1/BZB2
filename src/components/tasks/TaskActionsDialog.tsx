@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, PauseCircle, Pencil, PlayCircle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { FIGMA_POPUP } from "@/lib/figmaField";
 import { cn } from "@/lib/utils";
 
 export type TaskAction = "edit" | "pause" | "duplicate" | "delete";
@@ -21,7 +22,7 @@ export default function TaskActionsDialog({ open, onOpenChange, onAction, paused
   const enabled = options.filter((option) => !option.disabled);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl" className="figma w-[calc(100%-2rem)] max-w-[358px] gap-0 rounded-[10px] border-[1.2px] border-[#E6E6E8] bg-card p-[14px] max-sm:bottom-auto max-sm:top-1/2 max-sm:w-[calc(100%-2rem)] max-sm:max-w-[358px] max-sm:-translate-y-1/2 max-sm:rounded-[10px] max-sm:pb-[14px] [&>span[aria-hidden=true]]:hidden">
+      <DialogContent dir="rtl" className={FIGMA_POPUP}>
         <DialogTitle className="text-start text-lg font-semibold leading-6 text-[#151515]">פעולות למטלה</DialogTitle>
         <DialogDescription className="sr-only">יש לבחור פעולה ולאשר כדי להמשיך.</DialogDescription>
         <div role="radiogroup" aria-label="פעולות למטלה" className="mt-6">

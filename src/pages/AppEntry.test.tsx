@@ -1,7 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
-import { markOnboardingSeen } from "@/lib/onboarding";
 import AppEntry from "./AppEntry";
 
 const auth = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
@@ -14,34 +13,18 @@ const renderAt = () => render(
   <MemoryRouter initialEntries={["/"]}>
     <Routes>
       <Route path="/" element={<AppEntry />} />
-      {["/auth", "/onboarding", "/tasks", "/create-task", "/guardian-consent"].map((path) => (
+      {["/auth", "/tasks", "/create-task", "/guardian-consent"].map((path) => (
         <Route key={path} path={path} element={<p>page {path}</p>} />
       ))}
     </Routes>
   </MemoryRouter>,
 );
 
-afterEach(() => { cleanup(); localStorage.clear(); });
+afterEach(cleanup);
 
 const guest = { user: null, roles: [], activeRole: null, loading: false };
 
-it("introduces the app to a guest on the first visit", () => {
-  auth.value = guest;
-  renderAt();
-  expect(screen.getByText("page /onboarding")).toBeInTheDocument();
-});
-
-it("sends a guest who saw the introduction to the welcome screen", () => {
-  markOnboardingSeen();
-  auth.value = guest;
-  renderAt();
-  expect(screen.getByText("page /auth")).toBeInTheDocument();
-});
-
-it("does not introduce the app to someone who signed out", () => {
-  auth.value = signedIn("bee");
-  renderAt();
-  cleanup();
+it("sends a guest to the welcome screen, also on the first visit", () => {
   auth.value = guest;
   renderAt();
   expect(screen.getByText("page /auth")).toBeInTheDocument();

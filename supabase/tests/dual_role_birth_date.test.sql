@@ -58,13 +58,13 @@ DO $$ BEGIN
     INSERT INTO public.user_roles (user_id, role) VALUES (auth.uid(), 'tasker');
     RAISE EXCEPTION 'minor_added_publisher_directly';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM <> 'role_age_restricted' THEN RAISE; END IF;
+    IF SQLERRM <> 'guardian_consent_required' THEN RAISE; END IF;
   END;
   BEGIN
     PERFORM public.switch_my_role('tasker');
     RAISE EXCEPTION 'minor_became_publisher';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM <> 'role_age_restricted' THEN RAISE; END IF;
+    IF SQLERRM <> 'guardian_consent_required' THEN RAISE; END IF;
   END;
 END $$;
 ROLLBACK;

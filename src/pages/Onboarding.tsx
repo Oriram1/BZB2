@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import AuthLayout from "@/components/AuthLayout";
 import { SearchingBee, TrustedBee, WritingBee } from "@/components/onboarding/BeeScenes";
 import { Button } from "@/components/ui/button";
@@ -15,13 +15,13 @@ const STEPS = [
   { Scene: SearchingBee, tint: "border-[#DDEAF8] bg-[#EEF4FB]", title: "מוצאים עבודה קרוב לבית",
     text: "רואים מטלות באזור, בוחרים מה שמתאים ומרוויחים כסף." },
   { Scene: TrustedBee, tint: "border-[#E8E2FC] bg-[#F9F7FE]", title: "יודעים עם מי עובדים",
-    text: "דירוגים וביקורות עוזרים לבחור. מתחת לגיל\u00a018 נדרש אישור הורה לפני הגשת מועמדות או התכתבות בצ׳אט." },
+    text: "דירוגים וביקורות עוזרים לבחור. מתחת לגיל\u00a018 נדרש אישור הורה לפני הגשת מועמדות, פרסום מטלה או התכתבות בצ׳אט." },
 ];
 const LAST = STEPS.length - 1;
+const SECONDARY_ACTION = "-mb-2 mt-1 flex min-h-11 items-center justify-center rounded-full text-sm font-medium leading-5 text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** First visit: three swipeable steps, then the welcome screen. The scroll position is the only record of the current step. */
-const Onboarding = () => {
-  const navigate = useNavigate();
+/** Three swipeable steps before a publisher's sign-up form. The scroll position is the only record of the current step. */
+const Onboarding = ({ onDone }: { onDone: () => void }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
   const [furthest, setFurthest] = useState(0);
@@ -40,10 +40,14 @@ const Onboarding = () => {
     trackRef.current?.scrollTo({ left: -index * trackRef.current.clientWidth, behavior: reduced ? "auto" : "smooth" });
   };
 
-  const next = () => {
-    if (step < LAST) { goTo(step + 1); return; }
+  const finish = () => {
     markOnboardingSeen();
-    navigate(ROUTES.auth, { replace: true });
+    onDone();
+  };
+
+  const next = () => {
+    if (step < LAST) goTo(step + 1);
+    else finish();
   };
 
   return (
@@ -78,10 +82,9 @@ const Onboarding = () => {
 
         <div className="flex flex-col">
           <Button type="button" onClick={next} className={FIGMA_PRIMARY_BUTTON}>{step < LAST ? "הבא" : "בואו נתחיל"}</Button>
-          <Link to={step < LAST ? ROUTES.auth : ROUTES.tasks} replace onClick={markOnboardingSeen}
-            className="-mb-2 mt-1 flex min-h-11 items-center justify-center rounded-full text-sm font-medium leading-5 text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            {step < LAST ? "דילוג" : "צפייה במטלות ללא הרשמה"}
-          </Link>
+          {step < LAST
+            ? <button type="button" onClick={finish} className={SECONDARY_ACTION}>דילוג</button>
+            : <Link to={ROUTES.tasks} onClick={markOnboardingSeen} className={SECONDARY_ACTION}>צפייה במטלות ללא הרשמה</Link>}
         </div>
       </section>
     </AuthLayout>

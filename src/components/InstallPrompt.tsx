@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Share, X, Download } from "lucide-react";
+import { Download, Ellipsis, Share, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -150,25 +150,29 @@ const InstallPrompt = () => {
       <div className="flex items-start gap-3">
         <span className="text-2xl leading-none shrink-0" aria-hidden="true">🐝</span>
         <div className="flex-1 min-w-0">
-          <p className="font-extrabold text-foreground text-sm">התקנת BZB</p>
+          <p className="text-lg font-extrabold leading-6 text-foreground">התקנת BZB בטלפון</p>
           {isIos() ? (
-            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              יש ללחוץ על <Share size={12} className="inline mx-0.5" aria-label="כפתור השיתוף" /> בסרגל
-              של ספארי ולבחור "הוספה למסך הבית". רק כך אפשר לקבל התראות באייפון.
-            </p>
+            <>
+              <p className="mt-1.5 text-base leading-6 text-foreground">באייפון אפשר לקבל התראות רק אחרי ההתקנה:</p>
+              {/* Newer Safari keeps Share behind the "..." button; older ones show it in the bar. */}
+              <ol className="mt-2 list-decimal space-y-1.5 ps-5 text-base leading-6 text-foreground marker:font-bold">
+                <li>לוחצים על <Share size={18} className="inline align-text-bottom" aria-hidden="true" /> <b>שיתוף</b> בסרגל של ספארי. אם הוא לא מופיע, לוחצים קודם על <Ellipsis size={18} className="inline align-text-bottom" role="img" aria-label="שלוש נקודות" />.</li>
+                <li>בוחרים <b>הוספה למסך הבית</b>.</li>
+                <li>לוחצים על <b>הוספה</b>.</li>
+              </ol>
+            </>
           ) : (
-            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+            <p className="mt-1.5 text-base leading-6 text-foreground">
               גישה מהירה מהמסך הראשי, והתראות על מטלות ומועמדויות.
             </p>
           )}
 
           {!isIos() && (
             <Button
-              size="sm"
               onClick={install}
-              className="mt-3 min-h-11 gradient-honey text-primary-foreground rounded-full border-none font-bold gap-1.5 shadow-md"
+              className="mt-3 min-h-11 text-base gradient-honey text-primary-foreground rounded-full border-none font-bold gap-1.5 shadow-md"
             >
-              <Download size={14} />
+              <Download size={18} />
               התקנה
             </Button>
           )}
@@ -178,9 +182,9 @@ const InstallPrompt = () => {
           type="button"
           onClick={() => { void dismiss(); }}
           aria-label="סגירת ההצעה"
-          className="shrink-0 w-8 h-8 rounded-full hover:bg-accent/40 flex items-center justify-center text-muted-foreground"
+          className="-me-2 -mt-2 shrink-0 w-11 h-11 rounded-full hover:bg-accent/40 flex items-center justify-center text-muted-foreground"
         >
-          <X size={16} />
+          <X size={20} />
         </button>
       </div>
     </div>

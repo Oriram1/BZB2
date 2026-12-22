@@ -70,7 +70,7 @@ export default function PushOnboarding() {
           <span className="mb-2 flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-primary-ink" aria-hidden="true"><BellRing size={24} /></span>
           <DialogTitle className="text-xl font-extrabold">{blocked ? "ההתראות כבויות במכשיר" : "שנעדכן כשיש חדש? 🐝"}</DialogTitle>
           <DialogDescription className="pt-2 leading-relaxed">
-            {blocked ? "כדי לקבל עדכונים על הודעות ומטלות, יש לאפשר התראות ל־BZB בהגדרות המכשיר או הדפדפן. אפשר לחזור לכאן אחר כך." : "הודעה חדשה או עדכון על מטלה? נדאג לספר לך גם כשהאפליקציה סגורה. בלחיצה על הכפתור תופיע בקשת אישור מהמכשיר."}
+            {blocked ? "כדי לקבל עדכונים על הודעות ומטלות, יש לאפשר התראות ל-BZB בהגדרות המכשיר או הדפדפן. אפשר לחזור לכאן אחר כך." : "הודעה חדשה או עדכון על מטלה? נדאג לספר לך גם כשהאפליקציה סגורה. בלחיצה על הכפתור תופיע בקשת אישור מהמכשיר."}
           </DialogDescription>
         </DialogHeader>
         <div className="flex gap-2 pt-2">

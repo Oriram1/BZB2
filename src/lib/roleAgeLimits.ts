@@ -10,10 +10,11 @@ async function loadAgeLimits() {
   return { bee, tasker };
 }
 
-export function useRoleAgeLimits() {
+export function useRoleAgeLimits(enabled = true) {
   return useQuery({
     queryKey: ["role-age-limits"],
     queryFn: loadAgeLimits,
+    enabled,
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: true,

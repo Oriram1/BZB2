@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import figmaBeeFront from "@/assets/assistant/figma-bee-front.svg";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
+import { FIGMA_FIELD } from "@/lib/figmaField";
 import { Label } from "@/components/ui/label";
 import { roleSwitchQuestion, useRoleSwitch } from "@/hooks/useRoleSwitch";
 import { supabase } from "@/integrations/supabase/client";
@@ -86,8 +87,8 @@ export function AddRoleDialog({ current, target, onCancel, onDone }: {
           {ageCheckFailed && <p role="alert" className="text-sm text-destructive">לא הצלחנו לבדוק את תאריך הלידה. יש לרענן ולנסות שוב.</p>}
           {hasBirthDate && ageEligible === false && <p role="alert" className="text-sm text-destructive">הגיל השמור בחשבון מחוץ לטווח המותר לתפקיד. {rangeHint}. לתיקון תאריך הלידה יש לפנות לתמיכה.</p>}
           {hasBirthDate === false && <div className="w-full text-start">
-            <Label htmlFor="additional-birth-date" className="text-[13px] font-semibold leading-6 text-[#151515]">תאריך לידה (יום / חודש / שנה)</Label>
-            <Input id="additional-birth-date" type="date" dir="ltr" min="1900-01-01" max={todayInIsrael()} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} className="h-12 rounded-[8px] border-[#F0EFF5] bg-card" />
+            <Label htmlFor="additional-birth-date" className="text-[13px] font-semibold leading-6 text-[#151515]">תאריך לידה</Label>
+            <DateInput id="additional-birth-date" min="1900-01-01" max={todayInIsrael()} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} className={`h-12 ${FIGMA_FIELD}`} />
             <p className="mt-1 text-xs text-muted-foreground">תאריך הלידה עוד לא נשמר בחשבון. לתיקון תאריך שנשמר יש לפנות לתמיכה.</p>
           </div>}
         </div>

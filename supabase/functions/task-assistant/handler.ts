@@ -148,6 +148,23 @@ export function readAudio(value: unknown): { mimeType: string; base64: string } 
   return { mimeType, base64 };
 }
 
+/**
+ * Overload, a timeout or a garbled answer usually passes on a second try; a
+ * refusal (4xx) or a spent budget does not. The retry reserves budget like any call.
+ */
+async function withOneRetry<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    const passing = error instanceof ProviderError
+      ? error.status === null || error.status >= 500
+      : error instanceof Error && error.name === "TimeoutError";
+    if (!passing) throw error;
+    console.error("task_assistant_retry", error);
+    return await call();
+  }
+}
+
 /** Provider HTTP failures are passed on with their status; anything else is a 500 via postHandler. */
 function providerFailure(error: unknown): Response | null {
   if (error instanceof AiUnavailable) return json({ error: "assistant_provider_unavailable" }, 503);
@@ -187,7 +204,7 @@ export const createTaskAssistant = (fetcher?: typeof fetch) => postHandler(async
     const limited = await consumeQuota(admin, "consume_task_assistant_quota", user.id);
     if (limited) return limited;
     try {
-      const transcript = (await transcribeAudio({ ...audio, fetcher: fetcher ?? assistantTransport })).slice(0, MAX_MESSAGE_CHARS);
+      const transcript = (await withOneRetry(() => transcribeAudio({ ...audio, fetcher: fetcher ?? assistantTransport }))).slice(0, MAX_MESSAGE_CHARS);
       return json({ transcript });
     } catch (error) {
       const failure = providerFailure(error);
@@ -208,7 +225,7 @@ export const createTaskAssistant = (fetcher?: typeof fetch) => postHandler(async
 
   const today = israelToday();
   try {
-    const fields = sanitizeFields(await extract(fetcher ?? assistantTransport, messages, today), today.date);
+    const fields = sanitizeFields(await withOneRetry(() => extract(fetcher ?? assistantTransport, messages, today)), today.date);
     return json({ fields, missing: missingFields(fields) });
   } catch (error) {
     const failure = providerFailure(error);

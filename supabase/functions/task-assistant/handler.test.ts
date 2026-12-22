@@ -110,18 +110,34 @@ Deno.test("task assistant answers 429 with Retry-After and skips the model when 
   }));
 
 Deno.test("task assistant hides unparseable model output behind internal_error", () =>
-  run({ model: modelReplies("not json") }, async () => {
+  run({ model: modelReplies("not json") }, async (model) => {
     const response = await handleTaskAssistant(postRequest(ASK));
     assertEquals(response.status, 500);
     assertEquals(await response.json(), { error: "internal_error" });
+    assertEquals(model.calls, 2);
   }));
 
 Deno.test("task assistant passes the provider's HTTP status through as a 502", () =>
-  run({ model: () => Response.json({ error: { status: "PERMISSION_DENIED" } }, { status: 403 }) }, async () => {
+  run({ model: () => Response.json({ error: { status: "PERMISSION_DENIED" } }, { status: 403 }) }, async (model) => {
     const response = await handleTaskAssistant(postRequest(ASK));
     assertEquals(response.status, 502);
     assertEquals(await response.json(), { error: "assistant_provider_unavailable", provider_status: 403 });
+    assertEquals(model.calls, 1);
   }));
+
+Deno.test("task assistant tries once more when the provider is briefly overloaded", () => {
+  let overloaded = true;
+  return run({
+    model: () => {
+      if (!overloaded) return modelReplies(JSON.stringify(EXTRACTED))();
+      overloaded = false;
+      return Response.json({ error: { status: "UNAVAILABLE" } }, { status: 503 });
+    },
+  }, async (model) => {
+    assertEquals((await handleTaskAssistant(postRequest(ASK))).status, 200);
+    assertEquals(model.calls, 2);
+  });
+});
 
 Deno.test("task assistant transcribes a voice note and skips field extraction", () =>
   run({ model: modelReplies("ניקוי חלונות מחר\n") }, async (model) => {

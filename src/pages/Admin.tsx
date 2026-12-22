@@ -18,6 +18,8 @@ import { ACTIVE_TASK_STATUSES } from "@/lib/tasks";
 import { taskStatusLabel } from "@/lib/taskStatus";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllPages } from "@/lib/fetchAllPages";
+import { NavDrawerTrigger } from "@/components/MobileNav";
+import { useRegisterHeader } from "@/components/NavDrawerContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -74,6 +76,7 @@ import { AuditRow, ActivityRow, ProfileOption, ParentLinkRow, DashboardStats, Dr
 const TAB_VALUES = ["overview", "users", "family", "activity", "log", "tasks", "reviews", "cancellations", "pricing", "trials", "role-age", "guardian"] as const;
 
 export default function Admin() {
+  useRegisterHeader();
   const { user, loading } = useAuth();
   const { isAdmin } = useRoles();
   const navigate = useNavigate();
@@ -208,7 +211,7 @@ export default function Admin() {
       .range(from, to));
 
     if (error) {
-      toast.error("לא הצלחתי לטעון קישורי הורה־ילד");
+      toast.error("לא הצלחתי לטעון קישורי הורה-ילד");
       return;
     }
 
@@ -568,6 +571,7 @@ export default function Admin() {
             <h1 className="text-lg font-extrabold">ניהול המערכת</h1>
             <p className="text-xs text-muted-foreground">תמונת מצב ופעולות חשובות במקום אחד</p>
           </div>
+          <NavDrawerTrigger className="ms-auto shrink-0 text-foreground hover:bg-muted" />
         </div>
       </header>
 

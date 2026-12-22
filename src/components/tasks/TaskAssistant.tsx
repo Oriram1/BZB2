@@ -136,7 +136,10 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
 
     if (error || !data?.fields || !Array.isArray(data.missing)) {
       const status = (error as { context?: Response } | null)?.context?.status;
-      toast.error(status === 429 ? "הגעת למגבלת השימוש בעוזר. אפשר להמשיך בטופס" : "העוזר לא זמין כרגע. אפשר למלא את הטופס ידנית");
+      // 503 is the switch or the daily budget: sending again will not help today.
+      toast.error(status === 429 ? "הגעת למגבלת השימוש בעוזר. אפשר להמשיך בטופס"
+        : status === 503 ? "העוזר לא זמין כרגע. אפשר למלא את הטופס ידנית"
+        : "העוזר לא הצליח לענות. אפשר לשלוח שוב או למלא את הטופס ידנית");
       // Keep what they typed: the next attempt resends the whole conversation.
       setMessages(messages);
       setInput(text);
@@ -289,6 +292,10 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
       {/* While the map is the question, it is also the answer: no second box under it. */}
       {!askingForPlace && <form className="sticky bottom-0 flex items-center gap-2 rounded-[8px] border border-[#E0DCF2] bg-[#F3F2FA] p-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
         onSubmit={(event) => { event.preventDefault(); void send(input); }}>
+        {/* The box is as tall as its text (or the example in it) and sits in the
+            middle of the row. A browser that cannot size it that way gets the
+            height of the example's three lines. The label widens the tap area. */}
+        <label className={`flex min-h-[48px] min-w-0 flex-1 cursor-text items-center ${userTurns === 0 ? "max-sm:min-h-[68px]" : ""}`}>
         <Textarea
           aria-label="תיאור המטלה"
           value={input}
@@ -301,10 +308,11 @@ export default function TaskAssistant({ onApply, onManual, active = true }: Task
             }
           }}
           placeholder={userTurns === 0 ? "למשל: היי, צריך שניים שינקו לי את הדירה מחר בבוקר ברמת גן, כ-3 שעות, 300 שקל..." : "התשובה שלך…"}
-          className={`min-h-[48px] min-w-0 flex-1 py-3 resize-none placeholder:text-[13px] placeholder:text-[#151515]/50 ${userTurns === 0 ? "max-sm:min-h-[66px]" : ""} border-0 bg-transparent text-[13px] leading-5 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0`}
-          rows={userTurns === 0 ? 2 : 1}
+          className={`max-h-32 min-h-[28px] py-1 [field-sizing:content] resize-none placeholder:text-[13px] placeholder:text-[#151515]/50 ${userTurns === 0 ? "max-sm:[@supports_not_(field-sizing:content)]:min-h-[68px]" : ""} border-0 bg-transparent text-[13px] leading-5 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0`}
+          rows={1}
           disabled={loading}
         />
+        </label>
         <Button type="button" size="icon" variant="ghost"
           aria-label={recording ? "עצירת ההקלטה ושליחה" : "הקלטה קולית"}
           aria-pressed={recording}

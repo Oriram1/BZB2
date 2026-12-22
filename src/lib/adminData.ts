@@ -118,7 +118,7 @@ export const EMPTY_STATS: DashboardStats = {
 export const actionLabel: Record<string, string> = {
   reset_password: "איפוס סיסמה",
   link_parent_child: "קישור הורה לילד",
-  unlink_parent_child: "הסרת קישור הורה־ילד",
+  unlink_parent_child: "הסרת קישור הורה-ילד",
   block_user: "חסימת משתמש",
   unblock_user: "הסרת חסימת משתמש",
   confirm_user_email: "אישור הרשמת משתמש",

@@ -219,7 +219,7 @@ export function renderEmail(content: EmailContent): { html: string; text: string
 
         <tr>
           <td class="bzb-muted" align="center" style="padding:18px 12px 0;font-size:12px;line-height:1.8;color:${BRAND.muted};font-family:Arial,Helvetica,sans-serif">
-            נשלח מ־${BRAND.name} — מטלות ועבודות לנוער
+            נשלח מ-${BRAND.name} — מטלות ועבודות לנוער
             ${manageRow}
           </td>
         </tr>
