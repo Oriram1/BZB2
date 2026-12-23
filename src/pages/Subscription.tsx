@@ -252,10 +252,11 @@ const Subscription = () => {
   };
 
   return (
-    <div className="min-h-screen bg-muted" dir="rtl">
-      <PageHeader title="המנוי שלי" titleIsPageHeading icon={<CreditCard size={18} />} />
+    <div className="figma relative min-h-screen overflow-x-clip bg-background" dir="rtl">
+      <div className="figma-honeycomb pointer-events-none fixed inset-x-0 bottom-0 h-[min(542px,65vh)]" aria-hidden="true" />
+      <PageHeader variant="figma" centerTitle title="המנוי שלי" titleIsPageHeading icon={<CreditCard size={18} />} />
 
-      <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
+      <div className="relative z-10 max-w-2xl mx-auto px-4 py-6 space-y-5">
         {loading ? (
           <Skeleton className="h-48 w-full rounded-2xl" aria-busy="true" />
         ) : failed ? (
@@ -271,7 +272,7 @@ const Subscription = () => {
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-muted-foreground">
               <p>החשבון שלך במסלול החינמי. מנוי מבטל את העמלה על משימות.</p>
-              <Button asChild className="gradient-honey text-primary-foreground border-none rounded-2xl font-extrabold">
+              <Button asChild className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold">
                 <Link to={ROUTES.pricing}>למסלולים</Link>
               </Button>
             </CardContent>
@@ -325,7 +326,7 @@ const Subscription = () => {
                   <Button
                     onClick={() => setPayOpen(true)}
                     disabled={busy}
-                    className="gradient-honey text-primary-foreground border-none rounded-2xl font-extrabold"
+                    className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
                   >
                     לתשלום ועדכון כרטיס
                   </Button>
@@ -335,7 +336,7 @@ const Subscription = () => {
               {(subscription.status === "canceled" || subscription.status === "expired") && (
                 <div className="space-y-3 text-muted-foreground">
                   <p>המנוי הסתיים. החשבון נשאר פעיל במסלול החינמי.</p>
-                  <Button asChild className="gradient-honey text-primary-foreground border-none rounded-2xl font-extrabold">
+                  <Button asChild className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold">
                     <Link to={ROUTES.pricing}>לחידוש המנוי</Link>
                   </Button>
                 </div>

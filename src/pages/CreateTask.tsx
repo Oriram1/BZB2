@@ -94,6 +94,9 @@ const CreateTask = () => {
   const toggleTag = (value: string) => setTags((current) => (current.includes(value) ? current.filter((t) => t !== value) : [...current, value]));
   const [step, setStep] = useState(1);
   const onSummary = step === SUMMARY_STEP;
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [step]);
   const [cardSetupOpen, setCardSetupOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState(() => duplicateDraft?.form ?? ({

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, CircleAlert, Loader2 } from "lucide-react";
-import PageHeader from "@/components/PageHeader";
+import AuthLayout from "@/components/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { confirmCharge, confirmOrder, paymentFailureMessage, type Confirmation } from "@/lib/billing";
 import { NETWORK_ERROR } from "@/lib/invokeFunction";
@@ -87,22 +87,25 @@ const BillingReturn = () => {
   }, [orderId, chargeId, hint, navigate]);
 
   return (
-    <div className="min-h-screen bg-muted" dir="rtl">
-      <PageHeader title={cardUpdateFlow ? "החלפת כרטיס" : "תשלום"} />
-      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-5">
+    <AuthLayout
+      headerTitle={cardUpdateFlow ? "החלפת כרטיס" : "תשלום"}
+      width="max-w-md"
+      onBack={outcome === "paid" && (chargeNote === "task" || chargeNote === "task-review") ? () => navigate(`${ROUTES.myTasks}?tab=published`, { replace: true }) : undefined}
+    >
+      <section className="my-auto rounded-[20px] border border-[#E5E1DB] bg-card px-6 py-10 text-center space-y-5 shadow-[0_8px_24px_rgba(37,30,24,0.06)]">
         {outcome === "checking" && (
           <>
-            <Loader2 className="mx-auto animate-spin text-primary-ink" size={40} aria-hidden />
-            <h1 className="text-2xl font-extrabold">{cardUpdateFlow ? "מאמתים את הכרטיס…" : "מאמתים את התשלום…"}</h1>
+            <Loader2 className="mx-auto animate-spin text-primary" size={40} aria-hidden />
+            <h1 className="text-2xl font-extrabold text-[#251E18]">{cardUpdateFlow ? "מאמתים את הכרטיס…" : "מאמתים את התשלום…"}</h1>
             <p className="text-muted-foreground">זה לוקח כמה שניות. אין לסגור את הדף.</p>
           </>
         )}
 
         {outcome === "paid" && (
           <>
-            <CheckCircle2 className="mx-auto text-primary-ink" size={48} aria-hidden />
-            <h1 className="text-2xl font-extrabold">
-              {chargeNote === "card-update" ? "הכרטיס הוחלף בהצלחה" : chargeNote === "card" ? "הכרטיס נשמר 🐝" : chargeNote === "trial" ? "החודש החינם התחיל 🎁" : chargeNote === "trial-used" ? "החודש החינם כבר נוצל" : "התשלום התקבל, תודה! 🐝"}
+            <CheckCircle2 className="mx-auto text-primary" size={48} aria-hidden />
+            <h1 className="text-2xl font-extrabold text-[#251E18]">
+              {chargeNote === "card-update" ? "הכרטיס הוחלף בהצלחה" : chargeNote === "card" ? "הכרטיס נשמר" : chargeNote === "trial" ? "החודש החינם התחיל 🎁" : chargeNote === "trial-used" ? "החודש החינם כבר נוצל" : "התשלום התקבל, תודה!"}
             </h1>
             <p className="text-muted-foreground">
               {chargeNote === "card-update"
@@ -119,7 +122,7 @@ const BillingReturn = () => {
                     ? "הכרטיס יחויב רק בסוף החודש, ואפשר לבטל עד אז."
                     : "המנוי פעיל. שלחנו אישור במייל."}
             </p>
-            <Button asChild className="gradient-honey text-primary-foreground border-none rounded-2xl font-extrabold">
+            <Button asChild className="w-full rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold">
               <Link to={chargeNote === "task" || chargeNote === "task-review" ? `${ROUTES.myTasks}?tab=published` : ROUTES.subscription}>
                 {chargeNote === "task" || chargeNote === "task-review" ? "למטלות שלי" : "למנוי שלי"}
               </Link>
@@ -130,11 +133,11 @@ const BillingReturn = () => {
         {(outcome === "failed" || outcome === "cancelled") && (
           <>
             <CircleAlert className="mx-auto text-destructive" size={48} aria-hidden />
-            <h1 className="text-2xl font-extrabold">
+            <h1 className="text-2xl font-extrabold text-[#251E18]">
               {cardUpdateFlow ? "החלפת הכרטיס לא הושלמה" : outcome === "cancelled" ? "התשלום בוטל" : "התשלום לא הושלם"}
             </h1>
             <p className="text-muted-foreground">{outcome === "cancelled" ? "הפעולה בוטלה. אפשר לחזור ולנסות שוב." : paymentFailureMessage(failureReason)}</p>
-            <Button asChild className="rounded-2xl font-extrabold">
+            <Button asChild className="w-full rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold">
               <Link to={cardUpdateFlow ? ROUTES.subscription : ROUTES.pricing}>{cardUpdateFlow ? "חזרה למנוי שלי" : "חזרה למסלולים"}</Link>
             </Button>
           </>
@@ -143,19 +146,19 @@ const BillingReturn = () => {
         {outcome === "unknown" && (
           <>
             <CircleAlert className="mx-auto text-muted-foreground" size={48} aria-hidden />
-            <h1 className="text-2xl font-extrabold">עדיין לא קיבלנו אישור</h1>
+            <h1 className="text-2xl font-extrabold text-[#251E18]">עדיין לא קיבלנו אישור</h1>
             <p className="text-muted-foreground">
               {cardUpdateFlow
                 ? "עדיין אין אישור להחלפת הכרטיס. אפשר לבדוק את פרטי הכרטיס במסך המנוי."
                 : "אם בוצע חיוב, המנוי יופיע תוך דקות ספורות ותגיע הודעה. אפשר לבדוק את מצב המנוי בדף שלו."}
             </p>
-            <Button asChild className="rounded-2xl font-extrabold">
+            <Button asChild className="w-full rounded-full bg-primary text-primary-foreground hover:bg-primary/90 font-semibold">
               <Link to={ROUTES.subscription}>למנוי שלי</Link>
             </Button>
           </>
         )}
-      </div>
-    </div>
+      </section>
+    </AuthLayout>
   );
 };
 

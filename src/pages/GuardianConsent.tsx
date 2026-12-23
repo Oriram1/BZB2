@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import AuthLayout from "@/components/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,12 +13,13 @@ type Status = Database["public"]["Functions"]["my_guardian_status"]["Returns"];
 type Invitation = Database["public"]["Functions"]["read_guardian_invitation"]["Returns"];
 
 function ConsentLayout({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div dir="rtl" className="mx-auto w-full max-w-xl px-4 py-10">
-    <section className="space-y-4 rounded-2xl border bg-card p-5 sm:p-8">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      {children}
-    </section>
-  </div>;
+  return (
+    <AuthLayout headerTitle={title} width="max-w-xl">
+      <section className="space-y-4 rounded-[20px] border border-[#E5E1DB] bg-card p-5 text-right text-sm leading-6 text-[#251E18] shadow-[0_8px_24px_rgba(37,30,24,0.06)] sm:p-6">
+        {children}
+      </section>
+    </AuthLayout>
+  );
 }
 
 export default function GuardianConsent() {
@@ -60,10 +62,10 @@ export default function GuardianConsent() {
         else await reload();
         setBusy(false);
       }}>
-        <Label>כדי לבדוק אם נדרש אישור, יש להזין תאריך לידה. תיקון לאחר השמירה אפשרי רק דרך התמיכה.
-          <Input type="date" required value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
+        <Label className="block space-y-2 text-right font-medium text-[#251E18]">כדי לבדוק אם נדרש אישור, יש להזין תאריך לידה. תיקון לאחר השמירה אפשרי רק דרך התמיכה.
+          <Input className="mt-2" type="date" required value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
         </Label>
-        <Button disabled={busy}>שמירת תאריך לידה</Button>
+        <Button className="w-full rounded-full" disabled={busy}>שמירת תאריך לידה</Button>
       </form>}
       {!participation && !status.tasker_age_known && <p>חסר תאריך לידה. אפשר להוסיף אותו ב<Link className="underline" to={registerPath("tasker")}>מסך הוספת התפקיד</Link>.</p>}
       {!participation && status.has_birth_date && !eligible && <p>הגיל מחוץ לטווח להצעת מטלות.</p>}
@@ -171,7 +173,7 @@ function GuardianInvitationForm({ token }: { token: string }) {
           <option value="legal_guardian">אפוטרופוס</option>
         </select>
       </Label>
-      <Link className="underline" target="_blank" to={ROUTES.terms}>קריאת התקנון</Link>
+      <Link className="underline" to={ROUTES.terms}>קריאת התקנון</Link>
       <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" required checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />קראתי את הנוסח המוצג כאן ואני מאשר/ת את השתתפות הקטין בהתאם לתנאים אלה.</label>
       <Button disabled={busy}>שליחת האישור</Button>
     </form>}

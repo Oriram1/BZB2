@@ -99,7 +99,7 @@ function Row({ icon: Icon, field, display, editor, form, highlighted, onSave, co
             {field === "shortDesc" && <p className="text-[11px] text-muted-foreground">{draft.trim().length}/{SHORT_DESC_MAX}</p>}
             {error && <p role="alert" className="text-xs font-bold text-destructive">{error}</p>}
             <div className="flex gap-2">
-              <Button type="button" size="sm" className="h-8 gap-1 rounded-full gradient-honey text-primary-foreground" onClick={save} disabled={Boolean(error)}>
+              <Button type="button" size="sm" className="h-8 gap-1 rounded-full bg-primary text-primary-foreground hover:bg-primary/90" onClick={save} disabled={Boolean(error)}>
                 <Check size={14} /> שמירה
               </Button>
               <Button type="button" size="sm" variant="ghost" className="h-8 gap-1 rounded-full" onClick={() => setEditing(false)}>
@@ -196,12 +196,12 @@ export default function TaskReview({ form, imagePreview, insurance, insuranceOff
         <p className="mt-1 text-sm text-muted-foreground">ככה המטלה תיראה לדבורים. אפשר לתקן כל שורה בעיפרון.</p>
       </div>
 
-      <article className="overflow-hidden rounded-3xl border border-primary/30 bg-card shadow-honey" aria-label="תצוגה מקדימה של המטלה">
-        <div className="gradient-honey flex items-center justify-between gap-3 px-5 py-3 text-primary-foreground">
-          <span className="inline-flex items-center gap-2 text-sm font-bold">
+      <article className="overflow-hidden rounded-[20px] border border-[#E5E1DB] bg-card shadow-[0_8px_24px_rgba(37,30,24,0.06)]" aria-label="תצוגה מקדימה של המטלה">
+        <div className="flex items-center justify-between gap-3 border-b border-[#E5E1DB] bg-primary/10 px-5 py-3.5 text-[#251E18]">
+          <span className="inline-flex items-center gap-2 text-sm font-semibold">
             <CategoryIcon category={form.category} size={18} /> {categoryLabel(form.category)}
           </span>
-          <span className={`text-lg font-black tabular ${isHighlighted("payment", "paymentType") ? "animate-pulse" : ""}`}>{price}</span>
+          <span className={`text-lg font-extrabold tabular text-primary ${isHighlighted("payment", "paymentType") ? "animate-pulse" : ""}`}>{price}</span>
         </div>
         <div className="flex flex-col gap-3 p-5">
           <h3 className="text-xl font-extrabold leading-tight text-foreground">{form.taskName || "—"}</h3>
@@ -225,7 +225,7 @@ export default function TaskReview({ form, imagePreview, insurance, insuranceOff
             placeholder="למשל: תעלה ל-60 ש״ח ותזיז ל-10 בבוקר"
             className="h-11 min-w-0 flex-1 rounded-2xl bg-background text-base" />
           <Button type="submit" size="icon" aria-label="שליחה לביזי" disabled={asking || !request.trim()}
-            className="h-11 w-11 shrink-0 rounded-full gradient-honey text-primary-foreground">
+            className="h-11 w-11 shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
             {asking ? <Loader2 size={18} className="animate-spin" /> : <ArrowUp size={18} />}
           </Button>
         </div>

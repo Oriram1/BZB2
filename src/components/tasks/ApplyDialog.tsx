@@ -48,7 +48,7 @@ const ApplyDialog = ({ open, onOpenChange, taskName, onSubmit }: ApplyDialogProp
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl" className="rounded-3xl sm:max-w-md">
+      <DialogContent dir="rtl" className="figma rounded-[24px] border border-[#E5E1DB] bg-card shadow-[0_12px_36px_rgba(37,30,24,0.12)] sm:max-w-md">
         {sent ? (
           <div className="text-center space-y-4 py-2">
             <BeeMoment
@@ -66,10 +66,10 @@ const ApplyDialog = ({ open, onOpenChange, taskName, onSubmit }: ApplyDialogProp
               <li>את הסטטוס אפשר לראות בכל רגע בפעילות שלך.</li>
             </ol>
             <div className="flex flex-col gap-2">
-              <Button asChild className="h-12 rounded-2xl font-extrabold gradient-honey text-primary-foreground">
+              <Button asChild className="h-12 rounded-full font-semibold bg-primary text-primary-foreground hover:bg-primary/90">
                 <Link to="/my-tasks?tab=performing">לצפייה במועמדויות שלי</Link>
               </Button>
-              <Button asChild variant="outline" className="h-12 rounded-2xl font-bold">
+              <Button asChild variant="outline" className="h-12 rounded-full font-semibold border-[#E5E1DB]">
                 <Link to="/tasks">חזרה למטלות</Link>
               </Button>
             </div>
@@ -95,10 +95,10 @@ const ApplyDialog = ({ open, onOpenChange, taskName, onSubmit }: ApplyDialogProp
               <p className="text-xs text-muted-foreground tabular text-end">{message.length}/{APPLICATION_MESSAGE_MAX}</p>
             </div>
             <div className="flex flex-col gap-2">
-              <Button onClick={submit} disabled={sending} className="h-12 rounded-2xl font-extrabold gradient-honey text-primary-foreground">
+              <Button onClick={submit} disabled={sending} className="h-12 rounded-full font-semibold bg-primary text-primary-foreground hover:bg-primary/90">
                 {sending ? "שולח..." : "שליחת מועמדות"}
               </Button>
-              <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={sending} className="h-11 rounded-2xl font-bold">
+              <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={sending} className="h-11 rounded-full font-semibold">
                 ביטול
               </Button>
             </div>
