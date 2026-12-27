@@ -65,7 +65,7 @@ const ParentView = () => {
       const { data: result, error: err } = await supabase.functions.invoke("parent-view", {
         body: { token },
       });
-      if (err || result?.error) {
+      if (err || result?.error || !result?.child) {
         setError(true);
       } else {
         setData(result as ChildData);
