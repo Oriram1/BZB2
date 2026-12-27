@@ -106,7 +106,6 @@ async function deliverPush(
   skip: { enabled: boolean; quiet: boolean },
 ) {
   if (!skip.enabled) return await log("push", "skipped", "disabled");
-  if (!pushConfigured()) return await log("push", "skipped", "not_configured");
   // The notification is still in the bell. For chat this is what the morning
   // digest later collects; for everything else the email already went out and
   // only the buzz is withheld.
@@ -117,6 +116,9 @@ async function deliverPush(
     .select("id, endpoint, p256dh, auth")
     .eq("user_id", userId);
   if (!subscriptions?.length) return await log("push", "skipped", "no_devices");
+
+  const hasExpo = subscriptions.some((s) => s.endpoint.startsWith("expo://"));
+  if (!hasExpo && !pushConfigured()) return await log("push", "skipped", "not_configured");
 
   const payload = { ...pushPayload(row, to), notificationId: row.id };
   const results = await Promise.all(
@@ -130,7 +132,12 @@ async function deliverPush(
   );
 
   const delivered = results.some((result) => result.ok);
-  await log("push", delivered ? "sent" : "failed", delivered ? undefined : "all_endpoints_failed");
+  const allNotConfigured = !delivered && results.every((r) => !r.ok && r.error === "push_not_configured");
+  await log(
+    "push",
+    delivered ? "sent" : allNotConfigured ? "skipped" : "failed",
+    delivered ? undefined : allNotConfigured ? "not_configured" : "all_endpoints_failed",
+  );
 }
 
 export async function dispatchNotification({ admin, body }: CronContext) {
