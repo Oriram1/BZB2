@@ -36,10 +36,66 @@ export function pushConfigured() {
   return true;
 }
 
+async function sendExpoPush(token: string, payload: unknown): Promise<PushResult> {
+  const data = (payload ?? {}) as {
+    title?: string;
+    body?: string;
+    link?: string;
+    notificationId?: string;
+  };
+  try {
+    const res = await fetch("https://exp.host/--/api/v2/push/send", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        to: token,
+        sound: "default",
+        title: data.title ?? "BZB",
+        body: data.body ?? "",
+        data: {
+          link: data.link ?? null,
+          notificationId: data.notificationId ?? null,
+        },
+      }),
+    });
+    if (!res.ok) {
+      return { ok: false, gone: false, error: `expo_http_${res.status}` };
+    }
+    const json = (await res.json()) as {
+      data?: { status?: string; details?: { error?: string }; message?: string };
+    };
+    const ticket = json.data;
+    if (ticket?.status === "error") {
+      const errorCode = ticket.details?.error ?? ticket.message ?? "expo_error";
+      return {
+        ok: false,
+        gone: errorCode === "DeviceNotRegistered",
+        error: errorCode,
+      };
+    }
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      gone: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
 export async function sendPush(
   subscription: StoredSubscription,
   payload: unknown,
 ): Promise<PushResult> {
+  if (subscription.endpoint.startsWith("expo://")) {
+    const token = subscription.endpoint.slice("expo://".length);
+    if (!token) return { ok: false, gone: true, error: "empty_expo_token" };
+    return await sendExpoPush(token, payload);
+  }
+
   if (!pushConfigured()) return { ok: false, gone: false, error: "push_not_configured" };
 
   try {
