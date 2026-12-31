@@ -45,7 +45,7 @@ const Landing = () => {
               <Button size="lg" asChild className="min-h-12 text-lg px-10 py-7 bg-white text-primary-ink shadow-glow font-extrabold rounded-full border-2 border-white hover:bg-white/90 hover:scale-105 transition-transform duration-300">
                 <Link to="/tasks">למטלות 📋</Link>
               </Button>
-              {user.user_metadata.requested_guardian_flow === true && !roles.includes("tasker") && (
+              {user.app_metadata?.requested_guardian_flow === true && !roles.includes("tasker") && (
                 <Button asChild size="lg" variant="secondary">
                   <Link to={ROUTES.guardianConsent}>המשך לאישור הורה</Link>
                 </Button>
