@@ -1354,6 +1354,10 @@ export type Database = {
       save_guardian_policy: { Args: { threshold: number; consent_terms: string }; Returns: undefined }
       declare_adult: { Args: Record<PropertyKey, never>; Returns: undefined }
       my_guardian_status: { Args: Record<PropertyKey, never>; Returns: { can_participate: boolean; bee_eligible: boolean; has_birth_date: boolean; tasker_age_known: boolean; eligible: boolean; required: boolean; active: boolean; configured: boolean; status: string | null; reason: string | null; expires_at: string | null } }
+      record_guardian_flow: {
+        Args: { wants_publisher: boolean }
+        Returns: boolean
+      }
       read_guardian_invitation: { Args: { token: string }; Returns: { terms: string; applicant: string } | null }
       submit_guardian_invitation: { Args: { token: string; guardian: string; relation: string; accepted: boolean }; Returns: string }
       admin_guardian_requests: { Args: Record<PropertyKey, never>; Returns: { id: string; applicant: string; guardian_name: string; guardian_email: string; relationship: string; terms: string; terms_version: number; submitted_at: string; recommendation: { verdict: string; reason: string } | null }[] }
@@ -1955,4 +1959,3 @@ export const Constants = {
     },
   },
 } as const
-
