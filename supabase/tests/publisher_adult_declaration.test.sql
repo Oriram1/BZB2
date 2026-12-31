@@ -75,7 +75,7 @@ DO $$ DECLARE u UUID; BEGIN
     'birth_date', (CURRENT_DATE - interval '16 years')::date::text, 'signup_details', pg_temp.details()));
   PERFORM pg_temp.expect('a 16-year-old publisher still waits for a parent',
     NOT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = u AND role = 'tasker')
-    AND (SELECT raw_user_meta_data->>'requested_guardian_flow' FROM auth.users WHERE id = u) = 'true');
+    AND (SELECT raw_app_meta_data->>'requested_guardian_flow' FROM auth.users WHERE id = u) = 'true');
 END $$;
 
 -- 5. A performer with a birth date adds the publisher role without being asked again.
