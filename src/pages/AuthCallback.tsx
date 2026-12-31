@@ -25,7 +25,7 @@ const AuthCallback = () => {
       if (cancelled) return;
       const requested = consumeGoogleSignupRole();
       if ((!requested || requested === "tasker") && !roles.includes("tasker")
-        && data.session.user.user_metadata.requested_guardian_flow === true) {
+        && data.session.user.app_metadata?.requested_guardian_flow === true) {
         navigate(ROUTES.guardianConsent, { replace: true });
         return;
       }
