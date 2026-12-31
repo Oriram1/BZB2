@@ -309,9 +309,12 @@ const Register = () => {
         await supabase.auth.updateUser({
           data: {
             first_name: form.firstName, last_name: form.lastName, app_role: appRole,
-            requested_guardian_flow: appRole === "tasker" || alsoPublisher,
           },
         });
+        // The guardian flag is server-owned: this asks the server to record the role the
+        // person picked and recompute whether a parent is still needed. The account's own
+        // metadata can no longer carry it.
+        await supabase.rpc("record_guardian_flow", { wants_publisher: appRole === "tasker" || alsoPublisher });
       }
       const { error: profileError } = await supabase.from("profiles").update({
         age,
@@ -609,4 +612,3 @@ const Register = () => {
 };
 
 export default Register;
-
