@@ -41,7 +41,7 @@ const Login = () => {
 
   useEffect(() => {
     if (!authLoading && user) {
-      navigate(returnTo === ROUTES.home && user.user_metadata.requested_guardian_flow === true && !roles.includes("tasker")
+      navigate(returnTo === ROUTES.home && user.app_metadata?.requested_guardian_flow === true && !roles.includes("tasker")
         ? ROUTES.guardianConsent : returnTo, { replace: true });
     }
   }, [authLoading, navigate, user, roles, returnTo]);
