@@ -15,7 +15,8 @@ const AppEntry = () => {
   if (loading) return <div className="figma min-h-screen bg-background" aria-busy="true" />;
   if (!user) return <Navigate to={ROUTES.auth} replace />;
   // A publisher sign-up that still waits for a parent's consent has no working role yet.
-  const awaitingGuardian = user.user_metadata.requested_guardian_flow === true && !roles.includes("tasker") && !activeRole;
+  // The flag lives in app_metadata: the server writes it, the account cannot change it.
+  const awaitingGuardian = user.app_metadata?.requested_guardian_flow === true && !roles.includes("tasker") && !activeRole;
   return <Navigate to={awaitingGuardian ? ROUTES.guardianConsent : homePathFor(activeRole)} replace />;
 };
 
