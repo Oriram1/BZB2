@@ -32,7 +32,8 @@ INSERT INTO public.user_roles(user_id, role) VALUES (current_setting('test.guard
 DO $$ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM auth.users WHERE id = current_setting('test.guardian_minor')::uuid
-      AND raw_user_meta_data->>'requested_guardian_flow' = 'true'
+      AND raw_app_meta_data->>'requested_guardian_flow' = 'true'
+      AND NOT raw_user_meta_data ? 'requested_guardian_flow'
   ) THEN RAISE EXCEPTION 'signup_did_not_preserve_pending_guardian_intent'; END IF;
 END $$;
 SELECT set_config('request.jwt.claims', json_build_object('sub', current_setting('test.guardian_minor'), 'role', 'authenticated')::text, true);
